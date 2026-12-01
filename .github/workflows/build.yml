@@ -23,9 +23,7 @@ jobs:
     - name: Cache submodules
       uses: actions/cache@v4
       with:
-        path: |
-          equinox/extern/source
-          equinoxApp/extern/source
+        path: equinox/extern/source
         key: submodules-${{ hashFiles('.gitmodules') }}
 
     - name: Run premake
@@ -62,6 +60,5 @@ jobs:
         path: |
           bin/windows-x86_64/Release/EquinoxApp/EquinoxApp.exe
           bin/windows-x86_64/Release/EquinoxApp/shaderc_shared.dll
-          bin/windows-x86_64/Release/Sandbox/Sandbox.exe
-          bin/windows-x86_64/Release/Sandbox/shaderc_shared.dll
           bin/windows-x86_64/Release/Equinox/Equinox.lib
+          bin/windows-x86_64/Release/EquinoxEditor/EquinoxEditor.lib

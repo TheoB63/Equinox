@@ -19,7 +19,7 @@ namespace Equinox
 		}
 
 		VkQueryPoolCreateInfo poolInfo{ VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO };
-		poolInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
+		poolInfo.queryType  = VK_QUERY_TYPE_TIMESTAMP;
 		poolInfo.queryCount = maxPasses * 2;  // begin + end per pass
 
 		for (u32 i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
@@ -62,7 +62,7 @@ namespace Equinox
 		if (!m_Initialized) return;
 		if (passIndex >= m_MaxPasses) return;
 
-		u32 poolIndex = (u32)(m_FrameCounter % MAX_FRAMES_IN_FLIGHT);
+		u32 poolIndex  = (u32)(m_FrameCounter % MAX_FRAMES_IN_FLIGHT);
 		u32 queryIndex = passIndex * 2 + (isBegin ? 0 : 1);
 
 		VkPipelineStageFlagBits2 stage = isBegin
@@ -112,7 +112,7 @@ namespace Equinox
 			for (u32 i = 0; i < passCount; i++)
 			{
 				u64 begin = timestamps[i * 2];
-				u64 end = timestamps[i * 2 + 1];
+				u64 end   = timestamps[i * 2 + 1];
 				// Convert ticks to milliseconds: ticks * ns_per_tick / 1e6
 				outTimesMs[i] = static_cast<float>((end - begin) * (double)m_TimestampPeriod / 1e6);
 			}

@@ -1,66 +1,37 @@
 #include "eqnpch.h"
 #include "ShaderImporter.h"
-#include "equinox/renderer/ShaderCompiler.h"
+#include "equinox/renderer/shader/ShaderCompiler.h"
 #include "equinox/resources/AssetSerializer.h"
 
 namespace Equinox
 {
-    bool ShaderImporter::Import(const std::filesystem::path& source, const std::filesystem::path& destination)
-    {
-        // Determine vertex and fragment paths from source
-        // Convention: .vert is the primary asset, matching .frag is found automatically
-        fs::path vertPath = source;
-        fs::path fragPath = source;
+	bool ShaderImporter::Import(const std::filesystem::path& source, const std::filesystem::path& destination)
+	{
+		ShaderStage stage = ShaderCompiler::InferStage(source);
+		if (stage == ShaderStage::Unknown)
+		{
+			EQN_CORE_ERROR("ShaderImporter: unsupported shader extension for '{0}'", source.string());
+			return false;
+		}
 
-        if (vertPath.extension() == ".vert")
-        {
-            fragPath.replace_extension(".frag");
-        }
-        else if (vertPath.extension() == ".frag")
-        {
-            // If given a .frag, find the matching .vert
-            vertPath.replace_extension(".vert");
-        }
-        else
-        {
-            EQN_CORE_ERROR("ShaderImporter: Unsupported shader extension '{0}'", source.string());
-            return false;
-        }
+		if (!fs::exists(source))
+		{
+			EQN_CORE_ERROR("ShaderImporter: source not found: {0}", source.string());
+			return false;
+		}
 
-        // Compile vertex shader
-        if (!fs::exists(vertPath))
-        {
-            EQN_CORE_ERROR("ShaderImporter: Vertex shader not found: {0}", vertPath.string());
-            return false;
-        }
+		auto spirv = ShaderCompiler::Compile(source);
+		if (spirv.empty())
+		{
+			EQN_CORE_ERROR("ShaderImporter: compilation failed for '{0}'", source.string());
+			return false;
+		}
 
-        auto vertSpv = ShaderCompiler::Compile(vertPath);
-        if (vertSpv.empty())
-        {
-            EQN_CORE_ERROR("ShaderImporter: Failed to compile vertex shader: {0}", vertPath.string());
-            return false;
-        }
+		ShaderAssetData data;
+		data.Stage = stage;
+		data.SpirV = std::move(spirv);
+		data.SourcePath = source.string();
 
-        // Compile fragment shader
-        if (!fs::exists(fragPath))
-        {
-            EQN_CORE_ERROR("ShaderImporter: Fragment shader not found: {0}", fragPath.string());
-            return false;
-        }
-
-        auto fragSpv = ShaderCompiler::Compile(fragPath);
-        if (fragSpv.empty())
-        {
-            EQN_CORE_ERROR("ShaderImporter: Failed to compile fragment shader: {0}", fragPath.string());
-            return false;
-        }
-
-        // Pack into asset data
-        ShaderAssetData data;
-        data.VertexSpirV = std::move(vertSpv);
-        data.FragmentSpirV = std::move(fragSpv);
-        data.SourcePath = source.string();
-
-        return AssetSerializer::SerializeShader(destination, data);
-    }
+		return AssetSerializer::SerializeShader(destination, data);
+	}
 }

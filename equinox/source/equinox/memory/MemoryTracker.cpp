@@ -1,6 +1,6 @@
 #include "eqnpch.h"
 #include "equinox/memory/MemoryTracker.h"
-#include "equinox/core/Log.h"
+#include "equinox/core/diagnostics/Log.h"
 
 namespace Equinox::Memory
 {
@@ -29,9 +29,9 @@ namespace Equinox::Memory
 		for (u8 i = 0; i < static_cast<u8>(Category::Count); ++i)
 		{
 			i64 current = s_Stats[i].CurrentBytes.load(std::memory_order_relaxed);
-			u32 allocs = s_Stats[i].AllocCount.load(std::memory_order_relaxed);
-			u32 frees = s_Stats[i].FreeCount.load(std::memory_order_relaxed);
-			i64 peak = s_Stats[i].PeakBytes.load(std::memory_order_relaxed);
+			u32 allocs  = s_Stats[i].AllocCount.load(std::memory_order_relaxed);
+			u32 frees   = s_Stats[i].FreeCount.load(std::memory_order_relaxed);
+			i64 peak    = s_Stats[i].PeakBytes.load(std::memory_order_relaxed);
 
 			if (current != 0)
 			{
@@ -47,7 +47,7 @@ namespace Equinox::Memory
 		}
 
 		i64 totalCurrent = s_TotalCurrent.load(std::memory_order_relaxed);
-		i64 totalPeak = s_TotalPeak.load(std::memory_order_relaxed);
+		i64 totalPeak    = s_TotalPeak.load(std::memory_order_relaxed);
 
 		if (leaksDetected)
 			EQN_CORE_WARN("  TOTAL: {0} bytes leaked (peak {1} bytes)", totalCurrent, totalPeak);
@@ -99,13 +99,13 @@ namespace Equinox::Memory
 		for (u8 i = 0; i < static_cast<u8>(Category::Count); ++i)
 		{
 			snap.Categories[i].Current = s_Stats[i].CurrentBytes.load(std::memory_order_relaxed);
-			snap.Categories[i].Peak = s_Stats[i].PeakBytes.load(std::memory_order_relaxed);
-			snap.Categories[i].Total = s_Stats[i].TotalAllocated.load(std::memory_order_relaxed);
-			snap.Categories[i].Allocs = s_Stats[i].AllocCount.load(std::memory_order_relaxed);
-			snap.Categories[i].Frees = s_Stats[i].FreeCount.load(std::memory_order_relaxed);
+			snap.Categories[i].Peak    = s_Stats[i].PeakBytes.load(std::memory_order_relaxed);
+			snap.Categories[i].Total   = s_Stats[i].TotalAllocated.load(std::memory_order_relaxed);
+			snap.Categories[i].Allocs  = s_Stats[i].AllocCount.load(std::memory_order_relaxed);
+			snap.Categories[i].Frees   = s_Stats[i].FreeCount.load(std::memory_order_relaxed);
 		}
 		snap.TotalCurrent = s_TotalCurrent.load(std::memory_order_relaxed);
-		snap.TotalPeak = s_TotalPeak.load(std::memory_order_relaxed);
+		snap.TotalPeak    = s_TotalPeak.load(std::memory_order_relaxed);
 		return snap;
 	}
 
@@ -113,16 +113,16 @@ namespace Equinox::Memory
 	{
 		switch (cat)
 		{
-		case Category::General:     return "General";
-		case Category::Rendering:   return "Rendering";
-		case Category::Scene:       return "Scene";
-		case Category::Jobs:        return "Jobs";
-		case Category::Resources:   return "Resources";
-		case Category::Editor:      return "Editor";
-		case Category::FrameLinear: return "Frame Linear";
-		case Category::FrameTagged: return "Frame Tagged";
-		case Category::GPU:         return "GPU";
-		default:                    return "Unknown";
+			case Category::General:     return "General";
+			case Category::Rendering:   return "Rendering";
+			case Category::Scene:       return "Scene";
+			case Category::Jobs:        return "Jobs";
+			case Category::Resources:   return "Resources";
+			case Category::Editor:      return "Editor";
+			case Category::FrameLinear: return "Frame Linear";
+			case Category::FrameTagged: return "Frame Tagged";
+			case Category::GPU:         return "GPU";
+			default:                    return "Unknown";
 		}
 	}
 }

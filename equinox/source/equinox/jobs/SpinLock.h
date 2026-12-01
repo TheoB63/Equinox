@@ -6,7 +6,7 @@
 namespace Equinox
 {
 	// ===================================================================================
-	// SpinLock
+	// SpinLock (V1 Compliant)
 	// ===================================================================================
 	// Pure spin-lock for micro-critical sections (< 100 cycles).
 	// NEVER yields, NEVER sleeps. If your critical section is long enough

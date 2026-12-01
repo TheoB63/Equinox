@@ -15,12 +15,11 @@
 #include <random>
 #include <regex>
 
-#include "equinox/core/EquinoxTypes.h"
-#include "equinox/core/Log.h"
-#include "equinox/core/Time.h"
-#include "equinox/core/Math.h"
-#include "equinox/core/Profiler.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
+#include "equinox/core/types/EquinoxMath.h"
+#include "equinox/core/diagnostics/Log.h"
+#include "equinox/core/diagnostics/Profiler.h"
+#include "equinox/core/time/Time.h"
 #include "equinox/memory/MemoryMacros.h"
 
-#include "equinox/utils/CustomFormatters.h"
+#include "equinox/core/diagnostics/LogFormatters.h"

@@ -2,9 +2,8 @@
 #include "UploadContext.h"
 #include "VulkanContext.h"
 #include "VulkanAllocator.h"
-
-#include "equinox/core/Log.h"
-#include "equinox/core/Profiler.h"
+#include "equinox/core/diagnostics/Log.h"
+#include "equinox/core/diagnostics/Profiler.h"
 
 #include <vma/vk_mem_alloc.h>
 

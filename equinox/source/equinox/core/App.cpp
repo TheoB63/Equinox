@@ -3,120 +3,160 @@
 
 #include "equinox/platform/Window.h"
 #include "equinox/platform/Input.h"
-#include "equinox/platform/Event.h"
-#include "equinox/platform/AppEvent.h"
-
+#include "equinox/events/Event.h"
+#include "equinox/events/AppEvent.h"
+#include "equinox/core/ProjectFile.h"
+#include "equinox/core/Version.h"
+#include "equinox/core/EditorHooks.h"
 #include "equinox/resources/FileSystem.h"
-#include "equinox/resources/MetaFile.h"
+#include "equinox/scene/systems/SystemRegistry.h"
 #include "equinox/resources/AssetManager.h"
 #include "equinox/resources/AssetDatabase.h"
-
-#include "equinox/editor/Editor.h"
-#include "equinox/editor/panels/ScenePanel.h"
-
-#include "equinox/scene/Systems.h"
 #include "equinox/scene/systems/TransformSystem.h"
 #include "equinox/scene/systems/RenderingSystem.h"
-
-#include "equinox/core/Profiler.h"
-
+#include "equinox/scene/systems/PickingSystem.h"
 #include "equinox/jobs/JobSystem.h"
-#include "equinox/jobs/JobSystemTests.h"
-#include "equinox/jobs/IOThread.h"
-
-#include "equinox/memory/MemoryTracker.h"
-
+#include "equinox/core/diagnostics/Profiler.h"
 #include "equinox/renderer/Renderer.h"
-#include "equinox/renderer/ShaderLibrary.h"
+#include "equinox/renderer/shader/ShaderLibrary.h"
+#include "equinox/renderer/backend/vulkan/PipelineCache.h"
+#include "equinox/jobs/IOThread.h"
+#include "equinox/memory/MemoryTracker.h"
+#include "equinox/scene/systems/AnimationSystem.h"
 
 namespace Equinox
 {
+	// ================================================================
+	// Engine Root Discovery
+	// ================================================================
+
+	static fs::path DiscoverEngineRoot()
+	{
+		fs::path dir = fs::current_path();
+
+		for (int i = 0; i < 6; ++i)
+		{
+			fs::path candidate = dir / "equinox";
+			if (fs::exists(candidate) && fs::is_directory(candidate)
+				&& fs::exists(candidate / "assets"))
+			{
+				return candidate;
+			}
+			if (!dir.has_parent_path() || dir == dir.parent_path())
+				break;
+			dir = dir.parent_path();
+		}
+
+		EQN_CORE_WARN("Could not discover engine root, falling back to CWD");
+		return fs::current_path();
+	}
+
+	// ================================================================
+	// Phase 1: Engine Boot (no project needed)
+	// ================================================================
+
 	App::App(int argc, char** argv)
 	{
-		// Core Systems Init
+		// 1. Core systems
 		Memory::MemoryTracker::Init();
 		JobSystem::Init();
 		IOThread::Init();
 		m_FrameData.Init();
 
-		// Run Job System Verification Tests
-		//JobSystem::Tests::RunAll();
-
-		FileSystem::Init();
-		AssetDatabase::Init(FileSystem::AssetsPath());
+		// 2. Engine root + engine assets
+		fs::path engineRoot = DiscoverEngineRoot();
+		FileSystem::InitEngine(engineRoot);
 		AssetManager::Init();
+		AssetDatabase::InitEngine(FileSystem::EngineAssetsPath());
+		AssetManager::ImportDirty();
+		AssetDatabase::ClearDirtyAssets();
 
-		// Import Phase: Process any stale assets found by AssetDatabase
-		const auto& dirtyAssetsRef = AssetDatabase::GetDirtyAssets();
-		if (!dirtyAssetsRef.empty())
-		{
-			std::vector<UUID> assetsToImport = dirtyAssetsRef;
-
-			EQN_CORE_INFO("Importing {0} assets in parallel...", assetsToImport.size());
-
-			JobSystem::Counter importCounter(0);
-
-			JobSystem::Dispatch((u32)assetsToImport.size(), 1, [](JobSystem::JobArgs args) {
-				std::vector<UUID>* assets = (std::vector<UUID>*)args.data;
-				AssetManager::Import((*assets)[args.jobIndex]);
-				}, &assetsToImport, &importCounter);
-
-			JobSystem::WaitForCounter(&importCounter);
-		}
-
+		// 3. Window + Renderer
 		WindowSpec ws = ParseCommandLineArgs(argc, argv);
 		SetAppTitle(ws);
 		m_Window = Window::Create(ws);
 		Input::Init();
 
-		// [OP] Dual-backend: initialize the requested renderer API
-		// (the window was already created for this API: GL context or
-		// context-less for Vulkan).
 		Renderer::Init(m_Window->GetNativeWindow());
 		Renderer::SetFrameData(&m_FrameData);
 		ShaderLibrary::Init();
 
-		// Scene & Systems
+		// 4. Scene & Systems (RenderingSystem loads engine shaders — no project needed)
 		m_Scene = std::make_shared<Scene>();
-		Systems::Init();
-		Systems::SetScene(m_Scene.get());
+		SystemRegistry::Init();
+		SystemRegistry::SetScene(m_Scene.get());
 
-		Editor::Init(m_Window.get());
-		Editor::SetActiveScene(m_Scene);
+		// 5. Editor + Launcher (no-op in runtime-only builds with no hooks registered)
+		if (auto* h = EditorHooks::Get())
+		{
+			h->Init(m_Window.get());
+			h->SetActiveScene(m_Scene);
+		}
+
+		// 6. Check CLI args for a .eqnproj to open immediately
+		fs::path projectHint;
+		for (int i = 1; i < argc; ++i)
+		{
+			fs::path arg(argv[i]);
+			if (arg.extension() == ".eqnproj" || fs::is_directory(arg))
+			{
+				projectHint = arg;
+				break;
+			}
+		}
+
+		// Try to auto-discover project from CLI arg or CWD
+		if (!projectHint.empty())
+		{
+			ProjectFile project;
+			if (project.Discover(projectHint))
+			{
+				LoadProject(project.FilePath);
+			}
+			else
+			{
+				EQN_CORE_WARN("CLI project hint not found: {}", projectHint.string());
+				if (auto* h = EditorHooks::Get()) h->ShowProjectLauncher();
+			}
+		}
+		else
+		{
+			// No project specified — show the launcher
+			EQN_CORE_INFO("No project specified -- showing Project Launcher");
+			if (auto* h = EditorHooks::Get()) h->ShowProjectLauncher();
+		}
 
 		// Subscribe to events
 		EventBus::Subscribe<WindowResizeEvent>(BusType::MainThread, [this](Event& e)
-			{
-				OnWindowResize(static_cast<WindowResizeEvent&>(e));
-			});
+		{
+			OnWindowResize(static_cast<WindowResizeEvent&>(e));
+		});
 
 		EventBus::Subscribe<WindowCloseEvent>(BusType::MainThread, [this](Event& e)
-			{
-				OnWindowClose(static_cast<WindowCloseEvent&>(e));
-			});
+		{
+			OnWindowClose(static_cast<WindowCloseEvent&>(e));
+		});
 
 		EventBus::Subscribe<FileDropEvent>(BusType::MainThread, [this](Event& e)
-			{
-				OnFileDrop(static_cast<FileDropEvent&>(e));
-			});
+		{
+			OnFileDrop(static_cast<FileDropEvent&>(e));
+		});
 	}
 
-	App::~App()
-	{
-	}
+	App::~App() {}
 
 	// ===============================================================================
-	// Pipelined Engine Loop (Main Thread Isolated)
+	// Pipelined Engine Loop (V2: Main Thread Isolated)
 	// ===============================================================================
 	// Structure (target):
-	//   1. glfwPollEvents()			— OS message pump (main-thread-only)
-	//   2. TryReclaimGPU(N-2)			— Non-blocking GPU completion check
-	//   3. KickGame(Frame[N])			— Dispatch game logic to workers
-	//   4. WaitForCounter(GameReady)	— Main thread busy-spins (isolated)
-	//   5. KickRender(Frame[N-1])		— Dispatch render recording to workers
+	//   1. glfwPollEvents()         — OS message pump (main-thread-only)
+	//   2. TryReclaimGPU(N-2)       — Non-blocking GPU completion check
+	//   3. KickGame(Frame[N])       — Dispatch game logic to workers
+	//   4. WaitForCounter(GameReady) — Main thread busy-spins (V2 isolated)
+	//   5. KickRender(Frame[N-1])   — Dispatch render recording to workers
 	//   6. WaitForCounter(RenderReady) — Wait for recording
-	//   7. Submit(Frame[N-1])			— Send command buffers to GPU
-	//   8. Present()					— Swapchain present (main-thread-only)
+	//   7. Submit(Frame[N-1])       — Send command buffers to GPU
+	//   8. Present()                — Swapchain present (main-thread-only)
 	//
 	// Phase 2 Implementation: Frame data flow is correct. Full job parallelism
 	// between Game(N) and Render(N-1) is wired structurally but runs sequentially
@@ -132,11 +172,16 @@ namespace Equinox
 
 			u64 frameIndex = m_FrameData.GetFrameIndex();
 
-			// 1. OS Message Pump (Main thread only)
-
+			// ── Step 1: OS Message Pump ──
 			Time::Update();
 			m_Window->OnUpdate();
 			EventBus::ProcessEvents(BusType::MainThread);
+
+			// Check if user selected a project from launcher
+			if (auto* h = EditorHooks::Get(); h && h->HasPendingProject())
+			{
+				LoadProject(h->ConsumePendingProject());
+			}
 
 			if (m_Window->IsMinimized())
 			{
@@ -144,47 +189,106 @@ namespace Equinox
 				continue;
 			}
 
-			// 2. GPU Reclaim (N-2)
-			// For the first few frames, there's nothing to reclaim
+			// ── Step 2: GPU Reclaim (N-2) ──
 			FrameContext& currentFrame = m_FrameData.Current();
 			if (frameIndex >= MAX_FRAMES_IN_FLIGHT)
 			{
 				FrameContext& gpuFrame = m_FrameData.GPU();
-				// Check if GPU(N-2) is done. If not, current frame uses overflow.
-				// For now, the blocking wait in AcquireImage handles this.
-				// When PollerJobs are wired (Phase 3+), this becomes non-blocking.
 			}
 
-			// 3. Begin Vulkan Frame
-			// Acquires swapchain image, waits on timeline for this slot's previous use
+			// ── Step 3: Begin Vulkan Frame ──
 			Renderer::BeginFrame(frameIndex);
 
-			// Reset frame resources now that GPU is done with this slot
 			currentFrame.Reset();
 			currentFrame.Params.DeltaTime = Time::DeltaTime();
 			currentFrame.Params.TotalTime = Time::GetTime();
 			currentFrame.Params.FrameNumber = frameIndex;
 
-			// 4. Game Logic
-			Editor::BeginFrame();
+			// ── Step 4: Game Logic + Editor ──
+			if (auto* h = EditorHooks::Get()) h->BeginFrame();
 			OnUpdate();
-			AssetManager::Update();
-			Editor::Render();
-			Editor::EndFrame();
 
-			if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+			// Only update project-dependent systems when a project is loaded
+			if (m_ProjectLoaded)
 			{
-				ImGui::UpdatePlatformWindows();
-				ImGui::RenderPlatformWindowsDefault();
+				AssetManager::Update();
+				AssetDatabase::ProcessPendingChanges();
+				AssetManager::ImportDirty();
+				AssetDatabase::ClearDirtyAssets();
 			}
 
-			Systems::Update<TransformSystem>();
-			Systems::Update<RenderingSystem>();
+			if (auto* h = EditorHooks::Get())
+			{
+				h->Render();
+				h->EndFrame();
+			}
 
-			// 5. End Vulkan Frame (Submit + Present)
+			// Snapshot editor state once per frame — reused for camera setup
+			// and play-mode system gating below. Headless runtime (no editor
+			// hook) leaves defaults: hasCamera=false, playState=Editing,
+			// previewAnimationInEditor=true → game systems always tick.
+			EditorViewportState viewState;
+			bool haveEditor  = false;
+			PlayState playState = PlayState::Editing;
+			bool stepThisFrame = false;
+			if (auto* h = EditorHooks::Get())
+			{
+				h->GetViewportState(viewState);
+				playState     = h->GetPlayState();
+				stepThisFrame = h->ConsumeStepRequest();
+				haveEditor    = true;
+			}
+
+			// Feed camera/editor state into RenderingSystem before its Update
+			if (auto rs = SystemRegistry::GetSystem<RenderingSystem>())
+			{
+				CameraParams cp;
+				if (haveEditor)
+				{
+					if (viewState.hasCamera)
+					{
+						cp.view       = viewState.view;
+						cp.projection = viewState.projection;
+						cp.position   = viewState.position;
+						cp.nearZ      = viewState.nearZ;
+						cp.farZ       = viewState.farZ;
+					}
+					// Play-mode scene camera wins over editor camera when present
+					if (viewState.hasPlayCamera)
+					{
+						cp.view       = viewState.playView;
+						cp.projection = viewState.playProjection;
+						cp.position   = viewState.playPosition;
+					}
+					cp.iblIntensity     = viewState.iblIntensity;
+					cp.skyboxIntensity  = viewState.skyboxIntensity;
+					cp.selectedEntities = std::move(viewState.selectedEntities);
+				}
+				rs->SetCameraParams(cp);
+			}
+
+			// Game systems tick only in Playing, Paused+Step, or Editing when
+			// the preview toggle is on. Standalone runtime (no editor) always
+			// ticks them.
+			bool runGameSystems = !haveEditor;
+			if (haveEditor)
+			{
+				runGameSystems = (playState == PlayState::Playing)
+							  || (playState == PlayState::Paused && stepThisFrame)
+							  || (playState == PlayState::Editing && viewState.previewAnimationInEditor);
+			}
+
+			// Scene systems (RenderingSystem must present the swapchain)
+			SystemRegistry::Update<TransformSystem>();
+			if (runGameSystems)
+				SystemRegistry::Update<AnimationSystem>();
+			SystemRegistry::Update<RenderingSystem>();
+			SystemRegistry::Update<PickingSystem>();
+
+			// ── Step 5: End Frame (Submit + Present) ──
 			Renderer::EndFrame();
 
-			// 6. Advence Frame Data
+			// ── Step 6: Advance Frame ──
 			m_FrameData.Advance();
 			JobSystem::ResetFrameStats();
 		}
@@ -193,28 +297,30 @@ namespace Equinox
 		Close();
 	}
 
+	// ================================================================
+	// Shutdown
+	// ================================================================
+
 	void App::Close()
 	{
-		// Wait for all GPU work to finish before destroying any resources
 		Renderer::WaitForGPU();
 
-		Editor::Shutdown();
-		Systems::Shutdown();
+		// Persist the Vulkan pipeline cache to the active project before tearing
+		// down systems / the renderer. SaveToProject is a no-op if no project.
+		PipelineCache::SaveToProject();
+
+		if (auto* h = EditorHooks::Get()) h->Shutdown();
+		SystemRegistry::Shutdown();
 
 		AssetManager::Shutdown();
 		AssetDatabase::Shutdown();
 		ShaderLibrary::Shutdown();
 
-		// Release scene-held asset references before GPU resource cleanup
 		if (m_Scene) m_Scene->Clear();
 
-		// Flush deferred GPU resource deletions queued by asset/shader destructors
 		Renderer::FlushDeletionQueues();
-
 		Renderer::Shutdown();
 
-		// Destroy the window after Vulkan (surface must outlive swapchain),
-		// but Editor::Shutdown already removed ImGui callbacks so no stale dispatch.
 		if (m_Window)
 		{
 			m_Window->Shutdown();
@@ -226,48 +332,78 @@ namespace Equinox
 		Memory::MemoryTracker::Shutdown();
 	}
 
+	// ================================================================
+	// Project Loading
+	// ================================================================
+
+	void App::LoadProject(const fs::path& eqnprojPath)
+	{
+		ProjectFile project;
+		if (!project.Load(eqnprojPath))
+		{
+			EQN_CORE_ERROR("Failed to load project: {}", eqnprojPath.string());
+			return;
+		}
+
+		EQN_CORE_INFO("Loading project '{}' at '{}'", project.Name, project.ProjectRoot.string());
+
+		// If switching away from an existing project, clean up first
+		if (m_ProjectLoaded)
+		{
+			if (auto* h = EditorHooks::Get()) h->SaveSettings();
+			PipelineCache::SaveToProject();
+			if (auto rs = SystemRegistry::GetSystem<RenderingSystem>())
+				rs->OnProjectUnloaded();
+			AssetDatabase::UnloadProject();
+			if (m_Scene) m_Scene->Clear();
+		}
+
+		// Set the project root in FileSystem
+		FileSystem::SetProjectRoot(project.ProjectRoot);
+
+		// Load any persisted Vulkan pipeline cache for this project
+		PipelineCache::LoadFromProject();
+
+		// Scan project assets
+		AssetDatabase::LoadProject(FileSystem::AssetsPath());
+
+		// Import dirty assets
+		AssetManager::ImportDirty();
+
+		// Start watching for file changes
+		AssetDatabase::StartWatching();
+
+		// Refresh the editor for the new project
+		if (auto* h = EditorHooks::Get()) h->OnProjectChanged();
+
+		// Notify systems that depend on project paths (e.g. shader hot-reload watcher)
+		if (auto rs = SystemRegistry::GetSystem<RenderingSystem>())
+			rs->OnProjectLoaded();
+
+		// Track in recent projects and hide launcher
+		if (auto* h = EditorHooks::Get())
+		{
+			h->AddRecentProject(project.Name, project.FilePath);
+			h->HideProjectLauncher();
+		}
+
+		m_ProjectLoaded = true;
+		EQN_CORE_INFO("Project loaded: '{}'", project.Name);
+	}
+
+	// ================================================================
+	// Utility
+	// ================================================================
+
 	WindowSpec App::ParseCommandLineArgs(int argc, char** argv)
 	{
 		WindowSpec spec;
-		spec.rendererAPI = RenderBackend::API::Vulkan; // Equinox's default API
-
-		if (argc < 2)
-		{
-			// No arguments
-			EQN_CORE_WARN("Usage: {0} [--vulkan|--opengl]", argv[0]);
-			EQN_CORE_WARN("Initializing default [--vulkan]");
-			return spec;
-		}
-
-		for (int i = 1; i < argc; ++i)
-		{
-			std::string arg = argv[i];
-			if (arg == "--vulkan")
-			{
-				spec.rendererAPI = RenderBackend::API::Vulkan;
-				break;
-			}
-			else
-			{
-				// Invalid argument
-				EQN_CORE_WARN("Unknown argument: {0}", arg);
-			}
-		}
 		return spec;
 	}
 
 	void App::SetAppTitle(WindowSpec& ws)
 	{
-		std::string title = "Equinox 0.1";
-
-		// [OP] Dual-backend: show the active renderer API in the title
-		switch (ws.rendererAPI)
-		{
-		case RenderBackend::API::Vulkan: title += " [Vulkan]";
-			break;
-		default: title += " [Unknown API]";
-			break;
-		}
+		std::string title = Equinox::GetFullTitleString();
 
 #ifdef _WIN32
 		title += " - Windows";
@@ -289,50 +425,38 @@ namespace Equinox
 		m_Running = false;
 	}
 
+	// ================================================================
+	// File Drop Handling
+	// ================================================================
+
 	void App::OnFileDrop(FileDropEvent& e)
 	{
 		for (const auto& srcPath : e.GetPaths())
 		{
-			try
+			if (srcPath.extension() == ".eqnproj")
 			{
-				// 1. Validate file
-				if (!fs::exists(srcPath))
+				if (auto* h = EditorHooks::Get())
 				{
-					EQN_CORE_ERROR("Dropped file not found: {0}", srcPath.string());
-					continue;
+					h->AddRecentProject(srcPath.stem().string(), srcPath);
+					h->SetPendingProject(srcPath);
 				}
-
-				// 2. Classify asset type
-				AssetType resType = FileSystem::ClassifyFileType(srcPath);
-				if (resType == AssetType::None)
-				{
-					EQN_CORE_WARN("Unsupported file type: {0}", srcPath.string());
-					continue;
-				}
-
-				// 3. Determine destination path
-				fs::path destPath = FileSystem::GetPath(resType, srcPath.stem().string(), true);
-
-				// Create target directory if needed
-				FileSystem::CreateDirectories(destPath.parent_path());
-
-				// 4. Copy file to project
-				fs::copy_file(srcPath, destPath, fs::copy_options::overwrite_existing);
-				EQN_CORE_INFO("Imported {0} to {1}", srcPath.filename().string(), destPath.string());
-
-				// 5. Generate meta file
-				UUID newUuid = MetaFile::Create(destPath, resType);
-
-				EQN_CORE_INFO("Created asset {0} with UUID {1}", destPath.filename().string(), newUuid.ToString());
+				return;
 			}
-			catch (const fs::filesystem_error& err)
-			{
-				EQN_CORE_ERROR("Import failed: {0} - {1}", srcPath.string(), err.what());
-			}
-			catch (const std::exception& ex)
-			{
-				EQN_CORE_ERROR("Asset processing error: {0} - {1}", srcPath.string(), ex.what());
-			}
+		}
+
+		if (!m_ProjectLoaded) return;
+
+		fs::path destDir = FileSystem::AssetsPath();
+		if (auto* h = EditorHooks::Get())
+		{
+			auto dir = h->GetProjectCurrentDir();
+			if (!dir.empty()) destDir = dir;
+		}
+
+		for (const auto& srcPath : e.GetPaths())
+		{
+			if (srcPath.extension() == ".eqnproj") continue;
+			AssetDatabase::IngestFile(srcPath, destDir);
 		}
 	}
 }

@@ -1,6 +1,8 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
+// Convenience header — includes all memory subsystem headers
+
+#include "equinox/core/types/EquinoxTypes.h"
 #include "equinox/memory/LinearAllocator.h"
 #include "equinox/memory/TaggedPageAllocator.h"
 

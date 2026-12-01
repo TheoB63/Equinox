@@ -1,18 +1,17 @@
 #pragma once
 
-#include "equinox/scene/System.h"
+#include "equinox/scene/systems/ISystem.h"
 #include "equinox/scene/Components.h"
-#include "equinox/core/Profiler.h"
+#include "equinox/core/diagnostics/Profiler.h"
 
 namespace Equinox
 {
-	class CameraSystem : public System
+	class CameraSystem : public ISystem
 	{
 	public:
 		void Update(Scene* scene) override
 		{
 			EQN_PROFILE_FUNCTION();
-
 			auto& registry = scene->Registry();
 			auto view = registry.view<Component::Camera, Component::WorldTransform>();
 			for (auto entity : view)
@@ -23,7 +22,7 @@ namespace Equinox
 				{
 					if (camera.Projection == Component::Camera::ProjectionType::Perspective)
 					{
-						camera.ProjectionMatrix = glm::perspective(glm::radians(camera.VerticalFOV), camera.AspectRatio, camera.NearClip, camera.FarClip);
+						camera.ProjectionMatrix = Math::Perspective(Math::Radians(camera.VerticalFOV), camera.AspectRatio, camera.NearClip, camera.FarClip);
 					}
 					else
 					{
@@ -32,7 +31,7 @@ namespace Equinox
 						float orthoBottom = -camera.OrthographicSize * 0.5f;
 						float orthoTop = camera.OrthographicSize * 0.5f;
 
-						camera.ProjectionMatrix = glm::ortho(orthoLeft, orthoRight, orthoBottom, orthoTop, camera.OrthographicNear, camera.OrthographicFar);
+						camera.ProjectionMatrix = Math::Ortho(orthoLeft, orthoRight, orthoBottom, orthoTop, camera.OrthographicNear, camera.OrthographicFar);
 					}
 
 					// Vulkan clip space Y flip
@@ -43,7 +42,7 @@ namespace Equinox
 				}
 
 				// Calculate View Matrix (Inverse of World Transform)
-				camera.ViewMatrix = glm::inverse(transform.Matrix);
+				camera.ViewMatrix = Math::Inverse(transform.Matrix);
 			}
 		}
 	};

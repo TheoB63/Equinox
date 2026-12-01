@@ -1,9 +1,6 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
-#include "equinox/jobs/Fiber.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
 #include <atomic>
 
 namespace Equinox::JobSystem

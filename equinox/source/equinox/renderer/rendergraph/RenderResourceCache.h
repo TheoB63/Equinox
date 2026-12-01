@@ -1,8 +1,7 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
+#include "equinox/core/types/EquinoxTypes.h"
 #include "equinox/renderer/rendergraph/RenderGraphResources.h"
-
 #include <vulkan/vulkan.h>
 #include <vector>
 
@@ -10,30 +9,42 @@ typedef struct VmaAllocation_T* VmaAllocation;
 
 namespace Equinox::RG
 {
-    struct PooledResource
-    {
-        VkImage image = VK_NULL_HANDLE;
-        VkImageView view = VK_NULL_HANDLE;
-        VmaAllocation allocation = nullptr;
-        TextureDesc desc;
-        u64 lastUsedFrame = 0;
-    };
+	struct PooledResource
+	{
+		VkImage image = VK_NULL_HANDLE;
+		VkImageView view = VK_NULL_HANDLE;
+		VmaAllocation allocation = nullptr;
+		TextureDesc desc;
+		u64 lastUsedFrame = 0;
+	};
 
-    class RenderResourceCache
-    {
-    public:
-        void Init();
-        void Shutdown();
-        void NewFrame();
+	struct PooledBuffer
+	{
+		VkBuffer buffer = VK_NULL_HANDLE;
+		VmaAllocation allocation = nullptr;
+		BufferDesc desc;
+		u64 lastUsedFrame = 0;
+	};
 
-        void PerformGarbageCollection();
+	class RenderResourceCache
+	{
+	public:
+		void Init();
+		void Shutdown();
+		void NewFrame();
 
-        PooledResource GetTexture(const TextureDesc& desc);
-        void ReturnTexture(PooledResource resource);
+		void PerformGarbageCollection();
 
-    private:
-        std::vector<PooledResource> m_Pool;
-        u64 m_FrameIndex = 0;
-        static constexpr u64 k_StaleFrameThreshold = 10000; // Frames before a resource is considered stale
-    };
+		PooledResource GetTexture(const TextureDesc& desc);
+		void ReturnTexture(PooledResource resource);
+
+		PooledBuffer GetBuffer(const BufferDesc& desc);
+		void ReturnBuffer(PooledBuffer buffer);
+
+	private:
+		std::vector<PooledResource> m_Pool;
+		std::vector<PooledBuffer>   m_BufferPool;
+		u64 m_FrameIndex = 0;
+		static constexpr u64 k_StaleFrameThreshold = 10000;
+	};
 }

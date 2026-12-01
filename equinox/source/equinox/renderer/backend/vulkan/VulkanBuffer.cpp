@@ -1,7 +1,7 @@
 #include "eqnpch.h"
 #include "VulkanBuffer.h"
 #include "VulkanContext.h"
-#include "VulkanAllocator.h"
+#include "VulkanAllocator.h" // Added include
 
 // We need VMA enums here
 #include <vma/vk_mem_alloc.h>
@@ -31,9 +31,10 @@ namespace Equinox
 
 	VKVertexBuffer::~VKVertexBuffer()
 	{
-		VulkanContext::Get().PushDeletion([b = m_Buffer, a = m_Allocation]() {
+		VulkanContext::Get().PushDeletion([b = m_Buffer, a = m_Allocation]()
+		{
 			VulkanAllocator::FreeBuffer(b, a);
-			});
+		});
 	}
 
 	void VKVertexBuffer::Bind() const
@@ -60,13 +61,14 @@ namespace Equinox
 		VulkanAllocator::Unmap(stagingAlloc);
 
 		// 3. Copy from staging to GPU buffer
-		VulkanContext::Get().ImmediateSubmit([=](VkCommandBuffer cmd) {
+		VulkanContext::Get().ImmediateSubmit([=](VkCommandBuffer cmd)
+		{
 			VkBufferCopy copyRegion{};
 			copyRegion.srcOffset = 0;
 			copyRegion.dstOffset = 0;
 			copyRegion.size = size;
 			vkCmdCopyBuffer(cmd, stagingBuffer, m_Buffer, 1, &copyRegion);
-			});
+		});
 
 		// 4. Cleanup
 		VulkanAllocator::FreeBuffer(stagingBuffer, stagingAlloc);
@@ -102,20 +104,22 @@ namespace Equinox
 		memcpy(mappedData, indices, size);
 		VulkanAllocator::Unmap(stagingAlloc);
 
-		VulkanContext::Get().ImmediateSubmit([=](VkCommandBuffer cmd) {
+		VulkanContext::Get().ImmediateSubmit([=](VkCommandBuffer cmd)
+		{
 			VkBufferCopy copyRegion{};
 			copyRegion.size = size;
 			vkCmdCopyBuffer(cmd, stagingBuffer, m_Buffer, 1, &copyRegion);
-			});
+		});
 
 		VulkanAllocator::FreeBuffer(stagingBuffer, stagingAlloc);
 	}
 
 	VKIndexBuffer::~VKIndexBuffer()
 	{
-		VulkanContext::Get().PushDeletion([b = m_Buffer, a = m_Allocation]() {
+		VulkanContext::Get().PushDeletion([b = m_Buffer, a = m_Allocation]()
+		{
 			VulkanAllocator::FreeBuffer(b, a);
-			});
+		});
 	}
 
 	void VKIndexBuffer::Bind() const {}
@@ -139,9 +143,10 @@ namespace Equinox
 	VKUniformBuffer::~VKUniformBuffer()
 	{
 		VulkanAllocator::Unmap(m_Allocation);
-		VulkanContext::Get().PushDeletion([b = m_Buffer, a = m_Allocation]() {
+		VulkanContext::Get().PushDeletion([b = m_Buffer, a = m_Allocation]()
+		{
 			VulkanAllocator::FreeBuffer(b, a);
-			});
+		});
 	}
 
 	void VKUniformBuffer::SetData(const void* data, uint32_t size, uint32_t offset)

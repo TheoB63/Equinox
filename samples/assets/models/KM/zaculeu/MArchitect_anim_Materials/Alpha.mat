@@ -1,0 +1,20 @@
+{
+    "render_mode": 0,
+    "shader": "dce001da-6901-4c29-bfd5-0ba5df122c23",
+    "textures": [
+        {
+            "type": 0,
+            "useTexture": true,
+            "uuid": "16cf5f16-f7c3-453d-b859-8a6aaf57b352",
+            "uv": 0
+        }
+    ],
+    "uniforms": {
+        "u_AlbedoColor": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            1.0
+        ]
+    }
+}

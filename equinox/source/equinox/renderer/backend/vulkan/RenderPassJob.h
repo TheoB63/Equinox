@@ -1,12 +1,9 @@
 #pragma once
 
+#include "equinox/core/types/EquinoxTypes.h"
 #include "DynamicRendering.h"
-#include "CommandAllocatorPool.h"
-
-#include "equinox/core/EquinoxTypes.h"
-
 #include "equinox/jobs/JobSystem.h"
-
+#include "CommandAllocatorPool.h"
 #include <functional>
 #include <span>
 
@@ -28,7 +25,7 @@ namespace Equinox
 
 		std::function<void(VkCommandBuffer)> RecordFunction;
 
-		// Output: The recorded command buffer
+		// Output: The recorded command buffer (read by executor after WaitForCounter)
 		VkCommandBuffer CommandBuffer = VK_NULL_HANDLE;
 
 		static void Execute(RenderPassJob* job)
@@ -42,12 +39,11 @@ namespace Equinox
 			job->CommandBuffer = cmd;
 
 			// 2. Setup Inheritance for Dynamic Rendering
-			// Stack array avoids per-frame heap allocation (max 8 color attachments is great value).
+			// Stack array avoids per-frame heap allocation (max 8 color attachments is generous).
 			static constexpr u32 k_MaxColorAttachments = 8;
 			VkFormat colorFormats[k_MaxColorAttachments];
 			u32 colorCount = (u32)job->ColorAttachments.size();
 			EQN_CORE_ASSERT(colorCount <= k_MaxColorAttachments, "Too many color attachments!");
-
 			for (u32 i = 0; i < colorCount; ++i)
 				colorFormats[i] = job->ColorAttachments[i].Format;
 

@@ -7,34 +7,60 @@ namespace Equinox
 	using namespace Component;
 
 	Entity::Entity(entt::entity handle, Scene* scene)
-		: m_EntityHandle(handle), m_Scene(scene) {
+		: m_EntityHandle(handle), m_Scene(scene)
+	{
 	}
 
 	std::string Entity::GetName() const
 	{
 		if (HasComponent<Tag>())
-			return GetComponent<Tag>().m_Tag;
+			return GetComponent<Tag>().Value;
 		return "Unnamed Entity";
 	}
 
 	void Entity::SetName(const std::string& name)
 	{
-		GetComponent<Tag>().m_Tag = name;
+		GetComponent<Tag>().Value = name;
+	}
+
+	void Entity::SetActive(bool active)
+	{
+		if (!IsValid()) return;
+		auto& registry = m_Scene->Registry();
+		if (active)
+		{
+			if (registry.all_of<Disabled>(m_EntityHandle))
+				registry.remove<Disabled>(m_EntityHandle);
+		}
+		else
+		{
+			if (!registry.all_of<Disabled>(m_EntityHandle))
+				registry.emplace<Disabled>(m_EntityHandle);
+		}
+	}
+
+	bool Entity::IsActive() const
+	{
+		if (!IsValid()) return false;
+		return !m_Scene->Registry().all_of<Disabled>(m_EntityHandle);
 	}
 
 	void Entity::SetParent(Entity parent)
 	{
 		// Prevent invalid parenting
-		if (parent == *this || IsAncestorOf(parent)) {
+		if (parent == *this || IsAncestorOf(parent))
+		{
 			EQN_CORE_WARN("Invalid parenting operation: Cannot parent to self or descendant");
 			return;
 		}
 
 		// Remove from old parent
-		if (HasComponent<Parent>()) {
-			Entity oldParent = GetComponent<Parent>().m_Parent;
-			if (oldParent && oldParent.HasComponent<Children>()) {
-				auto& children = oldParent.GetComponent<Children>().m_Children;
+		if (HasComponent<Parent>())
+		{
+			Entity oldParent = GetComponent<Parent>().Value;
+			if (oldParent && oldParent.HasComponent<Children>())
+			{
+				auto& children = oldParent.GetComponent<Children>().Value;
 				children.erase(std::remove(children.begin(), children.end(), *this), children.end());
 			}
 		}
@@ -49,9 +75,10 @@ namespace Equinox
 			auto& childrenComp = parent.HasComponent<Children>() ?
 				parent.GetComponent<Children>() :
 				parent.AddComponent<Children>();
-			childrenComp.m_Children.push_back(*this);
+			childrenComp.Value.push_back(*this);
+
 			// Set new parent component
-			AddOrReplaceComponent<Parent>().m_Parent = parent;
+			AddOrReplaceComponent<Parent>().Value = parent;
 		}
 		else
 		{
@@ -66,21 +93,30 @@ namespace Equinox
 	Entity Entity::GetParent() const
 	{
 		if (HasComponent<Parent>())
-			return GetComponent<Parent>().m_Parent;
+			return GetComponent<Parent>().Value;
 		return {};
+	}
+
+	Entity Entity::GetRoot() const
+	{
+		Entity current = *this;
+		while (current.HasParent())
+			current = current.GetParent();
+		return current;
 	}
 
 	std::vector<Entity> Entity::GetChildren() const
 	{
 		if (HasComponent<Children>())
-			return GetComponent<Children>().m_Children;
+			return GetComponent<Children>().Value;
 		return {};
 	}
 
 	bool Entity::IsDescendantOf(Entity potentialAncestor) const
 	{
 		Entity current = *this;
-		while (current.HasParent()) {
+		while (current.HasParent())
+		{
 			current = current.GetParent();
 			if (current == potentialAncestor) return true;
 		}
@@ -92,7 +128,8 @@ namespace Equinox
 		if (!IsValid() || !potentialDescendant.IsValid()) return false;
 
 		Entity current = potentialDescendant;
-		while (current.HasParent()) {
+		while (current.HasParent())
+		{
 			current = current.GetParent();
 			if (current == *this) return true;
 		}

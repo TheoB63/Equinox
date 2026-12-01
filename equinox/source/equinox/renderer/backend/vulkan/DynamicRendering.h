@@ -1,7 +1,6 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
 #include <vulkan/vulkan.h>
 #include <vector>
 #include <span>
@@ -28,7 +27,7 @@ namespace Equinox
 
 		VkRect2D RenderArea = {};
 		u32 LayerCount = 1;
-		VkRenderingFlags Flags = 0;
+		VkRenderingFlags Flags = 0; // Added Flags
 	};
 
 	class DynamicRendering
@@ -79,7 +78,7 @@ namespace Equinox
 
 			VkRenderingInfo renderingInfo{};
 			renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-			renderingInfo.flags = info.Flags;
+			renderingInfo.flags = info.Flags; // Use flags
 			renderingInfo.renderArea = info.RenderArea;
 			renderingInfo.layerCount = info.LayerCount;
 			renderingInfo.colorAttachmentCount = (u32)colorInfos.size();

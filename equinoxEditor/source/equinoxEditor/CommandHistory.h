@@ -1,0 +1,61 @@
+#pragma once
+
+#include "equinoxEditor/commands/Commands.h"
+#include "equinox/core/types/EquinoxTypes.h"
+
+#include <memory>
+#include <deque>
+#include <vector>
+#include <string>
+
+namespace Equinox
+{
+
+	class CommandHistory
+	{
+	public:
+		// Push and execute a command
+		static void Execute(std::unique_ptr<ICommand> cmd);
+
+		// Undo / Redo
+		static void Undo();
+		static void Redo();
+
+		// Compound command grouping
+		static void BeginCompound(const char* name);
+		static void EndCompound();
+
+		// Query
+		static bool CanUndo();
+		static bool CanRedo();
+		static const char* GetUndoName();
+		static const char* GetRedoName();
+
+		// Clear history (on scene change)
+		static void Clear();
+
+		// Block mutations — PlayModeController flips this during Play/Stop.
+		// Execute / Undo / Redo / BeginCompound / EndCompound all early-return
+		// when blocked so gizmo + inspector edits during play have no effect
+		// on the (snapshot-restored) scene.
+		static void SetBlocked(bool blocked);
+		static bool IsBlocked() { return s_Blocked; }
+
+		// Read-only stack access (for debug panel)
+		static const std::deque<std::unique_ptr<ICommand>>& GetUndoStack() { return s_UndoStack; }
+		static const std::deque<std::unique_ptr<ICommand>>& GetRedoStack() { return s_RedoStack; }
+		static bool IsInCompound() { return s_InCompound; }
+		static const char* GetCompoundName() { return s_CompoundName; }
+
+	private:
+		// deque for O(1) pop_front on FIFO eviction when the stack exceeds kMaxHistorySize.
+		static inline std::deque<std::unique_ptr<ICommand>> s_UndoStack;
+		static inline std::deque<std::unique_ptr<ICommand>> s_RedoStack;
+		static inline std::vector<std::unique_ptr<ICommand>> s_CompoundBuffer;
+		static inline const char* s_CompoundName = nullptr;
+		static inline bool s_InCompound = false;
+		static inline bool s_Blocked = false;
+		static inline bool s_WarnedBlocked = false;
+		static constexpr u32 kMaxHistorySize = 100;
+	};
+}

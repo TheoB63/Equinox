@@ -1,12 +1,9 @@
 #include "eqnpch.h"
 #include "VulkanWaitJob.h"
 #include "TimelineSemaphore.h"
-
 #include "equinox/jobs/JobSystem.h"
-
-#include "equinox/core/Log.h"
-
-#include <thread>
+#include "equinox/core/diagnostics/Log.h"
+#include <thread> // For std::this_thread::yield
 
 namespace Equinox
 {
@@ -25,7 +22,7 @@ namespace Equinox
 
 		if (currentValue >= data->targetValue)
 		{
-			// Condition met!            
+			// Condition met!
 			delete data;
 		}
 		else

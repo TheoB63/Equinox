@@ -1,9 +1,8 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
 #include "equinox/renderer/RenderBackend.h"
-#include "equinox/renderer/FrameData.h"
+#include "equinox/core/FrameData.h"
 
 #include <memory>
 
@@ -15,7 +14,6 @@ namespace Equinox
 	class Renderer
 	{
 	public:
-		// [OP] Dual-backend: choose the renderer API (default: Vulkan).
 		static void Init(void* windowHandle);
 		static void Shutdown();
 
@@ -26,7 +24,7 @@ namespace Equinox
 		// Frame management — Renderer uses FrameData owned by App
 		static void SetFrameData(FrameData* frameData);
 
-		// Frame Logic
+		// New Frame Logic
 		static void BeginFrame(u64 frameIndex);
 		static void EndFrame();
 
@@ -38,6 +36,6 @@ namespace Equinox
 
 	private:
 		static std::unique_ptr<RenderBackend> s_Backend;
-		static FrameData* s_FrameData;
+		static FrameData* s_FrameData; // Owned by App, NOT by Renderer
 	};
 }

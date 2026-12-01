@@ -1,7 +1,6 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
 #include <vulkan/vulkan.h>
 #include <vector>
 
@@ -33,5 +32,5 @@ namespace Equinox
 		VkCommandPool m_Pool;
 		std::vector<VkCommandBuffer> m_Buffers;
 		u32 m_UsedCount = 0;
-	};;
+	};
 }

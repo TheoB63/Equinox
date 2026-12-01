@@ -1,7 +1,6 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
 #include "equinox/jobs/JobSystem.h"
 
 namespace Equinox

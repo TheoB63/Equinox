@@ -9,7 +9,7 @@ workspace "Equinox"
    filter "action:vs*"
       editandcontinue "Off"
    filter {}
-   
+
    configurations
    {
       "Debug",
@@ -22,7 +22,7 @@ workspace "Equinox"
 outputdir = "%{cfg.system}-%{cfg.architecture}/%{cfg.buildcfg}"
 
 group "Equinox"
-   include "Equinox"
+   include "equinox"
 group ""
 
 group "Equinox/Extern"
@@ -36,16 +36,9 @@ group "Equinox/Extern"
    include "equinox/extern/premake5-spirv-cross"
 group ""
 
-group "EquinoxApp"
-   include "EquinoxApp"
-group ""
-
-group "EquinoxApp/Extern"
-      include "equinoxApp/extern"
-group ""
-
-group "Sandbox"
-   include "Sandbox"
+group "EquinoxEditor"
+   include "equinoxEditor"
+   include "equinoxApp"
 group ""
 
 group "Tools"

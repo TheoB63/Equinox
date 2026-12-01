@@ -1,17 +1,15 @@
 #pragma once
 
 #include "equinox/core/UUID.h"
-#include "equinox/core/Time.h"
-
 #include "equinox/resources/Asset.h"
 #include "equinox/resources/AssetImporter.h"
-
 #include "equinox/jobs/JobSystem.h"
+#include "equinox/core/time/Time.h"
 
 #include <unordered_map>
-#include <unordered_set>
 #include <queue>
 #include <mutex>
+#include <unordered_set>
 #include <memory>
 #include <filesystem>
 
@@ -56,26 +54,37 @@ namespace Equinox
 		// Returns true if an importer is registered for this asset type
 		static bool HasImporter(AssetType type);
 
+		// Import all dirty assets from AssetDatabase using the job system (blocking).
+		static void ImportDirty();
+
 		// Removes a specific asset from the cache (forces reload on next access)
 		static void Evict(UUID handle);
 
 		// Unloads assets that are only referenced by the AssetManager
-		static void Trim();
+		// Returns the number of evicted assets. force=true skips the 5s timeout.
+		static u32 Trim(bool force = false);
 
 	private:
-		struct LoadRequest {
+		struct LoadRequest
+		{
 			UUID Handle;
 			std::filesystem::path Path;
 			AssetType Type;
 		};
 
-		struct PendingUpload {
+		struct PendingUpload
+		{
 			UUID Handle;
 			std::unique_ptr<AssetData> Data;
 			AssetType Type;
 		};
 
 		static void LoadJob(JobSystem::JobArgs args);
+
+		// Shared helpers — DeserializeArtifact is thread-safe,
+		// FinalizeAsset must run on the main thread (creates GPU resources).
+		static std::unique_ptr<AssetData> DeserializeArtifact(AssetType type, const std::filesystem::path& artifactPath);
+		static std::shared_ptr<Asset> FinalizeAsset(AssetType type, AssetData* data, const std::filesystem::path& sourcePath);
 
 		static std::unordered_map<UUID, std::shared_ptr<Asset>, UUIDHash> s_Assets;
 		static std::unordered_set<UUID, UUIDHash> s_LoadingAssets;

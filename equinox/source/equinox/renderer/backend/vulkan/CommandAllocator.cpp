@@ -1,6 +1,6 @@
 #include "eqnpch.h"
 #include "CommandAllocator.h"
-#include "equinox/core/Log.h"
+#include "equinox/core/diagnostics/Log.h"
 
 namespace Equinox
 {
@@ -54,6 +54,6 @@ namespace Equinox
 		// next frame instead of allocating new ones every time.
 		vkResetCommandPool(m_Device, m_Pool, 0);
 		m_UsedCount = 0;
-		// Don't clear m_Buffers, the handles are still valid after pool reset.
+		// NOTE: Do NOT clear m_Buffers — the handles are still valid after pool reset.
 	}
 }

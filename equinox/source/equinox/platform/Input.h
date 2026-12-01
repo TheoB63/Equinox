@@ -1,9 +1,8 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
-#include "equinox/platform/KeyEvent.h"
-#include "equinox/platform/MouseEvent.h"
+#include "equinox/core/types/EquinoxMath.h"
+#include "equinox/events/KeyEvent.h"
+#include "equinox/events/MouseEvent.h"
 
 #include <array>
 

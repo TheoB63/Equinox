@@ -1,6 +1,6 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
+#include "equinox/core/types/EquinoxTypes.h"
 #include <atomic>
 #include <vector>
 

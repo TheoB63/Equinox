@@ -1,16 +1,14 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
-#include "equinox/renderer/FrameData.h"
-#include "equinox/renderer/backend/vulkan/VulkanDescriptors.h"
-#include "equinox/renderer/rendergraph/RenderResourceCache.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
+#include "equinox/core/FrameData.h"
 #include <vulkan/vulkan.h>
 #include <vector>
 #include <functional>
 #include <deque>
 #include <mutex>
+#include "equinox/renderer/backend/vulkan/VulkanDescriptors.h"
+#include "equinox/renderer/rendergraph/RenderResourceCache.h"
 
 // Forward declare VMA types to avoid including the huge header here
 typedef struct VmaAllocator_T* VmaAllocator;
@@ -62,11 +60,17 @@ namespace Equinox
 		void CreateLogicalDevice();
 		void InitAllocator();
 
-		// Validation Layers
+		// Validation Layers — enabled in Debug builds only.
+		// Release builds skip validation for zero overhead; override with -DEQUINOX_ENABLE_VALIDATION=1 if needed.
 		bool CheckValidationLayerSupport();
 		std::vector<const char*> m_ValidationLayers = { "VK_LAYER_KHRONOS_validation" };
-
-		bool m_EnableValidationLayers = true; // TODO: Disable in Release
+#if defined(EQUINOX_ENABLE_VALIDATION)
+		bool m_EnableValidationLayers = (EQUINOX_ENABLE_VALIDATION != 0);
+#elif defined(_DEBUG) || !defined(NDEBUG)
+		bool m_EnableValidationLayers = true;
+#else
+		bool m_EnableValidationLayers = false;
+#endif
 
 		VkInstance m_Instance = VK_NULL_HANDLE;
 		VkDebugUtilsMessengerEXT m_DebugMessenger = VK_NULL_HANDLE;
@@ -91,7 +95,6 @@ namespace Equinox
 		{
 			std::deque<std::function<void()>> deletors;
 		};
-
 		// Uses global MAX_FRAMES_IN_FLIGHT from FrameData.h
 		DeletionQueue m_DeletionQueues[MAX_FRAMES_IN_FLIGHT];
 		u32 m_CurrentFrameIndex = 0;

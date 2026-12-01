@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Compiles GLSL shaders to SPIR-V for the Equinox Engine.
-    Features incremental building.
+    Features incremental building and a retro-styled console interface :D
 
 .PARAMETER Force
     Recompiles all shaders regardless of file timestamps.
@@ -13,7 +13,7 @@ param (
 # ==============================================================================
 # CONSOLE INTERFACE SETUP
 # ==============================================================================
-$HOST.UI.RawUI.WindowTitle = "Equinox // SHADER COMPILER"
+$HOST.UI.RawUI.WindowTitle = "EQUINOX // SHADER COMPILER"
 [Console]::BackgroundColor = "Black"
 Clear-Host
 

@@ -1,7 +1,7 @@
 #include "eqnpch.h"
 #include "VulkanSwapchain.h"
 #include "VulkanContext.h"
-#include "equinox/core/Log.h"
+#include "equinox/core/diagnostics/Log.h"
 
 #define GLFW_EXPOSE_NATIVE_WIN32
 #include <GLFW/glfw3.h>
@@ -35,12 +35,14 @@ namespace Equinox
 	{
 		VkDevice device = VulkanContext::Get().GetDevice();
 
-		for (auto imageView : m_ImageViews) {
+		for (auto imageView : m_ImageViews)
+		{
 			vkDestroyImageView(device, imageView, nullptr);
 		}
 		m_ImageViews.clear();
 
-		if (m_Swapchain != VK_NULL_HANDLE) {
+		if (m_Swapchain != VK_NULL_HANDLE)
+		{
 			vkDestroySwapchainKHR(device, m_Swapchain, nullptr);
 			m_Swapchain = VK_NULL_HANDLE;
 		}
@@ -56,7 +58,8 @@ namespace Equinox
 
 	void VulkanSwapchain::CreateSurface()
 	{
-		if (glfwCreateWindowSurface(VulkanContext::Get().GetInstance(), (GLFWwindow*)m_WindowHandle, nullptr, &m_Surface) != VK_SUCCESS) {
+		if (glfwCreateWindowSurface(VulkanContext::Get().GetInstance(), (GLFWwindow*)m_WindowHandle, nullptr, &m_Surface) != VK_SUCCESS)
+		{
 			EQN_CORE_CRITICAL("Failed to create window surface!");
 		}
 	}
@@ -85,9 +88,11 @@ namespace Equinox
 
 		// Choose Format (Prefer B8G8R8A8 UNORM to avoid double gamma correction on UI)
 		VkSurfaceFormatKHR surfaceFormat = formats[0];
-		for (const auto& availableFormat : formats) {
+		for (const auto& availableFormat : formats)
+		{
 			if (availableFormat.format == VK_FORMAT_B8G8R8A8_UNORM &&
-				availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
+				availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
+			{
 				surfaceFormat = availableFormat;
 				break;
 			}
@@ -96,18 +101,22 @@ namespace Equinox
 
 		// Choose Present Mode (Prefer Mailbox)
 		VkPresentModeKHR presentMode = VK_PRESENT_MODE_FIFO_KHR;
-		for (const auto& availablePresentMode : presentModes) {
-			if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR) {
+		for (const auto& availablePresentMode : presentModes)
+		{
+			if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR)
+			{
 				presentMode = availablePresentMode;
 				break;
 			}
 		}
 
 		// Extent
-		if (capabilities.currentExtent.width != UINT32_MAX) {
+		if (capabilities.currentExtent.width != UINT32_MAX)
+		{
 			m_Extent = capabilities.currentExtent;
 		}
-		else {
+		else
+		{
 			VkExtent2D actualExtent = { width, height };
 			actualExtent.width = std::clamp(actualExtent.width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width);
 			actualExtent.height = std::clamp(actualExtent.height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height);
@@ -116,7 +125,8 @@ namespace Equinox
 
 		// Image Count
 		uint32_t imageCount = capabilities.minImageCount + 1;
-		if (capabilities.maxImageCount > 0 && imageCount > capabilities.maxImageCount) {
+		if (capabilities.maxImageCount > 0 && imageCount > capabilities.maxImageCount)
+		{
 			imageCount = capabilities.maxImageCount;
 		}
 
@@ -136,7 +146,8 @@ namespace Equinox
 		createInfo.clipped = VK_TRUE;
 		createInfo.oldSwapchain = VK_NULL_HANDLE;
 
-		if (vkCreateSwapchainKHR(device, &createInfo, nullptr, &m_Swapchain) != VK_SUCCESS) {
+		if (vkCreateSwapchainKHR(device, &createInfo, nullptr, &m_Swapchain) != VK_SUCCESS)
+		{
 			EQN_CORE_CRITICAL("Failed to create swapchain!");
 		}
 
@@ -149,7 +160,8 @@ namespace Equinox
 	{
 		m_ImageViews.resize(m_Images.size());
 
-		for (size_t i = 0; i < m_Images.size(); i++) {
+		for (size_t i = 0; i < m_Images.size(); i++)
+		{
 			VkImageViewCreateInfo createInfo{};
 			createInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
 			createInfo.image = m_Images[i];
@@ -165,7 +177,8 @@ namespace Equinox
 			createInfo.subresourceRange.baseArrayLayer = 0;
 			createInfo.subresourceRange.layerCount = 1;
 
-			if (vkCreateImageView(VulkanContext::Get().GetDevice(), &createInfo, nullptr, &m_ImageViews[i]) != VK_SUCCESS) {
+			if (vkCreateImageView(VulkanContext::Get().GetDevice(), &createInfo, nullptr, &m_ImageViews[i]) != VK_SUCCESS)
+			{
 				EQN_CORE_CRITICAL("Failed to create image views!");
 			}
 		}
@@ -179,7 +192,8 @@ namespace Equinox
 		VkResult result = vkAcquireNextImageKHR(VulkanContext::Get().GetDevice(), m_Swapchain, UINT64_MAX, signalSemaphore, VK_NULL_HANDLE, &imageIndex);
 
 		if (result == VK_ERROR_OUT_OF_DATE_KHR) return UINT32_MAX;
-		if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
+		if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
+		{
 			EQN_CORE_ERROR("Failed to acquire swap chain image!");
 			return UINT32_MAX;
 		}
@@ -204,10 +218,12 @@ namespace Equinox
 
 		VkResult result = VulkanContext::Get().Present(presentInfo);
 
-		if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR) {
+		if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
+		{
 			// Recreate logic handled by RendererAPI
 		}
-		else if (result != VK_SUCCESS) {
+		else if (result != VK_SUCCESS)
+		{
 			EQN_CORE_ERROR("Failed to present swapchain image!");
 		}
 	}

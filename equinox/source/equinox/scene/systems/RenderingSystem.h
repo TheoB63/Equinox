@@ -1,97 +1,80 @@
 #pragma once
 
-#include "equinox/scene/System.h"
-
+#include "equinox/scene/systems/ISystem.h"
+#include "equinox/scene/Entity.h"
 #include "equinox/memory/Memory.h"
-
+#include "equinox/renderer/CameraParams.h"
+#include "equinox/renderer/DrawListBuilder.h"
+#include "equinox/renderer/FrameDebugger.h"
+#include "equinox/renderer/FrameTargets.h"
+#include "equinox/renderer/draw/DrawList.h"
 #include "equinox/renderer/rendergraph/RenderGraph.h"
 #include "equinox/renderer/rendergraph/RenderGraphSnapshot.h"
-
-#include "equinox/renderer/backend/vulkan/VulkanPipeline.h"
-#include "equinox/renderer/backend/vulkan/VulkanBuffer.h"
-#include "equinox/renderer/backend/vulkan/GPUTimerPool.h"
-
-#include "equinox/renderer/Texture.h"
-#include "equinox/renderer/Material.h"
-#include "equinox/renderer/Model.h"
-#include "equinox/renderer/PostProcessSettings.h"
-#include "equinox/renderer/PipelineManager.h"
-
-#include "equinox/core/UUID.h"
-
-#include "equinox/resources/FileWatcher.h"
+#include "equinox/renderer/rendergraph/FrameCapture.h"
+#include "equinox/renderer/lighting/LightTypes.h"
+#include "equinox/renderer/settings/PostProcessSettings.h"
 
 #include <entt/entt.hpp>
-#include <unordered_map>
-#include <set>
-#include <mutex>
+#include <memory>
+#include <string>
 
 namespace Equinox
 {
+	class RenderPipeline;
+	class Texture;
+
+	// Per-frame global shader inputs (Set 0 UBO). Layout mirrors GLSL binding.
 	struct GlobalUniforms
 	{
-		glm::mat4 viewProjection;
-		glm::mat4 view;
-		glm::mat4 projection;
-		glm::vec3 cameraPos;
+		Mat4 viewProjection;
+		Mat4 view;
+		Mat4 projection;
+		Vec3 cameraPos;
 		float     time;
-		glm::mat4 lightSpaceMatrix;  // Set by UpdateLightUniforms before upload
-		float     shadowBias;
+		Mat4 lightSpaceMatrix[k_ShadowCascadeCount];
+		Vec4 cascadeSplitsViewZ;
+		Vec4 shadowBias;
+		Vec4 shadowNormalBias;
+		Vec4 cascadeTexelSize;
 		float     iblIntensity;
 		float     skyboxIntensity;
-		float     _pad;
+		float     debugVisualizeCascades;
+		float     cascadeBlendWidth;
 	};
 
-	struct ObjectPushConstants
-	{
-		glm::mat4 modelMatrix;  // 64 bytes
-		u32 materialIndex;      // 4 bytes � index into material SSBO
-		u32 _pad[3];            // 12 bytes padding (80 total)
-	};
+	enum class ShadeMode : u8 { Lit = 0, Unlit, Wireframe, Normals, EntityID };
 
-	struct DrawCommand
-	{
-		glm::mat4 modelMatrix;
-		u32 materialSlot;
-		std::shared_ptr<Model> model;
-		u32 meshIndex;
-		Material::CullMode cullMode = Material::CullMode::Back;
-	};
-
-	struct GeometryOutput 
+	struct GeometryOutput
 	{
 		RG::ResourceHandle color;
 		RG::ResourceHandle depth;
+		RG::ResourceHandle entityID;
 	};
 
-	// ---- Light data structs (mirrored in pbr.frag Set 3) ----
-
-	struct DirectionalLightData
+	struct SelectionMaskOutput
 	{
-		glm::vec3 direction;   // 12
-		float     intensity;   // 4
-		glm::vec3 color;       // 12
-		float     _pad;        // 4
-	};  // 32 bytes
-
-	struct PointLightData
-	{
-		glm::vec3 position;    // 12
-		float     range;       // 4
-		glm::vec3 color;       // 12
-		float     intensity;   // 4
-	};  // 32 bytes
-
-	struct LightUniforms
-	{
-		DirectionalLightData dirLight;
-		PointLightData       pointLights[64];
-		int                  numPointLights;
-		int                  _pad[3];
+		RG::ResourceHandle mask;
+		RG::ResourceHandle depth;
 	};
 
-	class RenderingSystem : public System
+	// ECS-glue layer for the renderer. Owns frame-level scene inputs
+	// (CameraParams, DrawList, FrameTargets) and orchestrates per-frame
+	// work by invoking RenderPipeline. Lighting inputs (gatherer, cascade
+	// fit, shadow params) live on LightingSystem; RenderingSystem looks
+	// it up from SystemRegistry each frame.
+	//
+	// All graphics resources (pipelines, descriptor sets, samplers, UBOs,
+	// SSBOs, indirect/object buffers, IBL cubemaps, bloom textures, GPU
+	// timers, named-texture registry, captured graph snapshot, per-draw +
+	// depth preview textures) live on RenderPipeline. RenderPipeline is
+	// friend of RenderingSystem so it can read RS-side scene state
+	// (CameraParams, FrameTargets, FrameDebugger, DrawList, editor toggles)
+	// without a wide public accessor surface.
+	class RenderingSystem : public ISystem
 	{
+		friend class RenderPipeline;
+		friend class FrameDebuggerContext;
+
 	public:
 		RenderingSystem(u32 viewportWidth = 1280, u32 viewportHeight = 720);
 		~RenderingSystem();
@@ -99,138 +82,92 @@ namespace Equinox
 		void Update(Scene* scene) override;
 		void Resize(u32 width, u32 height);
 
-		std::shared_ptr<Texture> GetSceneColor() const { return m_LDROutput ? m_LDROutput : m_SceneColor; }
+		// Project lifecycle hooks: extend / restrict the shader hot-reload
+		// watcher to cover the active project's shaders directory.
+		void OnProjectLoaded();
+		void OnProjectUnloaded();
+
+		std::shared_ptr<Texture> GetSceneColor() const
+		{
+			const auto& ldr = m_Targets.GetLDROutput();
+			return ldr ? ldr : m_Targets.GetSceneColor();
+		}
 		PostProcessSettings& GetPostProcessSettings() { return m_PostProcessSettings; }
 		const PostProcessSettings& GetPostProcessSettings() const { return m_PostProcessSettings; }
 
 		u64 GetFrameAllocatorUsage() const { return m_FrameAllocator->GetUsedMemory(); }
 		u64 GetFrameAllocatorTotal() const { return m_FrameAllocator->GetTotalSize(); }
 
-		const RG::RenderGraphSnapshot& GetGraphSnapshot() const { return m_GraphSnapshot; }
+		const RG::RenderGraphSnapshot& GetGraphSnapshot() const;
 		std::shared_ptr<Texture> GetNamedTexture(const std::string& name) const;
 
+		u32 GetTriangleCount() const { return m_DrawList.visibleTriCount; }
+
+		ShadeMode GetShadeMode() const { return m_ShadeMode; }
+		void SetShadeMode(ShadeMode mode) { m_ShadeMode = mode; }
+
+		// Accessors used by PickingSystem (readback reads the EntityID target
+		// and maps the sampled index back to an entity via the Pipeline).
+		FrameTargets&   GetFrameTargets() { return m_Targets; }
+		RenderPipeline& GetPipeline()     { return *m_Pipeline; }
+
+		// Selection outline
+		void SetOutlineColor(float r, float g, float b, float a) { m_OutlineColor = { r, g, b, a }; }
+
+		// Skybox / IBL
+		void ReloadSkybox(const std::filesystem::path& hdrPath);
+
+		// Editor grid visibility (screen-space infinite grid pass)
+		void SetGridVisible(bool v) { m_GridVisible = v; }
+		bool IsGridVisible() const  { return m_GridVisible; }
+
+		// Camera / editor state (set by App each frame before Update)
+		void SetCameraParams(const CameraParams& params) { m_CameraParams = params; }
+
+		// Frame debugger capture
+		void RequestCapture()   { if (m_FrameDebugger.state == DebuggerState::Inactive) m_FrameDebugger.state = DebuggerState::CaptureRequested; }
+		void ExitCapture();
+		DebuggerState GetDebuggerState() const { return m_FrameDebugger.state; }
+		const RG::CapturedFrame& GetCapturedFrame() const { return m_FrameDebugger.capturedFrame; }
+		VkSampler GetDebugSampler() const { return m_FrameDebugger.sampler; }
+
+		// Frame-debugger preview forwarders (implementations on RenderPipeline).
+		void        ReplayPassUpToDraw(u32 passIdx, u32 localDrawIdx);
+		VkImageView GetPerDrawPreviewView() const;
+		u64         GetPerDrawPreviewKey()  const;
+		u32         GetPerDrawPreviewWidth()  const;
+		u32         GetPerDrawPreviewHeight() const;
+
+		void        BlitArchivedDepthToPreview(u32 archiveIdx, int layer, float nearZ, float farZ);
+		VkImageView GetDepthPreviewView()   const;
+		u32         GetDepthPreviewWidth()  const;
+		u32         GetDepthPreviewHeight() const;
+
 	private:
-		void InitGlobalUniforms();
-		void InitShadowResources();
-		void InitPostProcessResources();
-		void InitIBLResources();
+		// Camera / editor state set each frame by App.
+		CameraParams m_CameraParams;
 
-		void UpdateGlobalUniforms();
-		void UpdateLightUniforms(Scene* scene);
-		void UpdatePostProcessUBO();
-		void UpdatePostProcessDescriptors();
-
-		void CreatePipelines();
-		u32  EnsureMaterialRegistered(std::shared_ptr<Material> material);
-
-		RG::RenderGraphSnapshot CaptureSnapshot(const RG::RenderGraph& rg);
-		void RegisterNamedTextures();
-
-		RG::ResourceHandle AddShadowPass(RG::RenderGraph& rg, entt::registry& registry);
-		GeometryOutput AddGeometryPass(RG::RenderGraph& rg, entt::registry& registry, RG::ResourceHandle shadowMapHandle);
-		RG::ResourceHandle AddSkyboxPass(RG::RenderGraph& rg, RG::ResourceHandle sceneColor, RG::ResourceHandle sceneDepth);
-		RG::ResourceHandle AddBloomPasses(RG::RenderGraph& rg, RG::ResourceHandle sceneColor);
-		RG::ResourceHandle AddPostProcessPass(RG::RenderGraph& rg, RG::ResourceHandle sceneColor, RG::ResourceHandle bloomResult);
-		void AddImGuiPass(RG::RenderGraph& rg, RG::ResourceHandle sceneColor);
-
-		// Memory
+		// Memory.
 		std::unique_ptr<Memory::LinearAllocator> m_FrameAllocator;
 
-		// Scene color + depth output
-		std::shared_ptr<Texture> m_SceneColor;
-		std::shared_ptr<Texture> m_SceneDepth;
+		// Persistent viewport-sized render targets.
+		FrameTargets m_Targets;
 
-		// Global UBO (Set 0)
-		std::shared_ptr<VKUniformBuffer> m_GlobalUniformBuffer;
-		VkDescriptorSetLayout m_GlobalSetLayout = VK_NULL_HANDLE;
-		VkDescriptorSet m_GlobalDescriptorSet = VK_NULL_HANDLE;
+		// Per-frame draw list (RenderMode-sorted buckets + tri count).
+		DrawListBuilder m_DrawListBuilder;
+		DrawList        m_DrawList;
 
-		// Light space matrix (computed in UpdateLightUniforms, uploaded in UpdateGlobalUniforms)
-		glm::mat4 m_CachedLightSpaceMatrix = glm::mat4(1.0f);
-		float     m_CachedShadowBias = 0.005f;
-		bool      m_CachedCastShadows = true;
-		float     m_CachedShadowOrtho = 200.0f;
-		float     m_CachedShadowDist  = 200.0f;
+		// Graphics resources + render-graph orchestration (owns all pipelines,
+		// descriptor sets, samplers, UBOs, SSBOs, preview textures, etc.).
+		std::unique_ptr<RenderPipeline> m_Pipeline;
 
-		// Shadow map
-		std::shared_ptr<Texture> m_ShadowMap;
-		VkSampler                m_ShadowSampler = VK_NULL_HANDLE;
-
-		// Light UBO + shadow descriptor (Set 3)
-		std::shared_ptr<VKUniformBuffer> m_LightUniformBuffer;
-		VkDescriptorPool      m_LightDescPool = VK_NULL_HANDLE;
-		VkDescriptorSetLayout m_LightSetLayout = VK_NULL_HANDLE;
-		VkDescriptorSet       m_LightDescSet = VK_NULL_HANDLE;
-
-		// Shadow pipeline (depth-only)
-		std::unique_ptr<VKPipeline> m_ShadowPipeline;
-		std::vector<u32>            m_ShadowVertSpv;
-		std::vector<u32>            m_ShadowFragSpv;
-
-		// PBR Pipeline Manager (keyed by {shaderUUID, renderMode})
-		PipelineManager m_GeoPipelineManager;
-		std::vector<u32> m_PBRVertSpv;
-		std::vector<u32> m_PBRFragSpv;
-
-		// Material SSBO slot tracking (MaterialUUID -> SSBO index)
-		std::unordered_map<UUID, u32, UUIDHash> m_MaterialSlotMap;
-
-		// Draw command buffers (reused across frames to avoid per-frame heap allocation)
-		std::vector<DrawCommand> m_OpaqueDraws;
-		std::vector<DrawCommand> m_CutoutDraws;
-		std::vector<DrawCommand> m_TransparentDraws;
-
-		// Post-process settings & UBO
+		// Editor-facing state.
 		PostProcessSettings m_PostProcessSettings;
-		std::shared_ptr<VKUniformBuffer> m_PostProcessUBOBuffer;
+		ShadeMode           m_ShadeMode    = ShadeMode::Lit;
+		Vec4           m_OutlineColor = { 1.0f, 0.6f, 0.0f, 1.0f };
+		bool                m_GridVisible  = true;
 
-		// LDR output (post-tonemapped, for ScenePanel display)
-		std::shared_ptr<Texture> m_LDROutput;
-
-		// Bloom textures (half-res RGBA16F, persistent)
-		std::shared_ptr<Texture> m_BloomA;
-		std::shared_ptr<Texture> m_BloomB;
-
-		// Post-process sampler + descriptors
-		VkSampler              m_PPSampler = VK_NULL_HANDLE;
-		VkDescriptorPool       m_PPDescPool = VK_NULL_HANDLE;
-		VkDescriptorSetLayout  m_PPDescSetLayout = VK_NULL_HANDLE;
-		VkDescriptorSet        m_BloomExtractDescSet = VK_NULL_HANDLE;
-		VkDescriptorSet        m_BloomBlurHDescSet = VK_NULL_HANDLE;
-		VkDescriptorSet        m_BloomBlurVDescSet = VK_NULL_HANDLE;
-		VkDescriptorSet        m_CompositeDescSet = VK_NULL_HANDLE;
-
-		// Post-process pipelines
-		std::unique_ptr<VKPipeline> m_BloomExtractPipeline;
-		std::unique_ptr<VKPipeline> m_BloomBlurPipeline;
-		std::unique_ptr<VKPipeline> m_PostProcessPipeline;
-
-		// Post-process shader SPIR-V
-		std::vector<u32> m_FullscreenVertSpv;
-		std::vector<u32> m_BloomExtractFragSpv;
-		std::vector<u32> m_BloomBlurFragSpv;
-		std::vector<u32> m_PostProcessFragSpv;
-
-		// IBL resources
-		std::shared_ptr<Texture> m_IrradianceMap;    // 32x32 cubemap, RGBA16F
-		std::shared_ptr<Texture> m_PrefilteredMap;    // 128x128 cubemap, RGBA16F, 5 mips
-		std::shared_ptr<Texture> m_BRDFLut;           // 512x512 2D, RG16F
-		VkSampler m_IBLSampler = VK_NULL_HANDLE;
-
-		// Skybox resources
-		std::unique_ptr<VKPipeline> m_SkyboxPipeline;
-		std::shared_ptr<VKVertexBuffer> m_SkyboxVB;
-		std::vector<u32> m_SkyboxVertSpv;
-		std::vector<u32> m_SkyboxFragSpv;
-
-		// Shader hot-reload
-		FileWatcher m_ShaderWatcher;
-		std::mutex m_ReloadMutex;
-		std::set<std::string> m_PendingReloads;
-
-		// Frame debugger data
-		RG::RenderGraphSnapshot m_GraphSnapshot;
-		GPUTimerPool m_GPUTimers;
-		std::unordered_map<std::string, std::shared_ptr<Texture>> m_NamedTextures;
+		// Frame debugger runtime state (capture state machine + archives).
+		FrameDebugger m_FrameDebugger;
 	};
 }

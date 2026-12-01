@@ -1,11 +1,8 @@
 #pragma once
 
+#include "equinox/core/types/EquinoxTypes.h"
 #include "CommandAllocator.h"
-
-#include "equinox/core/EquinoxTypes.h"
-
 #include "equinox/jobs/SpinLock.h"
-
 #include <vulkan/vulkan.h>
 #include <vector>
 
@@ -27,7 +24,7 @@ namespace Equinox
 		void Init();
 		void Shutdown();
 
-		// Acquires a CommandAllocator  for the current thread/fiber.
+		// Acquires a CommandAllocator for the current thread/fiber.
 		// If no pool is available, a new one is created.
 		CommandAllocator* Acquire();
 

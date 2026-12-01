@@ -1,9 +1,7 @@
 #include "eqnpch.h"
 #include "TextureImporter.h"
-
 #include "equinox/resources/AssetSerializer.h"
 #include "equinox/resources/MetaFile.h"
-
 #include <stb/stb_image.h>
 
 namespace Equinox
@@ -41,7 +39,6 @@ namespace Equinox
 		texData.Width = width;
 		texData.Height = height;
 		texData.Format = TextureFormat::RGBA8;
-
 		texData.Settings = settings;
 
 		// Copy data to vector to own it

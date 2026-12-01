@@ -1,7 +1,6 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
 #include <atomic>
 
 namespace Equinox::Memory
@@ -25,8 +24,8 @@ namespace Equinox::Memory
 	};
 
 	// ===================================================================================
-   // Per-category stats — lock-free atomics
-   // ===================================================================================
+	// Per-category stats — lock-free atomics
+	// ===================================================================================
 
 	struct CategoryStats
 	{

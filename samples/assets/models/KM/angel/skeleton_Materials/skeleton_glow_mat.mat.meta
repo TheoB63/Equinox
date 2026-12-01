@@ -1,0 +1,9 @@
+{
+    "dependencies": [],
+    "type_settings": {
+        "blend_mode": "Opaque",
+        "shader": "Lit"
+    },
+    "uuid": "45ca79cd-14f4-409e-9c50-93e662721646",
+    "version": 1
+}

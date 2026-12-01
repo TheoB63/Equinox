@@ -1,0 +1,24 @@
+{
+    "alpha_cutoff": 0.5,
+    "alpha_from_diffuse": 0,
+    "blend_dst": 3,
+    "blend_src": 2,
+    "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "cull_mode": 0,
+    "render_mode": 0,
+    "shader": "00000000-0000-0000-0000-000000000000",
+    "textures": [
+        {
+            "type": 0,
+            "useTexture": true,
+            "uuid": "a79120ea-62ae-400c-9697-622c23fdf9b0",
+            "uv": 0
+        }
+    ],
+    "uniforms": null
+}

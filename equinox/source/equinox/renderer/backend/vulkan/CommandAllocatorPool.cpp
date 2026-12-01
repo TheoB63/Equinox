@@ -1,7 +1,7 @@
 #include "eqnpch.h"
 #include "CommandAllocatorPool.h"
 #include "VulkanContext.h"
-#include "equinox/core/Log.h"
+#include "equinox/core/diagnostics/Log.h"
 
 namespace Equinox
 {
@@ -22,7 +22,7 @@ namespace Equinox
 
 	void CommandAllocatorPool::Shutdown()
 	{
-		SpinLockGuard  lock(m_Lock);
+		SpinLockGuard lock(m_Lock);
 
 		for (CommandAllocator* allocator : m_AllAllocators)
 		{
@@ -36,7 +36,7 @@ namespace Equinox
 
 	CommandAllocator* CommandAllocatorPool::Acquire()
 	{
-		SpinLockGuard  lock(m_Lock);
+		SpinLockGuard lock(m_Lock);
 
 		if (!m_AvailableAllocators.empty())
 		{
@@ -50,13 +50,13 @@ namespace Equinox
 
 	void CommandAllocatorPool::Release(CommandAllocator* allocator)
 	{
-		SpinLockGuard  lock(m_Lock);
+		SpinLockGuard lock(m_Lock);
 		m_AvailableAllocators.push_back(allocator);
 	}
 
 	void CommandAllocatorPool::ResetAll()
 	{
-		SpinLockGuard  lock(m_Lock);
+		SpinLockGuard lock(m_Lock);
 
 		for (CommandAllocator* allocator : m_AllAllocators)
 		{

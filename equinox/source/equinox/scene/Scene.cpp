@@ -1,10 +1,8 @@
 #include "eqnpch.h"
 #include "equinox/scene/Scene.h"
 #include "equinox/scene/Components.h"
-
-#include "equinox/renderer/Material.h"
-#include "equinox/renderer/Texture.h"
-
+#include "equinox/renderer/material/Material.h"
+#include "equinox/renderer/resources/Texture.h"
 #include "equinox/resources/AssetManager.h"
 
 namespace Equinox
@@ -25,15 +23,21 @@ namespace Equinox
 	void Scene::Clear()
 	{
 		ReleaseAllAssets();
+		ClearPreservingAssets();
+	}
+
+	void Scene::ClearPreservingAssets()
+	{
 		m_RootEntities.clear();
 
-		//Destroy every entity individually
+		// Destroy every entity individually. This keeps the registry's
+		// pool / sparse-set structures intact (non-zero bucket count)
+		// so that subsequent view<>() calls don't hit EnTT's fast_mod
+		// "power of two" assertion.  registry.clear() can reset bucket
+		// counts to 0 in some EnTT versions, which is unsafe.
 		std::vector<entt::entity> all;
 		auto view = m_Registry.view<entt::entity>();
-		view.each([&all](entt::entity e)
-			{
-				all.push_back(e);
-			});
+		view.each([&all](entt::entity e) { all.push_back(e); });
 		for (auto e : all)
 			m_Registry.destroy(e);
 
@@ -59,18 +63,22 @@ namespace Equinox
 		if (!entity.IsValid()) return;
 
 		// Destroy all children first (recursively)
-		if (entity.HasComponent<Children>()) {
-			auto children = entity.GetComponent<Children>().m_Children;
-			for (auto child : children) {
+		if (entity.HasComponent<Children>())
+		{
+			auto children = entity.GetComponent<Children>().Value;
+			for (auto child : children)
+			{
 				DestroyEntity(child);
 			}
 		}
 
 		// Remove from parent's children list
-		if (entity.HasComponent<Parent>()) {
-			Entity parent = entity.GetComponent<Parent>().m_Parent;
-			if (parent.IsValid() && parent.HasComponent<Children>()) {
-				auto& siblings = parent.GetComponent<Children>().m_Children;
+		if (entity.HasComponent<Parent>())
+		{
+			Entity parent = entity.GetComponent<Parent>().Value;
+			if (parent.IsValid() && parent.HasComponent<Children>())
+			{
+				auto& siblings = parent.GetComponent<Children>().Value;
 				siblings.erase(std::remove(siblings.begin(), siblings.end(), entity), siblings.end());
 			}
 		}
@@ -101,36 +109,42 @@ namespace Equinox
 		original.CopyComponentIfExists<PointLight>(duplicate);
 
 		// Handle parent relationship if not skipped
-		if (!skipParentAddition && original.HasComponent<Parent>()) {
-			Entity parent = original.GetComponent<Parent>().m_Parent;
+		if (!skipParentAddition && original.HasComponent<Parent>())
+		{
+			Entity parent = original.GetComponent<Parent>().Value;
 
-			if (parent.IsValid()) {
+			if (parent.IsValid())
+			{
 				// Add duplicate to parent's children list
-				if (parent.HasComponent<Children>()) {
-					auto& parentChildren = parent.GetComponent<Children>().m_Children;
+				if (parent.HasComponent<Children>())
+				{
+					auto& parentChildren = parent.GetComponent<Children>().Value;
 					parentChildren.push_back(duplicate);
 				}
-				else {
-					auto& parentChildren = parent.AddComponent<Children>().m_Children;
+				else
+				{
+					auto& parentChildren = parent.AddComponent<Children>().Value;
 					parentChildren.push_back(duplicate);
 				}
 
 				// Set duplicate's parent
-				duplicate.AddComponent<Parent>().m_Parent = parent;
+				duplicate.AddComponent<Parent>().Value = parent;
 			}
 		}
 		else
 			m_RootEntities.push_back(duplicate);
 
 		// Recursively duplicate children
-		if (original.HasComponent<Children>()) {
-			auto& originalChildren = original.GetComponent<Children>().m_Children;
-			auto& duplicateChildren = duplicate.AddComponent<Children>().m_Children;
+		if (original.HasComponent<Children>())
+		{
+			auto& originalChildren = original.GetComponent<Children>().Value;
+			auto& duplicateChildren = duplicate.AddComponent<Children>().Value;
 
-			for (Entity child : originalChildren) {
+			for (Entity child : originalChildren)
+			{
 				// Pass 'true' to skip adding the child duplicate to the original parent's children
 				Entity duplicatedChild = DuplicateEntity(child, true);
-				duplicatedChild.AddOrReplaceComponent<Parent>().m_Parent = duplicate;
+				duplicatedChild.AddOrReplaceComponent<Parent>().Value = duplicate;
 				duplicateChildren.push_back(duplicatedChild);
 			}
 		}
@@ -155,7 +169,7 @@ namespace Equinox
 		std::vector<Entity>* list = nullptr;
 		if (entity.HasParent())
 		{
-			list = &entity.GetParent().GetComponent<Children>().m_Children;
+			list = &entity.GetParent().GetComponent<Children>().Value;
 		}
 		else
 		{
@@ -181,12 +195,23 @@ namespace Equinox
 		}
 	}
 
-	void Scene::AddToRoots(Entity entity) 
+	Entity Scene::FindEntityByUUID(UUID uuid) const
+	{
+		auto view = m_Registry.view<ID>();
+		for (auto e : view)
+		{
+			if (view.get<ID>(e).Value == uuid)
+				return Entity{ e, const_cast<Scene*>(this) };
+		}
+		return {};
+	}
+
+	void Scene::AddToRoots(Entity entity)
 	{
 		m_RootEntities.push_back(entity);
 	}
 
-	void Scene::RemoveFromRoots(Entity entity) 
+	void Scene::RemoveFromRoots(Entity entity)
 	{
 		m_RootEntities.erase(std::remove(m_RootEntities.begin(), m_RootEntities.end(), entity), m_RootEntities.end());
 	}
@@ -197,24 +222,22 @@ namespace Equinox
 
 		// Get the parent of the entity
 		Entity parent;
-		if (entity.HasComponent<Parent>()) 
+		if (entity.HasComponent<Parent>())
 		{
-			parent = entity.GetComponent<Parent>().m_Parent;
+			parent = entity.GetComponent<Parent>().Value;
 		}
 
 		// Get all siblings (children of the parent or root entities)
 		std::vector<Entity> siblings;
 		if (parent.IsValid())
 		{
-			if (parent.HasComponent<Children>()) 
+			if (parent.HasComponent<Children>())
 			{
-				siblings = parent.GetComponent<Children>().m_Children;
+				siblings = parent.GetComponent<Children>().Value;
 			}
 		}
 		else
 		{
-			// Assuming GetRootEntities() retrieves all root entities
-			//siblings = GetRootEntities();
 			siblings = m_RootEntities;
 		}
 
@@ -244,17 +267,18 @@ namespace Equinox
 
 			std::string siblingName = sibling.GetName();
 
-			if (siblingName == base) 
+			if (siblingName == base)
 			{
 				numbers.push_back(0);
 			}
-			else 
+			else
 			{
 				std::smatch siblingMatches;
-				if (std::regex_match(siblingName, siblingMatches, siblingPattern)) 
+				if (std::regex_match(siblingName, siblingMatches, siblingPattern))
 				{
 					std::string siblingBase = siblingMatches[1].str();
-					if (siblingBase == base) {
+					if (siblingBase == base)
+					{
 						int num = std::stoi(siblingMatches[2].str());
 						numbers.push_back(num);
 					}
@@ -269,7 +293,6 @@ namespace Equinox
 		// Generate the new name
 		return base + " (" + std::to_string(newNumber) + ")";
 	}
-
 
 	void Scene::HoldAsset(UUID uuid, std::shared_ptr<Asset> asset)
 	{

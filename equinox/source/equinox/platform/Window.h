@@ -1,7 +1,6 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-#include "equinox/renderer/RenderBackend.h"
+#include "equinox/core/types/EquinoxMath.h"
 
 #include <functional>
 #include <memory>
@@ -15,12 +14,6 @@ namespace Equinox
 		u32 Height = 720;
 		bool VSync = false;
 		bool Fullscreen = false;
-
-		// [OP] Dual-backend: which graphics API this window is created for.
-		// OpenGL windows get a GL context (GLFW default client API + 4.6
-		// core profile); Vulkan windows stay context-less (GLFW_NO_API).
-		// Default: Vulkan (Equinox's main API).
-		RenderBackend::API rendererAPI = RenderBackend::API::Vulkan;
 	};
 
 	class Window

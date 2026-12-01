@@ -1,7 +1,7 @@
 #include "eqnpch.h"
 #include "equinox/renderer/backend/vulkan/VulkanContext.h"
 #include "equinox/renderer/backend/vulkan/VulkanAllocator.h"
-#include "equinox/core/Log.h"
+#include "equinox/core/diagnostics/Log.h"
 
 #include <GLFW/glfw3.h>
 
@@ -44,8 +44,10 @@ namespace Equinox
 		if (!s_Instance) return;
 
 		// Flush all deletion queues
-		for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-			for (auto& func : s_Instance->m_DeletionQueues[i].deletors) {
+		for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+		{
+			for (auto& func : s_Instance->m_DeletionQueues[i].deletors)
+			{
 				func();
 			}
 			s_Instance->m_DeletionQueues[i].deletors.clear();
@@ -58,7 +60,8 @@ namespace Equinox
 		vkDestroyCommandPool(s_Instance->m_Device, s_Instance->m_CommandPool, nullptr);
 		vkDestroyDevice(s_Instance->m_Device, nullptr);
 
-		if (s_Instance->m_EnableValidationLayers) {
+		if (s_Instance->m_EnableValidationLayers)
+		{
 			auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(s_Instance->m_Instance, "vkDestroyDebugUtilsMessengerEXT");
 			if (func) func(s_Instance->m_Instance, s_Instance->m_DebugMessenger, nullptr);
 		}
@@ -76,7 +79,8 @@ namespace Equinox
 
 	void VulkanContext::CreateInstance()
 	{
-		if (m_EnableValidationLayers && !CheckValidationLayerSupport()) {
+		if (m_EnableValidationLayers && !CheckValidationLayerSupport())
+		{
 			EQN_CORE_ERROR("Validation layers requested, but not available!");
 			m_EnableValidationLayers = false;
 		}
@@ -98,7 +102,8 @@ namespace Equinox
 		const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
 		std::vector<const char*> extensions(glfwExtensions, glfwExtensions + glfwExtensionCount);
 
-		if (m_EnableValidationLayers) {
+		if (m_EnableValidationLayers)
+		{
 			extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
 		}
 
@@ -106,15 +111,18 @@ namespace Equinox
 		createInfo.ppEnabledExtensionNames = extensions.data();
 
 		// Layers
-		if (m_EnableValidationLayers) {
+		if (m_EnableValidationLayers)
+		{
 			createInfo.enabledLayerCount = static_cast<uint32_t>(m_ValidationLayers.size());
 			createInfo.ppEnabledLayerNames = m_ValidationLayers.data();
 		}
-		else {
+		else
+		{
 			createInfo.enabledLayerCount = 0;
 		}
 
-		if (vkCreateInstance(&createInfo, nullptr, &m_Instance) != VK_SUCCESS) {
+		if (vkCreateInstance(&createInfo, nullptr, &m_Instance) != VK_SUCCESS)
+		{
 			EQN_CORE_CRITICAL("Failed to create Vulkan instance!");
 		}
 	}
@@ -126,15 +134,16 @@ namespace Equinox
 		VkDebugUtilsMessengerCreateInfoEXT createInfo{};
 		createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
 		createInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
-			VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
-			VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+									 VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
+									 VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
 		createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
-			VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
-			VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+								 VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+								 VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
 		createInfo.pfnUserCallback = DebugCallback;
 
 		auto func = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(m_Instance, "vkCreateDebugUtilsMessengerEXT");
-		if (func) {
+		if (func)
+		{
 			func(m_Instance, &createInfo, nullptr, &m_DebugMessenger);
 		}
 	}
@@ -149,11 +158,13 @@ namespace Equinox
 		vkEnumeratePhysicalDevices(m_Instance, &deviceCount, devices.data());
 
 		// Simple selection: Pick the first discrete GPU, fallback to first available
-		for (const auto& device : devices) {
+		for (const auto& device : devices)
+		{
 			VkPhysicalDeviceProperties props;
 			vkGetPhysicalDeviceProperties(device, &props);
 
-			if (props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
+			if (props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
+			{
 				m_PhysicalDevice = device;
 				m_PhysicalDeviceProperties = props;
 				EQN_CORE_INFO("Vulkan GPU: {0}", props.deviceName);
@@ -161,7 +172,8 @@ namespace Equinox
 			}
 		}
 
-		if (m_PhysicalDevice == VK_NULL_HANDLE) {
+		if (m_PhysicalDevice == VK_NULL_HANDLE)
+		{
 			m_PhysicalDevice = devices[0];
 			VkPhysicalDeviceProperties props;
 			vkGetPhysicalDeviceProperties(m_PhysicalDevice, &props);
@@ -179,8 +191,10 @@ namespace Equinox
 		vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyCount, queueFamilies.data());
 
 		int i = 0;
-		for (const auto& queueFamily : queueFamilies) {
-			if (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT) {
+		for (const auto& queueFamily : queueFamilies)
+		{
+			if (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT)
+			{
 				m_GraphicsFamily = i;
 				break;
 			}
@@ -199,10 +213,18 @@ namespace Equinox
 		// Features
 		VkPhysicalDeviceFeatures deviceFeatures{};
 		deviceFeatures.samplerAnisotropy = VK_TRUE;
+		deviceFeatures.fillModeNonSolid = VK_TRUE;
+		deviceFeatures.independentBlend = VK_TRUE;
+
+		// Vulkan 1.1 Features (Shader Draw Parameters for gl_BaseInstance)
+		VkPhysicalDeviceVulkan11Features features11{};
+		features11.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
+		features11.shaderDrawParameters = VK_TRUE;
 
 		// Vulkan 1.2 Features (Descriptor Indexing for Bindless)
 		VkPhysicalDeviceVulkan12Features features12{};
 		features12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+		features12.pNext = &features11;
 		features12.descriptorBindingPartiallyBound = VK_TRUE;
 		features12.descriptorBindingSampledImageUpdateAfterBind = VK_TRUE;
 		features12.runtimeDescriptorArray = VK_TRUE;
@@ -233,7 +255,8 @@ namespace Equinox
 		createInfo.enabledExtensionCount = static_cast<uint32_t>(deviceExtensions.size());
 		createInfo.ppEnabledExtensionNames = deviceExtensions.data();
 
-		if (vkCreateDevice(m_PhysicalDevice, &createInfo, nullptr, &m_Device) != VK_SUCCESS) {
+		if (vkCreateDevice(m_PhysicalDevice, &createInfo, nullptr, &m_Device) != VK_SUCCESS)
+		{
 			EQN_CORE_CRITICAL("Failed to create logical device!");
 		}
 
@@ -261,10 +284,13 @@ namespace Equinox
 		std::vector<VkLayerProperties> availableLayers(layerCount);
 		vkEnumerateInstanceLayerProperties(&layerCount, availableLayers.data());
 
-		for (const char* layerName : m_ValidationLayers) {
+		for (const char* layerName : m_ValidationLayers)
+		{
 			bool layerFound = false;
-			for (const auto& layerProperties : availableLayers) {
-				if (strcmp(layerName, layerProperties.layerName) == 0) {
+			for (const auto& layerProperties : availableLayers)
+			{
+				if (strcmp(layerName, layerProperties.layerName) == 0)
+				{
 					layerFound = true;
 					break;
 				}
@@ -279,8 +305,10 @@ namespace Equinox
 		VkPhysicalDeviceMemoryProperties memProperties;
 		vkGetPhysicalDeviceMemoryProperties(m_PhysicalDevice, &memProperties);
 
-		for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++) {
-			if ((typeFilter & (1 << i)) && (memProperties.memoryTypes[i].propertyFlags & properties) == properties) {
+		for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
+		{
+			if ((typeFilter & (1 << i)) && (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
+			{
 				return i;
 			}
 		}
@@ -362,14 +390,14 @@ namespace Equinox
 	void VulkanContext::FlushDeletionQueue()
 	{
 		auto& queue = m_DeletionQueues[m_CurrentFrameIndex];
-		for (auto& func : queue.deletors) 
+		for (auto& func : queue.deletors)
 		{
 			func();
 		}
-
 		// Swap with empty deque to actually free memory (clear() keeps capacity in deque)
 		std::deque<std::function<void()>>{}.swap(queue.deletors);
 	}
+
 	void VulkanContext::FlushAllDeletionQueues()
 	{
 		for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)

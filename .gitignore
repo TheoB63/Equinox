@@ -438,3 +438,20 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# ---------------------------------------------------------------------------
+# Equinox
+# ---------------------------------------------------------------------------
+# Build
+bin/
+bin-int/
+
+# Engine
+Library/
+Temp/
+*imgui.ini
+samples/cache/
+
+# Editor
+editor_settings.json
+recent_projects.json

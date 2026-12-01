@@ -1,7 +1,6 @@
 #pragma once
 
-#include "equinox/core/Math.h"
-
+#include "equinox/core/types/EquinoxMath.h"
 #include "equinox/scene/Scene.h"
 
 #include <entt/entt.hpp>
@@ -15,56 +14,67 @@ namespace Equinox
 		Entity(entt::entity handle, Scene* scene);
 
 		template<typename T, typename... Args>
-		T& AddComponent(Args&&... args) {
+		T& AddComponent(Args&&... args)
+		{
 			EQN_CORE_ASSERT(!HasComponent<T>(), "Entity already has component!");
 			return m_Scene->Registry().emplace<T>(m_EntityHandle, std::forward<Args>(args)...);
 		}
 
 		template<typename T, typename... Args>
-		T& AddOrReplaceComponent(Args&&... args) {
+		T& AddOrReplaceComponent(Args&&... args)
+		{
 			EQN_CORE_ASSERT(*this, "Invalid entity!");
 			auto& registry = m_Scene->Registry();
 
-			if (registry.all_of<T>(m_EntityHandle)) {
+			if (registry.all_of<T>(m_EntityHandle))
+			{
 				registry.replace<T>(m_EntityHandle, std::forward<Args>(args)...);
 			}
-			else {
+			else
+			{
 				registry.emplace<T>(m_EntityHandle, std::forward<Args>(args)...);
 			}
 			return registry.get<T>(m_EntityHandle);
 		}
 
 		template<typename T>
-		T& GetComponent() const {
+		T& GetComponent() const
+		{
 			EQN_CORE_ASSERT(HasComponent<T>(), "Entity does not have component!");
 			return m_Scene->Registry().get<T>(m_EntityHandle);
 		}
 
 		template<typename T>
-		T& GetComponent() {
+		T& GetComponent()
+		{
 			EQN_CORE_ASSERT(HasComponent<T>(), "Entity does not have component!");
 			return m_Scene->Registry().get<T>(m_EntityHandle);
 		}
 
 		template<typename T>
-		void RemoveComponent() {
+		void RemoveComponent()
+		{
 			EQN_CORE_ASSERT(HasComponent<T>(), "Entity does not have component!");
 			m_Scene->Registry().remove<T>(m_EntityHandle);
 		}
 
 		template<typename T>
-		bool HasComponent() const {
+		bool HasComponent() const
+		{
 			return m_Scene->Registry().all_of<T>(m_EntityHandle);
 		}
 
 		template<typename T>
-		void CopyComponentIfExists(Entity dest) {
-			if (HasComponent<T>()) {
+		void CopyComponentIfExists(Entity dest)
+		{
+			if (HasComponent<T>())
+			{
 				dest.AddOrReplaceComponent<T>(GetComponent<T>());
 			}
 		}
 
-		bool IsValid() const {
+		bool IsValid() const
+		{
 			return m_Scene && m_Scene->Registry().valid(m_EntityHandle);
 		}
 
@@ -77,13 +87,18 @@ namespace Equinox
 		bool HasParent() const { return GetParent().operator bool(); }
 		std::vector<Entity> GetChildren() const;
 
+		Entity GetRoot() const;
 		bool IsDescendantOf(Entity potentialAncestor) const;
 		bool IsAncestorOf(Entity potentialDescendant) const;
 
-		void SetActive(bool active) { isActive = active; }
-		bool IsActive() const { return isActive; }
+		Scene* GetScene() const { return m_Scene; }
 
-		bool operator==(const Entity& other) const {
+		// Backed by Component::Disabled — survives wrapper rebinds and save/load.
+		void SetActive(bool active);
+		bool IsActive() const;
+
+		bool operator==(const Entity& other) const
+		{
 			return m_EntityHandle == other.m_EntityHandle && m_Scene == other.m_Scene;
 		}
 		bool operator!=(const Entity& other) const { return !(*this == other); }
@@ -95,6 +110,5 @@ namespace Equinox
 		entt::entity m_EntityHandle{ entt::null };
 		Scene* m_Scene = nullptr;
 		bool isVisible = true;
-		bool isActive = true;
 	};
 }

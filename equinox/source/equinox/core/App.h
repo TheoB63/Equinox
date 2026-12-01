@@ -1,15 +1,12 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
 #include "equinox/platform/Window.h"
-#include "equinox/platform/EventBus.h"
-#include "equinox/platform/AppEvent.h"
-#include "equinox/platform/FileDropEvent.h"
-
+#include "equinox/events/EventBus.h"
+#include "equinox/events/AppEvent.h"
+#include "equinox/events/FileDropEvent.h"
 #include "equinox/scene/Scene.h"
-
-#include "equinox/renderer/FrameData.h"
+#include "equinox/core/FrameData.h"
 
 #include <vector>
 #include <memory>
@@ -41,6 +38,9 @@ namespace Equinox
 		void OnWindowClose(WindowCloseEvent& e);
 		void OnFileDrop(FileDropEvent& e);
 
+		/// Load or switch to a project. Handles FileSystem, AssetDatabase, import, editor refresh.
+		void LoadProject(const std::filesystem::path& eqnprojPath);
+
 		std::shared_ptr<Window> m_Window;
 		std::shared_ptr<Scene> m_Scene;
 
@@ -48,6 +48,7 @@ namespace Equinox
 		FrameData m_FrameData;
 
 		bool m_Running = true;
+		bool m_ProjectLoaded = false;
 	};
 
 	App* CreateApp(int argc, char** argv);

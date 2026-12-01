@@ -1,9 +1,7 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
 #include "equinox/jobs/AtomicCounter.h"
-
 #include <functional>
 #include <cassert>
 
@@ -42,8 +40,22 @@ namespace Equinox::JobSystem
 	};
 
 	// ===================================================================================
+	// Worker State (per-thread, for profiler visualization)
+	// ===================================================================================
+
+	enum class WorkerState : u8
+	{
+		Idle,
+		Running,
+		Stealing,
+		Sleeping
+	};
+
+	// ===================================================================================
 	// Runtime Stats
 	// ===================================================================================
+
+	static constexpr u32 MAX_WORKER_THREADS = 64;
 
 	struct Stats
 	{
@@ -52,6 +64,14 @@ namespace Equinox::JobSystem
 		u32 FreeFibers;
 		u32 PeakFibers;
 		u32 HighQueueSize;
+		WorkerState PerThreadState[MAX_WORKER_THREADS];
+
+		// Per-frame aggregated counters (reset each frame)
+		u32 JobsExecuted;
+		u32 StealAttempts;
+		u32 StealSuccesses;
+		u32 FiberYields;
+		u32 ReadyFiberCount;
 	};
 
 	// ===================================================================================
@@ -72,10 +92,10 @@ namespace Equinox::JobSystem
 		CommandAllocatorPool* CommandPool = nullptr;
 		void* CurrentCommandAllocator = nullptr;
 
-		// Recording Guard — Prevents yield while recording VkCommandBuffer
+		// V3: Recording Guard — Prevents yield while recording VkCommandBuffer
 		bool IsRecording = false;
 
-		// Inline Execution Depth Tracking
+		// V5: Inline Execution Depth Tracking
 		u32 InlineDepth = 0;
 
 		// Metadata
@@ -84,7 +104,7 @@ namespace Equinox::JobSystem
 	};
 
 	// ===================================================================================
-	// RAII Recording Scope
+	// V3: RAII Recording Scope
 	// ===================================================================================
 	// Sets IsRecording = true for the duration of the scope.
 	// Fiber::Yield() will assert if IsRecording is true, catching violations
@@ -122,20 +142,20 @@ namespace Equinox::JobSystem
 
 	// Run a single task (defaults to High priority for backward compat)
 	void Execute(JobFunction function, void* data = nullptr,
-		Counter* counter = nullptr, Priority priority = Priority::High);
+				 Counter* counter = nullptr, Priority priority = Priority::High);
 
 	// Run multiple tasks (data parallelism)
 	void Dispatch(u32 jobCount, u32 groupSize, JobFunction function,
-		void* data = nullptr, Counter* counter = nullptr,
-		Priority priority = Priority::Normal);
+				  void* data = nullptr, Counter* counter = nullptr,
+				  Priority priority = Priority::Normal);
 
 	// Fiber-aware wait.
-	// Uses depth-limited inline execution (up to depth 4) before switching fibers.
-	// If called from main thread: busy-spins.
+	// V5: Uses depth-limited inline execution (up to depth 4) before switching fibers.
+	// If called from main thread: busy-spins (isolated, no job stealing per V2).
 	void WaitForCounter(Counter* counter, u32 targetValue = 0);
 
 	// Yield the current fiber to the scheduler.
-	// Asserts that IsRecording == false. Hard crash in debug on violation.
+	// V3: Asserts that IsRecording == false. Hard crash in debug on violation.
 	void YieldFiber();
 
 	// Returns true if the counter has not reached the target value

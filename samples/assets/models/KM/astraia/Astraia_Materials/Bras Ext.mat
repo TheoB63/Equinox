@@ -1,0 +1,14 @@
+{
+    "render_mode": 0,
+    "shader": "dce001da-6901-4c29-bfd5-0ba5df122c23",
+    "textures": [],
+    "uniforms": {
+        "u_AlbedoColor": [
+            1.0,
+            0.0,
+            0.0,
+            1.0
+        ],
+        "u_Roughness": -2.200000047683716
+    }
+}

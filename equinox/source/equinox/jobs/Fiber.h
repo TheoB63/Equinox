@@ -1,7 +1,7 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-#include "equinox/core/Log.h"
+#include "equinox/core/types/EquinoxTypes.h"
+#include "equinox/core/diagnostics/Log.h"
 #include <atomic>
 #include <cassert>
 
@@ -95,22 +95,22 @@ namespace Equinox::JobSystem
 			f.WaitCounter = nullptr;
 			f.WaitTarget = 0;
 
-#ifdef _WIN32
+			#ifdef _WIN32
 			f.Handle = CreateFiberEx(64 * 1024, stackSize, 0, (LPFIBER_START_ROUTINE)entry, args);
 			if (!f.Handle)
 			{
 				EQN_CORE_CRITICAL("Failed to create fiber! Error: {0}", GetLastError());
 			}
-#endif
+			#endif
 
 			return f;
 		}
 
 		static void Destroy(Fiber& f)
 		{
-#ifdef _WIN32
+			#ifdef _WIN32
 			if (f.Handle) DeleteFiber(f.Handle);
-#endif
+			#endif
 			f.Handle = nullptr;
 		}
 
@@ -120,22 +120,22 @@ namespace Equinox::JobSystem
 		// on a different OS thread after yield).
 		static void SwitchTo(Fiber& f)
 		{
-#ifndef NDEBUG
+			#ifndef NDEBUG
 			{
 				JobContext* ctx = GetCurrentJobContext();
 				if (ctx)
 				{
-					assert(/*!ctx->IsRecording &&*/
+					assert(!ctx->IsRecording &&
 						"FATAL: Fiber::SwitchTo called while IsRecording == true! "
 						"You are yielding inside a RecordingScope. This violates Contract 4 "
 						"(VkCommandBuffer thread affinity). End recording before yielding.");
 				}
 			}
-#endif
+			#endif
 
-#ifdef _WIN32
+			#ifdef _WIN32
 			SwitchToFiber(f.Handle);
-#endif
+			#endif
 		}
 
 		static Fiber ConvertThreadToFiber(void* args)
@@ -148,16 +148,16 @@ namespace Equinox::JobSystem
 			f.State = 1; // Running
 			f.WaitCounter = nullptr;
 			f.WaitTarget = 0;
-#ifdef _WIN32
+			#ifdef _WIN32
 			if (IsThreadAFiber())
 			{
-				f.Handle = GetCurrentFiber();
+				 f.Handle = GetCurrentFiber();
 			}
 			else
 			{
 				f.Handle = ::ConvertThreadToFiber(args);
 			}
-#endif
+			#endif
 			return f;
 		}
 	};

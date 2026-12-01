@@ -2,7 +2,8 @@
 #include "VulkanDescriptors.h"
 #include "VulkanContext.h"
 #include "VulkanAllocator.h"
-#include "equinox/core/Log.h"
+#include "equinox/core/diagnostics/Log.h"
+
 #include <vma/vk_mem_alloc.h>
 
 namespace Equinox
@@ -24,7 +25,8 @@ namespace Equinox
 
 	bool DescriptorAllocator::Allocate(VkDescriptorSetLayout layout, VkDescriptorSet& outSet)
 	{
-		if (m_CurrentPool == VK_NULL_HANDLE) {
+		if (m_CurrentPool == VK_NULL_HANDLE)
+		{
 			m_CurrentPool = GetPool();
 			m_UsedPools.push_back(m_CurrentPool);
 		}
@@ -38,8 +40,9 @@ namespace Equinox
 
 		VkResult result = vkAllocateDescriptorSets(m_Device, &allocInfo, &outSet);
 
-		// If pool is full, try again with a new pool
-		if (result == VK_ERROR_OUT_OF_POOL_MEMORY || result == VK_ERROR_FRAGMENTED_POOL) {
+		// If full, get new pool and retry
+		if (result == VK_ERROR_OUT_OF_POOL_MEMORY || result == VK_ERROR_FRAGMENTED_POOL)
+		{
 			m_CurrentPool = GetPool();
 			m_UsedPools.push_back(m_CurrentPool);
 			allocInfo.descriptorPool = m_CurrentPool;
@@ -51,7 +54,8 @@ namespace Equinox
 
 	void DescriptorAllocator::Reset()
 	{
-		for (auto p : m_UsedPools) {
+		for (auto p : m_UsedPools)
+		{
 			vkResetDescriptorPool(m_Device, p, 0);
 			m_FreePools.push_back(p);
 		}
@@ -75,7 +79,8 @@ namespace Equinox
 		VkDescriptorPoolSize sizes[] = {
 			{ VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, count },
 			{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, count },
-			{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, count }
+			{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, count },
+			{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, count }
 		};
 
 		VkDescriptorPoolCreateInfo poolInfo = {};
@@ -107,7 +112,6 @@ namespace Equinox
 		binding.pImmutableSamplers = nullptr;
 
 		VkDescriptorBindingFlags bindingFlags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT;
-
 		VkDescriptorSetLayoutBindingFlagsCreateInfo bindingFlagsInfo{};
 		bindingFlagsInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO;
 		bindingFlagsInfo.bindingCount = 1;
@@ -146,9 +150,8 @@ namespace Equinox
 		vkAllocateDescriptorSets(m_Device, &allocInfo, &m_DescriptorSet);
 
 		// 4. Initialize Free Indices
-		for (u32 i = 0; i < MAX_BINDLESS_RESOURCES; i++) {
+		for (u32 i = 0; i < MAX_BINDLESS_RESOURCES; i++)
 			m_FreeIndices.push_back(i);
-		}
 
 		// 5. Create Null Texture (1x1 White)
 		CreateNullTexture();
@@ -160,17 +163,17 @@ namespace Equinox
 
 			VkDescriptorImageInfo imageInfo{};
 			imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-			imageInfo.imageView = m_NullImageView;
-			imageInfo.sampler = m_NullSampler;
+			imageInfo.imageView   = m_NullImageView;
+			imageInfo.sampler     = m_NullSampler;
 
 			VkWriteDescriptorSet write{};
-			write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-			write.dstSet = m_DescriptorSet;
-			write.dstBinding = 0;
+			write.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			write.dstSet          = m_DescriptorSet;
+			write.dstBinding      = 0;
 			write.dstArrayElement = reservedIndex;
-			write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			write.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 			write.descriptorCount = 1;
-			write.pImageInfo = &imageInfo;
+			write.pImageInfo      = &imageInfo;
 
 			vkUpdateDescriptorSets(m_Device, 1, &write, 0, nullptr);
 		}
@@ -207,30 +210,30 @@ namespace Equinox
 		// Upload white pixel
 		// Use ImmediateSubmit to transition and upload
 		VulkanContext::Get().ImmediateSubmit([&](VkCommandBuffer cmd)
-			{
-				// 1. Transition to Transfer Dst
-				VkImageMemoryBarrier barrier{};
-				barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-				barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-				barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-				barrier.srcAccessMask = 0;
-				barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-				barrier.image = m_NullImage;
-				barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-				vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+		{
+			// 1. Transition to Transfer Dst
+			VkImageMemoryBarrier barrier{};
+			barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+			barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+			barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+			barrier.srcAccessMask = 0;
+			barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+			barrier.image = m_NullImage;
+			barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+			vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 
-				// 2. Clear Color (Upload white)
-				VkClearColorValue clearColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-				VkImageSubresourceRange range = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-				vkCmdClearColorImage(cmd, m_NullImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
+			// 2. Clear Color (Upload white)
+			VkClearColorValue clearColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+			VkImageSubresourceRange range = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+			vkCmdClearColorImage(cmd, m_NullImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
 
-				// 3. Transition to Shader Read
-				barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-				barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-				barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-				barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-				vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
-			});
+			// 3. Transition to Shader Read
+			barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+			barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+			barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+			barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+			vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+		});
 
 		VkImageViewCreateInfo viewInfo{};
 		viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -255,7 +258,8 @@ namespace Equinox
 	{
 		std::lock_guard<std::mutex> lock(m_Lock);
 
-		if (m_FreeIndices.empty()) {
+		if (m_FreeIndices.empty())
+		{
 			EQN_CORE_ERROR("Bindless descriptor set full!");
 			return 0;
 		}
@@ -286,7 +290,7 @@ namespace Equinox
 	{
 		std::lock_guard<std::mutex> lock(m_Lock);
 
-		// Replace with to null texture to be safe
+		// Replace with null texture to be safe
 		VkDescriptorImageInfo imageInfo{};
 		imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 		imageInfo.imageView = m_NullImageView;

@@ -33,7 +33,8 @@ project "EquinoxApp"
    includedirs
    {
       "source",
-      "%{wks.location}/equinox/source", 
+      "%{wks.location}/equinox/source",
+      "%{wks.location}/equinoxEditor/source",
       "%{wks.location}/equinox/extern/source",
       "%{wks.location}/equinox/extern/config-headers",
       IncludeDir["assimp"],
@@ -59,6 +60,7 @@ project "EquinoxApp"
    links
    {
       "Equinox",
+      "EquinoxEditor",
       "vulkan-1",
       "shaderc_shared"
    }

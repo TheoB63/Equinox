@@ -19,11 +19,8 @@
     <Filter Include="..\equinoxApp">
       <UniqueIdentifier>{1A785490-8638-D0C6-4F73-1944BBF214A3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="..\equinoxApp\extern">
-      <UniqueIdentifier>{FF1A945A-EBA9-1D24-94C8-311F80362ECA}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="..\sandbox">
-      <UniqueIdentifier>{5F13B3BC-4BCB-F409-B4D2-CD65A0A98FFA}</UniqueIdentifier>
+    <Filter Include="..\equinoxEditor">
+      <UniqueIdentifier>{E05B29EA-CC54-483C-F586-2DC1E1DE2748}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -33,17 +30,14 @@
     <None Include="..\..\equinox\premake5.lua">
       <Filter>..\equinox</Filter>
     </None>
-    <None Include="..\..\equinoxApp\extern\premake5.lua">
-      <Filter>..\equinoxApp\extern</Filter>
-    </None>
     <None Include="..\..\equinoxApp\premake5.lua">
       <Filter>..\equinoxApp</Filter>
     </None>
+    <None Include="..\..\equinoxEditor\premake5.lua">
+      <Filter>..\equinoxEditor</Filter>
+    </None>
     <None Include="..\..\premake5.lua">
       <Filter>..</Filter>
-    </None>
-    <None Include="..\..\sandbox\premake5.lua">
-      <Filter>..\sandbox</Filter>
     </None>
     <None Include="premake5.lua" />
   </ItemGroup>

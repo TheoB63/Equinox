@@ -1,12 +1,11 @@
 #include "eqnpch.h"
 #include "equinox/renderer/Renderer.h"
-#include "equinox/renderer/MaterialSystem.h"
+#include "equinox/renderer/material/MaterialSystem.h"
+#include "equinox/jobs/JobSystem.h"
 #include "equinox/renderer/rendergraph/RenderGraph.h"
 #include "equinox/renderer/backend/vulkan/CommandAllocatorPool.h"
 #include "equinox/renderer/backend/vulkan/VulkanBackend.h"
 #include "equinox/renderer/backend/vulkan/VulkanContext.h"
-
-#include "equinox/jobs/JobSystem.h"
 
 namespace Equinox
 {
@@ -22,12 +21,11 @@ namespace Equinox
 
 	void Renderer::Shutdown()
 	{
-		// Wait for all GPU work to complete before destroying any resources.
+		// Wait for all GPU work to complete BEFORE destroying any resources.
 		// MaterialSystem::Shutdown() frees its SSBO buffer directly (no deferred
 		// deletion), so in-flight command buffers must have finished first.
 		WaitForGPU();
 		MaterialSystem::Shutdown();
-
 		if (s_Backend)
 		{
 			s_Backend->Shutdown();
@@ -57,7 +55,7 @@ namespace Equinox
 
 	void Renderer::EndFrame()
 	{
-		// No-op, submission happens in ExecuteGraph
+		// No-op — submission happens in ExecuteGraph
 	}
 
 	void Renderer::OnResize(u32 width, u32 height)
@@ -75,7 +73,7 @@ namespace Equinox
 		beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 		vkBeginCommandBuffer(primaryCmd, &beginInfo);
 
-		// Execute the render graph (barriers + recording + secondary)
+		// Execute the render graph — barriers + recording + secondary execution
 		graph.Execute(primaryCmd, timers);
 
 		// Present Barrier for Swapchain Image

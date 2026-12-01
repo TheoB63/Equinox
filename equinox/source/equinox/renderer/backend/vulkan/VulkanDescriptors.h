@@ -1,7 +1,6 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
 #include <vulkan/vulkan.h>
 #include <vector>
 #include <unordered_map>
@@ -43,13 +42,15 @@ namespace Equinox
 		VkDescriptorSetLayout CreateDescriptorLayout(VkDescriptorSetLayoutCreateInfo* info);
 
 	private:
-		struct LayoutInfo {
+		struct LayoutInfo
+		{
 			std::vector<VkDescriptorSetLayoutBinding> bindings;
 			bool operator==(const LayoutInfo& other) const;
 			size_t hash() const;
 		};
 
-		struct LayoutHash {
+		struct LayoutHash
+		{
 			size_t operator()(const LayoutInfo& k) const { return k.hash(); }
 		};
 
@@ -58,7 +59,7 @@ namespace Equinox
 	};
 
 	// Manages the global bindless texture array (Set 0)
-	// SupportsVK_EXT_descriptor_indexing
+	// Supports VK_EXT_descriptor_indexing
 	class BindlessDescriptorSet
 	{
 	public:
@@ -66,7 +67,7 @@ namespace Equinox
 		void Shutdown();
 
 		// Returns the index in the global array
-		// Thread safe
+		// Thread-safe
 		u32 BindTexture(VkImageView view, VkSampler sampler);
 		void UnbindTexture(u32 index);
 

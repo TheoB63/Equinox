@@ -1,8 +1,6 @@
 #include "eqnpch.h"
 #include "VulkanAllocator.h"
-
-#include "equinox/core/Log.h"
-
+#include "equinox/core/diagnostics/Log.h"
 #include "equinox/memory/MemoryTracker.h"
 
 #define VMA_IMPLEMENTATION
@@ -27,7 +25,8 @@ namespace Equinox
 		allocatorInfo.instance = instance;
 		allocatorInfo.vulkanApiVersion = VK_API_VERSION_1_3;
 
-		if (vmaCreateAllocator(&allocatorInfo, &s_Data->allocator) != VK_SUCCESS) {
+		if (vmaCreateAllocator(&allocatorInfo, &s_Data->allocator) != VK_SUCCESS)
+		{
 			EQN_CORE_CRITICAL("Failed to create VMA allocator!");
 		}
 	}

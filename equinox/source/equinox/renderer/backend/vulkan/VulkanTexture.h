@@ -1,6 +1,6 @@
 #pragma once
 
-#include "equinox/renderer/Texture.h"
+#include "equinox/renderer/resources/Texture.h"
 #include "VulkanAllocator.h"
 
 namespace Equinox
@@ -13,7 +13,7 @@ namespace Equinox
 		VKTexture(u32 width, u32 height, TextureFormat format, const void* data, const TextureSettings& settings);
 		// Cubemap / storage image constructor (no data upload — filled via compute or blit)
 		VKTexture(u32 width, u32 height, TextureFormat format, u32 arrayLayers,
-			VkImageCreateFlags createFlags, u32 mipLevels, VkImageUsageFlags extraUsage = 0);
+				  VkImageCreateFlags createFlags, u32 mipLevels, VkImageUsageFlags extraUsage = 0);
 		virtual ~VKTexture();
 
 		virtual void Bind(u32 slot = 0) const override;
@@ -38,12 +38,14 @@ namespace Equinox
 		VkImage GetImage() const { return m_Image; }
 		VkImageView GetImageView() const { return m_ImageView; }
 		VkSampler GetSampler() const { return m_Sampler; }
-
 		u32 GetArrayLayers() const { return m_ArrayLayers; }
 
 		// Create a view for a single mip level (all array layers). Caller must destroy the returned view.
 		// forStorage: use VK_IMAGE_VIEW_TYPE_2D_ARRAY instead of CUBE for compute storage image bindings.
 		VkImageView CreateMipView(u32 mipLevel, bool forStorage = false) const;
+
+		// Create a 2D view for a single array layer (all mips). Caller must destroy the returned view.
+		VkImageView CreateLayerView(u32 layer) const;
 
 		// Bindless Support
 		virtual u32 GetBindlessIndex() const override { return m_BindlessIndex; }

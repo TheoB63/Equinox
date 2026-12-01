@@ -2,15 +2,15 @@
 #include "VulkanPipeline.h"
 #include "VulkanContext.h"
 #include "PipelineCache.h"
-#include "equinox/core/Log.h"
+#include "equinox/core/diagnostics/Log.h"
 #include <fstream>
 
 namespace Equinox
 {
 	VKPipeline::VKPipeline(const PipelineConfig& config,
-		const std::vector<u32>& vertCode,
-		const std::vector<u32>& fragCode,
-		const std::vector<VkDescriptorSetLayout>& layouts)
+						   const std::vector<u32>& vertCode,
+						   const std::vector<u32>& fragCode,
+						   const std::vector<VkDescriptorSetLayout>& layouts)
 	{
 		m_Device = VulkanContext::Get().GetDevice();
 		CreatePipeline(config, vertCode, fragCode, layouts);
@@ -35,7 +35,8 @@ namespace Equinox
 		createInfo.pCode = code.data();
 
 		VkShaderModule shaderModule;
-		if (vkCreateShaderModule(m_Device, &createInfo, nullptr, &shaderModule) != VK_SUCCESS) {
+		if (vkCreateShaderModule(m_Device, &createInfo, nullptr, &shaderModule) != VK_SUCCESS)
+		{
 			EQN_CORE_ERROR("Failed to create shader module!");
 			return VK_NULL_HANDLE;
 		}
@@ -43,9 +44,9 @@ namespace Equinox
 	}
 
 	void VKPipeline::CreatePipeline(const PipelineConfig& config,
-		const std::vector<u32>& vertCode,
-		const std::vector<u32>& fragCode,
-		const std::vector<VkDescriptorSetLayout>& layouts)
+									const std::vector<u32>& vertCode,
+									const std::vector<u32>& fragCode,
+									const std::vector<VkDescriptorSetLayout>& layouts)
 	{
 		VkShaderModule vertShader = CreateShaderModule(vertCode);
 		VkShaderModule fragShader = CreateShaderModule(fragCode);
@@ -85,7 +86,7 @@ namespace Equinox
 		rasterizer.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
 		rasterizer.depthClampEnable = VK_FALSE;
 		rasterizer.rasterizerDiscardEnable = VK_FALSE;
-		rasterizer.polygonMode = VK_POLYGON_MODE_FILL;
+		rasterizer.polygonMode = config.polygonMode;
 		rasterizer.lineWidth = 1.0f;
 		rasterizer.cullMode = config.cullMode;
 		rasterizer.frontFace = config.frontFace;
@@ -101,24 +102,37 @@ namespace Equinox
 		depthStencil.depthWriteEnable = config.depthWrite ? VK_TRUE : VK_FALSE;
 		depthStencil.depthCompareOp = config.depthCompareOp;
 
-		VkPipelineColorBlendAttachmentState colorBlendAttachment{};
-		colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-		colorBlendAttachment.blendEnable = config.blendEnabled ? VK_TRUE : VK_FALSE;
-		// Standard Alpha Blending
-		if (config.blendEnabled) {
-			colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-			colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-			colorBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-			colorBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-			colorBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-			colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
+		// One blend state per color attachment (Vulkan requires matching count)
+		std::vector<VkPipelineColorBlendAttachmentState> blendAttachments(config.colorFormats.size());
+		for (size_t i = 0; i < blendAttachments.size(); ++i)
+		{
+			auto& att = blendAttachments[i];
+			att = {};
+			att.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+
+			// Integer formats (R32_UINT, etc.) do not support color attachment blending
+			bool isIntegerFormat = (config.colorFormats[i] == VK_FORMAT_R32_UINT  ||
+									config.colorFormats[i] == VK_FORMAT_R32_SINT  ||
+									config.colorFormats[i] == VK_FORMAT_R8_UINT   ||
+									config.colorFormats[i] == VK_FORMAT_R16_UINT);
+
+			att.blendEnable = (config.blendEnabled && !isIntegerFormat) ? VK_TRUE : VK_FALSE;
+			if (att.blendEnable)
+			{
+				att.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+				att.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+				att.colorBlendOp = VK_BLEND_OP_ADD;
+				att.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+				att.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+				att.alphaBlendOp = VK_BLEND_OP_ADD;
+			}
 		}
 
 		VkPipelineColorBlendStateCreateInfo colorBlending{};
 		colorBlending.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
 		colorBlending.logicOpEnable = VK_FALSE;
-		colorBlending.attachmentCount = (u32)config.colorFormats.size();
-		colorBlending.pAttachments = config.colorFormats.empty() ? nullptr : &colorBlendAttachment;
+		colorBlending.attachmentCount = (u32)blendAttachments.size();
+		colorBlending.pAttachments = blendAttachments.empty() ? nullptr : blendAttachments.data();
 
 		std::vector<VkDynamicState> dynamicStates = {
 			VK_DYNAMIC_STATE_VIEWPORT,
@@ -137,7 +151,8 @@ namespace Equinox
 		pipelineLayoutInfo.pushConstantRangeCount = (u32)config.pushConstantRanges.size();
 		pipelineLayoutInfo.pPushConstantRanges = config.pushConstantRanges.data();
 
-		if (vkCreatePipelineLayout(m_Device, &pipelineLayoutInfo, nullptr, &m_PipelineLayout) != VK_SUCCESS) {
+		if (vkCreatePipelineLayout(m_Device, &pipelineLayoutInfo, nullptr, &m_PipelineLayout) != VK_SUCCESS)
+		{
 			EQN_CORE_CRITICAL("Failed to create pipeline layout!");
 		}
 
@@ -156,7 +171,8 @@ namespace Equinox
 		pipelineInfo.pDynamicState = &dynamicState;
 		pipelineInfo.layout = m_PipelineLayout;
 
-		if (vkCreateGraphicsPipelines(m_Device, PipelineCache::Get(), 1, &pipelineInfo, nullptr, &m_Pipeline) != VK_SUCCESS) {
+		if (vkCreateGraphicsPipelines(m_Device, PipelineCache::Get(), 1, &pipelineInfo, nullptr, &m_Pipeline) != VK_SUCCESS)
+		{
 			EQN_CORE_CRITICAL("Failed to create graphics pipeline!");
 		}
 

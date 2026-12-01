@@ -2,9 +2,7 @@
 #include "VulkanBackend.h"
 #include "VulkanContext.h"
 #include "PipelineCache.h"
-
-#include "equinox/core/Log.h"
-
+#include "equinox/core/diagnostics/Log.h"
 #include "equinox/jobs/JobSystem.h"
 
 namespace Equinox
@@ -94,7 +92,8 @@ namespace Equinox
 		submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 
 		// Wait on the imageAvailable semaphore used for this frame's acquire
-		VkSemaphore waitSemaphores[] = { m_ImageAvailableSemaphores[m_CurrentAcquireSemIndex] };		VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
+		VkSemaphore waitSemaphores[] = { m_ImageAvailableSemaphores[m_CurrentAcquireSemIndex] };
+		VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
 		submitInfo.waitSemaphoreCount = 1;
 		submitInfo.pWaitSemaphores = waitSemaphores;
 		submitInfo.pWaitDstStageMask = waitStages;
@@ -201,7 +200,8 @@ namespace Equinox
 		poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
 		poolInfo.queueFamilyIndex = VulkanContext::Get().GetGraphicsFamily();
 
-		if (vkCreateCommandPool(VulkanContext::Get().GetDevice(), &poolInfo, nullptr, &m_PrimaryCommandPool) != VK_SUCCESS) {
+		if (vkCreateCommandPool(VulkanContext::Get().GetDevice(), &poolInfo, nullptr, &m_PrimaryCommandPool) != VK_SUCCESS)
+		{
 			EQN_CORE_CRITICAL("Failed to create primary command pool!");
 		}
 
@@ -212,14 +212,14 @@ namespace Equinox
 		allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
 		allocInfo.commandBufferCount = (uint32_t)m_PrimaryCommandBuffers.size();
 
-		if (vkAllocateCommandBuffers(VulkanContext::Get().GetDevice(), &allocInfo, m_PrimaryCommandBuffers.data()) != VK_SUCCESS) {
+		if (vkAllocateCommandBuffers(VulkanContext::Get().GetDevice(), &allocInfo, m_PrimaryCommandBuffers.data()) != VK_SUCCESS)
+		{
 			EQN_CORE_CRITICAL("Failed to allocate primary command buffers!");
 		}
 	}
-
 	bool VulkanBackend::IsFrameComplete(u64 frameIndex)
 	{
-		// Non-blocking check: has GPU finished this frame ?
+		// Non-blocking check: has GPU finished this frame?
 		// Timeline value for frame F is F+1 (set in SubmitFrame)
 		u64 requiredValue = frameIndex + 1;
 		return m_FrameTimeline.GetValue() >= requiredValue;

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
+#include "equinox/core/types/EquinoxMath.h"
 #include "equinox/platform/Window.h"
 
 #define GLFW_EXPOSE_NATIVE_WIN32

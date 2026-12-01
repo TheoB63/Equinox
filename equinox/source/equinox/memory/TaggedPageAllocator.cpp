@@ -1,7 +1,7 @@
 #include "eqnpch.h"
 #include "equinox/memory/TaggedPageAllocator.h"
 #include "equinox/memory/MemoryTracker.h"
-#include "equinox/core/Log.h"
+#include "equinox/core/diagnostics/Log.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -32,9 +32,9 @@ namespace Equinox::Memory
 		for (Page* page : m_FreePages)
 		{
 			MemoryTracker::RecordFree(Category::FrameTagged, PAGE_SIZE);
-#ifdef _WIN32
+			#ifdef _WIN32
 			VirtualFree(page->Base, 0, MEM_RELEASE);
-#endif
+			#endif
 			delete page;
 		}
 		m_FreePages.clear();
@@ -42,9 +42,9 @@ namespace Equinox::Memory
 		for (Page* page : m_UsedPages)
 		{
 			MemoryTracker::RecordFree(Category::FrameTagged, PAGE_SIZE);
-#ifdef _WIN32
+			#ifdef _WIN32
 			VirtualFree(page->Base, 0, MEM_RELEASE);
-#endif
+			#endif
 			delete page;
 		}
 		m_UsedPages.clear();
@@ -71,7 +71,7 @@ namespace Equinox::Memory
 		}
 
 		// 2. Page full or no page. Get a new one.
-		// If we had a page, it remains in the used list (managed by the allocator), 
+		// If we had a page, it remains in the used list (managed by the allocator),
 		// we just stop writing to it.
 
 		// Note: The old page is already in m_UsedPages (added when allocated).
@@ -136,9 +136,9 @@ namespace Equinox::Memory
 		{
 			// Allocate new from OS
 			page = new Page();
-#ifdef _WIN32
+			#ifdef _WIN32
 			page->Base = VirtualAlloc(nullptr, PAGE_SIZE, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-#endif
+			#endif
 
 			if (!page->Base)
 			{

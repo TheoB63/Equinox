@@ -2,9 +2,7 @@
 #include "RenderResourceCache.h"
 #include "equinox/renderer/backend/vulkan/VulkanAllocator.h"
 #include "equinox/renderer/backend/vulkan/VulkanContext.h"
-
-#include "equinox/core/Log.h"
-
+#include "equinox/core/diagnostics/Log.h"
 #include <vma/vk_mem_alloc.h>
 
 namespace Equinox::RG
@@ -21,12 +19,15 @@ namespace Equinox::RG
 			VulkanAllocator::FreeImage(res.image, res.allocation);
 		}
 		m_Pool.clear();
+
+		for (auto& buf : m_BufferPool)
+			VulkanAllocator::FreeBuffer(buf.buffer, buf.allocation);
+		m_BufferPool.clear();
 	}
 
 	void RenderResourceCache::NewFrame()
 	{
 		m_FrameIndex++;
-
 		PerformGarbageCollection();
 	}
 
@@ -39,6 +40,19 @@ namespace Equinox::RG
 				vkDestroyImageView(VulkanContext::Get().GetDevice(), it->view, nullptr);
 				VulkanAllocator::FreeImage(it->image, it->allocation);
 				it = m_Pool.erase(it);
+			}
+			else
+			{
+				++it;
+			}
+		}
+
+		for (auto it = m_BufferPool.begin(); it != m_BufferPool.end(); )
+		{
+			if (m_FrameIndex - it->lastUsedFrame > k_StaleFrameThreshold)
+			{
+				VulkanAllocator::FreeBuffer(it->buffer, it->allocation);
+				it = m_BufferPool.erase(it);
 			}
 			else
 			{
@@ -65,6 +79,7 @@ namespace Equinox::RG
 
 		// Create new if not found
 		EQN_CORE_WARN("Allocating new transient texture: {0} ({1}x{2})", desc.name, desc.width, desc.height);
+
 		PooledResource res;
 		res.desc = desc;
 		res.lastUsedFrame = m_FrameIndex;
@@ -81,7 +96,9 @@ namespace Equinox::RG
 		// Map format
 		if (desc.format == TextureFormat::RGBA8_Unorm) imageInfo.format = VK_FORMAT_R8G8B8A8_UNORM;
 		else if (desc.format == TextureFormat::BGRA8_Unorm) imageInfo.format = VK_FORMAT_B8G8R8A8_UNORM;
+		else if (desc.format == TextureFormat::R8_Unorm) imageInfo.format = VK_FORMAT_R8_UNORM;
 		else if (desc.format == TextureFormat::RGBA16_Float) imageInfo.format = VK_FORMAT_R16G16B16A16_SFLOAT;
+		else if (desc.format == TextureFormat::R32_Float) imageInfo.format = VK_FORMAT_R32_SFLOAT;
 		else if (desc.format == TextureFormat::D32_Float) imageInfo.format = VK_FORMAT_D32_SFLOAT;
 		else if (desc.format == TextureFormat::D24_Unorm_S8_Uint) imageInfo.format = VK_FORMAT_D24_UNORM_S8_UINT;
 		else imageInfo.format = VK_FORMAT_R8G8B8A8_UNORM; // Fallback
@@ -123,7 +140,44 @@ namespace Equinox::RG
 
 	void RenderResourceCache::ReturnTexture(PooledResource resource)
 	{
-		resource.lastUsedFrame = m_FrameIndex; // Mark as used this frame
+		resource.lastUsedFrame = m_FrameIndex;
 		m_Pool.push_back(resource);
+	}
+
+	PooledBuffer RenderResourceCache::GetBuffer(const BufferDesc& desc)
+	{
+		// Find a matching buffer in the pool (same size and usage)
+		for (auto it = m_BufferPool.begin(); it != m_BufferPool.end(); ++it)
+		{
+			if (it->desc.size == desc.size && it->desc.usage == desc.usage)
+			{
+				PooledBuffer buf = *it;
+				m_BufferPool.erase(it);
+				buf.lastUsedFrame = m_FrameIndex;
+				return buf;
+			}
+		}
+
+		// Create new buffer
+		EQN_CORE_WARN("Allocating new transient buffer: {0} ({1} bytes)", desc.name, desc.size);
+
+		PooledBuffer buf;
+		buf.desc = desc;
+		buf.lastUsedFrame = m_FrameIndex;
+
+		VkBufferCreateInfo bufferInfo{};
+		bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+		bufferInfo.size  = desc.size;
+		bufferInfo.usage = desc.usage;
+		bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+
+		buf.allocation = VulkanAllocator::AllocateBuffer(bufferInfo, VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE, buf.buffer);
+		return buf;
+	}
+
+	void RenderResourceCache::ReturnBuffer(PooledBuffer buffer)
+	{
+		buffer.lastUsedFrame = m_FrameIndex;
+		m_BufferPool.push_back(buffer);
 	}
 }

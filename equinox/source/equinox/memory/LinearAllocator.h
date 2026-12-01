@@ -1,9 +1,7 @@
 #pragma once
 
-#include "equinox/core/EquinoxTypes.h"
-
+#include "equinox/core/types/EquinoxTypes.h"
 #include "equinox/memory/MemoryTracker.h"
-
 #include <atomic>
 #include <vector>
 
@@ -91,7 +89,6 @@ namespace Equinox::Memory
 			u64 used = static_cast<u64>(m_CurrentPage) * m_DefaultPageSize;
 			if (!m_Pages.empty())
 				used += static_cast<u64>(m_CurrentPtr - m_Pages[m_CurrentPage]);
-
 			return used;
 		}
 

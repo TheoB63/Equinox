@@ -11,7 +11,8 @@ namespace Equinox
 		SetDefaultTypeSettings(type, meta);
 
 		const auto metaPath = path.string() + ".meta";
-		if (!meta.Save(metaPath)) {
+		if (!meta.Save(metaPath))
+		{
 			throw std::runtime_error("Failed to create .meta file");
 		}
 
@@ -22,38 +23,43 @@ namespace Equinox
 	{
 		auto& settings = meta.GetTypeSettings();
 
-		switch (type) {
-		case AssetType::Texture:
-			settings["generate_mipmaps"] = true;
-			settings["compression_format"] = "BC7";
-			settings["srgb"] = true;
-			settings["wrap_mode"] = 0;   // TextureWrapMode::Repeat
-			settings["filter_min"] = 0;  // TextureFilterMode::Linear
-			settings["filter_mag"] = 0;  // TextureFilterMode::Linear
-			break;
+		switch (type)
+		{
+			case AssetType::Texture:
+				settings["generate_mipmaps"] = true;
+				settings["compression_format"] = "BC7";
+				settings["srgb"] = true;
+				settings["wrap_mode"] = 0;   // TextureWrapMode::Repeat
+				settings["filter_min"] = 0;  // TextureFilterMode::Linear
+				settings["filter_mag"] = 0;  // TextureFilterMode::Linear
+				break;
 
-		case AssetType::Model:
-			settings["import_normals"] = true;
-			settings["import_tangents"] = false;
-			settings["optimize_mesh"] = true;
-			break;
+			case AssetType::Model:
+				settings["import_normals"] = true;
+				settings["import_tangents"] = false;
+				settings["optimize_mesh"] = true;
+				settings["scale_factor"] = 1.0f;
+				settings["up_axis"] = -1;              // -1 = auto-detect
+				settings["bake_axis_conversion"] = true;
+				settings["skin_mesh_transform"] = 0;   // Auto
+				break;
 
-		case AssetType::Material:
-			settings["shader"] = "Lit";
-			settings["blend_mode"] = "Opaque";
-			break;
+			case AssetType::Material:
+				settings["shader"] = "Lit";
+				settings["blend_mode"] = "Opaque";
+				break;
 
-		case AssetType::Shader:
-			settings["hot_reload"] = true;
-			settings["optimization_level"] = 3;
-			break;
+			case AssetType::Shader:
+				settings["hot_reload"] = true;
+				settings["optimization_level"] = 3;
+				break;
 
 			// case AssetType::Directory:
 			//     settings["is_folder"] = true;
 			//     break;
 
-		default:
-			break;
+			default:
+				break;
 		}
 	}
 
@@ -62,7 +68,8 @@ namespace Equinox
 		std::ifstream file(metaPath);
 		if (!file.is_open()) return false;
 
-		try {
+		try
+		{
 			nlohmann::json json;
 			file >> json;
 
@@ -75,7 +82,8 @@ namespace Equinox
 
 			// Parse dependencies
 			m_Dependencies.clear();
-			for (const auto& dep : json["dependencies"]) {
+			for (const auto& dep : json["dependencies"])
+			{
 				std::string depStr = dep.get<std::string>();
 				m_Dependencies.emplace_back(UUID::FromString(depStr));
 			}
@@ -85,7 +93,8 @@ namespace Equinox
 
 			return true;
 		}
-		catch (...) {
+		catch (...)
+		{
 			return false;
 		}
 	}
@@ -99,7 +108,8 @@ namespace Equinox
 
 		// Serialize dependencies
 		json["dependencies"] = nlohmann::json::array();
-		for (const auto& dep : m_Dependencies) {
+		for (const auto& dep : m_Dependencies)
+		{
 			json["dependencies"].push_back(dep.ToString());
 		}
 
@@ -119,7 +129,8 @@ namespace Equinox
 
 	void MetaFile::AddDependency(const UUID& dependency)
 	{
-		if (std::find(m_Dependencies.begin(), m_Dependencies.end(), dependency) == m_Dependencies.end()) {
+		if (std::find(m_Dependencies.begin(), m_Dependencies.end(), dependency) == m_Dependencies.end())
+		{
 			m_Dependencies.push_back(dependency);
 		}
 	}
