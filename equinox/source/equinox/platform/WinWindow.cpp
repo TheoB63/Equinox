@@ -63,7 +63,8 @@ namespace Equinox
 			return;
 		}
 
-		auto path = FileSystem::EngineAssetsPath("icons/image");
+		auto path = FileSystem::EngineAssetsPath("icons/image/");
+		//auto path = FileSystem::EnginePath("../equinoxApp/icons/image");
 		SetWindowIcon(m_GLFWwindow, path);
 
 		glfwSetWindowPos(m_GLFWwindow, spec.Width/2, spec.Height/2);

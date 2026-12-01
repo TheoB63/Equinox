@@ -18,8 +18,11 @@
 mono_crash.*
 
 # Build results
-[Dd]ebug/
-[Dd]ebugPublic/
+#[Dd]ebug/
+#[Dd]ebugPublic/
+# fix renderer/debug ignore by [Dd]ebug
+
+
 [Rr]elease/
 [Rr]eleases/
 
