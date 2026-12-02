@@ -63,13 +63,47 @@ group "Project"
          "bin-int/Generated/**.cpp"
       }
 
+      defines
+      {
+         "GLFW_INCLUDE_NONE",
+         "FMT_HEADER_ONLY=1",
+         "EQUINOX_SPIRV_CROSS_ENABLED=1"
+      }
+
       includedirs
       {
          "equinox/source",
-         "Assets/Scripts"
+         "equinox/extern/source",
+         "equinox/extern/config-headers",
+         "%{IncludeDir.assimp}",
+         "%{IncludeDir.glad}",
+         "%{IncludeDir.glfw}",
+         "%{IncludeDir.glm}",
+         "%{IncludeDir.imgui}",
+         "%{IncludeDir.imguizmo}",
+         "%{IncludeDir.spdlog}",
+         "%{IncludeDir.vulkan}",
+         "%{IncludeDir.tracy}",
+         "%{IncludeDir.spirv_cross}"
       }
 
       links { "Equinox" }
+
+      filter "configurations:Debug"
+         defines { "DEBUG" }
+         runtime "Debug"
+         symbols "on"
+
+      filter "configurations:Release"
+         defines { "RELEASE" }
+         runtime "Release"
+         optimize "on"
+
+      filter "configurations:Dist"
+         defines { "DIST" }
+         runtime "Release"
+         optimize "on"
+         
 group ""
 
 group "Tools"

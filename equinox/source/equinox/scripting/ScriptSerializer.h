@@ -25,7 +25,7 @@ namespace Equinox
             nlohmann::json propsJson = nlohmann::json::object();
             if (info)
             {
-                for (const auto& prop : info->Properties)
+                for (const auto& prop : info->GetProperties())
                 {
                     if (!prop.IsPublic && !prop.Attributes.SerializeField)
                         continue;
@@ -98,7 +98,7 @@ namespace Equinox
             if (info && scriptJson.contains("properties") && scriptJson["properties"].is_object())
             {
                 const auto& propsJson = scriptJson["properties"];
-                for (const auto& prop : info->Properties)
+                for (const auto& prop : info->GetProperties())
                 {
                     if (!propsJson.contains(prop.Name))
                         continue;

@@ -136,7 +136,7 @@ namespace Equinox::ComponentDrawers
                         {
                             if (const ScriptTypeInfo* info = ScriptRegistry::Get().GetScriptInfo(scriptName))
                             {
-                                for (const auto& prop : info->Properties)
+                                for (const auto& prop : info->GetProperties())
                                     DrawReflectedProperty(script, prop);
                             }
                             else

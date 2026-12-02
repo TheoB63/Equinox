@@ -65,14 +65,14 @@ namespace Equinox
     {
         std::string Name;
         std::function<std::unique_ptr<Script>()> Create;
-        std::vector<ScriptPropertyInfo> Properties;
+        const std::vector<ScriptPropertyInfo>& (*GetProperties)() = nullptr;
     };
 
     class ScriptRegistry
     {
     public:
         static inline ScriptRegistry* s_ExternalInstance = nullptr;
-        
+
         static void SetInstance(ScriptRegistry* instance)
         {
             if (instance && instance != &Get())
@@ -200,23 +200,23 @@ private:                                                                        
             Equinox::ScriptTypeInfo info;                                                   \
             info.Name = #ClassName;                                                         \
             info.Create = []() { return std::make_unique<ClassName>(); };                   \
-            info.Properties = _GetStaticProperties();                                       \
+            info.GetProperties = []() -> const std::vector<Equinox::ScriptPropertyInfo>& { return _GetStaticProperties(); };                                       \
             Equinox::ScriptRegistry::Get().RegisterScript(std::move(info));                 \
         }                                                                                   \
     };                                                                                      \
     static inline _ScriptAutoRegister _s_AutoRegister;
 
 // ── Internal property registration helper ────────────────────────────────────
-#define _EQN_REGISTER_PROP_IMPL(Type, Name, IsPub, IsSerField, ...)                         \
-    struct _PropReg_##Name                                                                  \
+#define _EQN_REGISTER_PROP_IMPL(PropType, PropName, IsPub, IsSerField, ...)                 \
+    struct _PropReg_##PropName                                                              \
     {                                                                                       \
-        _PropReg_##Name()                                                                   \
+        _PropReg_##PropName()                                                               \
         {                                                                                   \
             Equinox::ScriptPropertyInfo info;                                               \
-            info.Name = #Name;                                                              \
-            info.DisplayName = Equinox::Detail::FormatDisplayName(#Name);                   \
-            info.Type = Equinox::ScriptPropertyTypeTraits<Type>::Value;                     \
-            info.Offset = offsetof(SelfType, Name);                                         \
+            info.Name = #PropName;                                                          \
+            info.DisplayName = Equinox::Detail::FormatDisplayName(#PropName);               \
+            info.Type = Equinox::ScriptPropertyTypeTraits<PropType>::Value;                 \
+            info.Offset = offsetof(SelfType, PropName);                                     \
             info.IsPublic = IsPub;                                                          \
             info.Attributes.SerializeField = IsSerField;                                    \
             auto apply = [&](auto&&... fn) { (fn(info.Attributes), ...); };                 \
@@ -224,18 +224,18 @@ private:                                                                        
             _GetStaticProperties().push_back(std::move(info));                              \
         }                                                                                   \
     };                                                                                      \
-    static inline _PropReg_##Name _s_PropReg_##Name;
+    static inline _PropReg_##PropName _s_PropReg_##PropName;
 
 // Public variable: visible in inspector & serialized by default
-#define EQN_PROPERTY(Type, Name, DefaultVal, ...)                                           \
+#define EQN_PROPERTY(PropType, PropName, DefaultVal, ...)                                   \
 public:                                                                                     \
-    Type Name = DefaultVal;                                                                 \
+    PropType PropName = DefaultVal;                                                         \
 private:                                                                                    \
-    _EQN_REGISTER_PROP_IMPL(Type, Name, true, true, __VA_ARGS__)                            \
+    _EQN_REGISTER_PROP_IMPL(PropType, PropName, true, true, __VA_ARGS__)                    \
 public:
 
 // Private variable with [SerializeField]: visible in inspector & serialized
-#define EQN_SERIALIZE_FIELD(Type, Name, DefaultVal, ...)                                    \
+#define EQN_SERIALIZE_FIELD(PropType, PropName, DefaultVal, ...)                            \
 private:                                                                                    \
-    Type Name = DefaultVal;                                                                 \
-    _EQN_REGISTER_PROP_IMPL(Type, Name, false, true, __VA_ARGS__)
+    PropType PropName = DefaultVal;                                                         \
+    _EQN_REGISTER_PROP_IMPL(PropType, PropName, false, true, __VA_ARGS__)
