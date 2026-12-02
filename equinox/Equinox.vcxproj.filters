@@ -88,6 +88,12 @@
     <Filter Include="equinox\scene\systems">
       <UniqueIdentifier>{F206E3BC-5E73-9EB7-2767-36159392C01F}</UniqueIdentifier>
     </Filter>
+    <Filter Include="equinox\scripting">
+      <UniqueIdentifier>{B02C4A43-1C43-48D9-65BA-D3FAD10F1961}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="equinox\scripting\samples">
+      <UniqueIdentifier>{F453FB44-6016-2FCF-A9C6-BD5B15C807AD}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="source\Equinox.h" />
@@ -452,6 +458,9 @@
     <ClInclude Include="source\equinox\scene\components\Rendering.h">
       <Filter>equinox\scene\components</Filter>
     </ClInclude>
+    <ClInclude Include="source\equinox\scene\components\ScriptContainer.h">
+      <Filter>equinox\scene\components</Filter>
+    </ClInclude>
     <ClInclude Include="source\equinox\scene\components\Transform.h">
       <Filter>equinox\scene\components</Filter>
     </ClInclude>
@@ -473,11 +482,23 @@
     <ClInclude Include="source\equinox\scene\systems\RenderingSystem.h">
       <Filter>equinox\scene\systems</Filter>
     </ClInclude>
+    <ClInclude Include="source\equinox\scene\systems\ScriptSystem.h">
+      <Filter>equinox\scene\systems</Filter>
+    </ClInclude>
     <ClInclude Include="source\equinox\scene\systems\SystemRegistry.h">
       <Filter>equinox\scene\systems</Filter>
     </ClInclude>
     <ClInclude Include="source\equinox\scene\systems\TransformSystem.h">
       <Filter>equinox\scene\systems</Filter>
+    </ClInclude>
+    <ClInclude Include="source\equinox\scripting\Script.h">
+      <Filter>equinox\scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="source\equinox\scripting\samples\RotateScript.h">
+      <Filter>equinox\scripting\samples</Filter>
+    </ClInclude>
+    <ClInclude Include="source\equinox\scripting\samples\SineMovementScript.h">
+      <Filter>equinox\scripting\samples</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -770,8 +791,17 @@
     <ClCompile Include="source\equinox\scene\systems\RenderingSystem.cpp">
       <Filter>equinox\scene\systems</Filter>
     </ClCompile>
+    <ClCompile Include="source\equinox\scene\systems\ScriptSystem.cpp">
+      <Filter>equinox\scene\systems</Filter>
+    </ClCompile>
     <ClCompile Include="source\equinox\scene\systems\SystemRegistry.cpp">
       <Filter>equinox\scene\systems</Filter>
+    </ClCompile>
+    <ClCompile Include="source\equinox\scripting\samples\RotateScript.cpp">
+      <Filter>equinox\scripting\samples</Filter>
+    </ClCompile>
+    <ClCompile Include="source\equinox\scripting\samples\SineMovementScript.cpp">
+      <Filter>equinox\scripting\samples</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

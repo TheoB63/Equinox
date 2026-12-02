@@ -6,6 +6,7 @@
 #include "equinox/scene/systems/LightingSystem.h"
 #include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/scene/systems/PickingSystem.h"
+#include "equinox/scene/systems/ScriptSystem.h"
 
 namespace Equinox
 {
@@ -21,6 +22,7 @@ namespace Equinox
 		AddSystem<LightingSystem>();
 		AddSystem<RenderingSystem>();
 		AddSystem<PickingSystem>();
+		AddSystem<ScriptSystem>();
 	}
 
 	void SystemRegistry::Shutdown()

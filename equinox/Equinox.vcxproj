@@ -92,7 +92,7 @@
     </Link>
     <Lib>
       <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;ws2_32.lib;dbghelp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.357.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.363.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Lib>
     <ProjectReference>
     </ProjectReference>
@@ -122,7 +122,7 @@
     </Link>
     <Lib>
       <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;ws2_32.lib;dbghelp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.357.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.363.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Lib>
     <ProjectReference>
     </ProjectReference>
@@ -152,7 +152,7 @@
     </Link>
     <Lib>
       <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;ws2_32.lib;dbghelp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.357.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.363.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Lib>
     <ProjectReference>
     </ProjectReference>
@@ -280,6 +280,7 @@
     <ClInclude Include="source\equinox\scene\components\Common.h" />
     <ClInclude Include="source\equinox\scene\components\Lights.h" />
     <ClInclude Include="source\equinox\scene\components\Rendering.h" />
+    <ClInclude Include="source\equinox\scene\components\ScriptContainer.h" />
     <ClInclude Include="source\equinox\scene\components\Transform.h" />
     <ClInclude Include="source\equinox\scene\systems\AnimationSystem.h" />
     <ClInclude Include="source\equinox\scene\systems\CameraSystem.h" />
@@ -287,8 +288,12 @@
     <ClInclude Include="source\equinox\scene\systems\LightingSystem.h" />
     <ClInclude Include="source\equinox\scene\systems\PickingSystem.h" />
     <ClInclude Include="source\equinox\scene\systems\RenderingSystem.h" />
+    <ClInclude Include="source\equinox\scene\systems\ScriptSystem.h" />
     <ClInclude Include="source\equinox\scene\systems\SystemRegistry.h" />
     <ClInclude Include="source\equinox\scene\systems\TransformSystem.h" />
+    <ClInclude Include="source\equinox\scripting\Script.h" />
+    <ClInclude Include="source\equinox\scripting\samples\RotateScript.h" />
+    <ClInclude Include="source\equinox\scripting\samples\SineMovementScript.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="source\eqnpch.cpp">
@@ -390,7 +395,10 @@
     <ClCompile Include="source\equinox\scene\systems\LightingSystem.cpp" />
     <ClCompile Include="source\equinox\scene\systems\PickingSystem.cpp" />
     <ClCompile Include="source\equinox\scene\systems\RenderingSystem.cpp" />
+    <ClCompile Include="source\equinox\scene\systems\ScriptSystem.cpp" />
     <ClCompile Include="source\equinox\scene\systems\SystemRegistry.cpp" />
+    <ClCompile Include="source\equinox\scripting\samples\RotateScript.cpp" />
+    <ClCompile Include="source\equinox\scripting\samples\SineMovementScript.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="extern\assimp.vcxproj">

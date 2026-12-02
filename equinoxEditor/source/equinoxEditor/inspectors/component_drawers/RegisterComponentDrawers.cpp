@@ -23,5 +23,7 @@ namespace Equinox::ComponentDrawers
 		RegisterAnimationController();
 		RegisterDirectionalLight();
 		RegisterPointLight();
+		
+		RegisterScriptContainer();
 	}
 }
