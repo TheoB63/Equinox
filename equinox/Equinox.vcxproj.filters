@@ -91,9 +91,6 @@
     <Filter Include="equinox\scripting">
       <UniqueIdentifier>{B02C4A43-1C43-48D9-65BA-D3FAD10F1961}</UniqueIdentifier>
     </Filter>
-    <Filter Include="equinox\scripting\samples">
-      <UniqueIdentifier>{F453FB44-6016-2FCF-A9C6-BD5B15C807AD}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="source\Equinox.h" />
@@ -494,17 +491,14 @@
     <ClInclude Include="source\equinox\scripting\Script.h">
       <Filter>equinox\scripting</Filter>
     </ClInclude>
+    <ClInclude Include="source\equinox\scripting\ScriptModuleLoader.h">
+      <Filter>equinox\scripting</Filter>
+    </ClInclude>
     <ClInclude Include="source\equinox\scripting\ScriptReflection.h">
       <Filter>equinox\scripting</Filter>
     </ClInclude>
     <ClInclude Include="source\equinox\scripting\ScriptSerializer.h">
       <Filter>equinox\scripting</Filter>
-    </ClInclude>
-    <ClInclude Include="source\equinox\scripting\samples\RotateScript.h">
-      <Filter>equinox\scripting\samples</Filter>
-    </ClInclude>
-    <ClInclude Include="source\equinox\scripting\samples\SineMovementScript.h">
-      <Filter>equinox\scripting\samples</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -803,14 +797,11 @@
     <ClCompile Include="source\equinox\scene\systems\SystemRegistry.cpp">
       <Filter>equinox\scene\systems</Filter>
     </ClCompile>
-    <ClCompile Include="source\equinox\scripting\ScriptReflection.cpp">
+    <ClCompile Include="source\equinox\scripting\ScriptModuleLoader.cpp">
       <Filter>equinox\scripting</Filter>
     </ClCompile>
-    <ClCompile Include="source\equinox\scripting\samples\RotateScript.cpp">
-      <Filter>equinox\scripting\samples</Filter>
-    </ClCompile>
-    <ClCompile Include="source\equinox\scripting\samples\SineMovementScript.cpp">
-      <Filter>equinox\scripting\samples</Filter>
+    <ClCompile Include="source\equinox\scripting\ScriptReflection.cpp">
+      <Filter>equinox\scripting</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

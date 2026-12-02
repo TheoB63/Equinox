@@ -5,12 +5,6 @@
 
 namespace Equinox
 {
-    ScriptRegistry& ScriptRegistry::Get()
-    {
-        static ScriptRegistry s_Instance;
-        return s_Instance;
-    }
-
     void ScriptRegistry::RegisterScript(ScriptTypeInfo info)
     {
         m_Scripts[info.Name] = std::move(info);

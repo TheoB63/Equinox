@@ -41,6 +41,9 @@
 #include <backends/imgui_impl_vulkan.h>
 #include <GLFW/glfw3.h>
 
+#include "equinox/core/ProjectFile.h"
+#include "equinox/scripting/ScriptModuleLoader.h"
+
 namespace Equinox
 {
 	// Cached so Style → Save Current As can round-trip the live style.
@@ -73,6 +76,14 @@ namespace Equinox
 		LoadSettings();
 		InitImGui(window);
 		ProjectLauncher::Init();
+		
+		if (FileSystem::HasProject())
+		{
+			const auto projectRoot = FileSystem::AssetsPath().parent_path();
+			ScriptModuleLoader::GenerateScriptRegistryFile(std::filesystem::current_path());
+			ScriptModuleLoader::Load(projectRoot);
+		}
+		
 		InitPanels();
 		ApplyPersistence();
 	}
@@ -203,6 +214,9 @@ namespace Equinox
 		SaveSettings();
 
 		EQN_CORE_TRACE("Cleaning up {} panels", s_Panels.size());
+		
+		ScriptModuleLoader::Unload();
+		
 		ComponentDrawerRegistry::Shutdown();
 		s_PanelRegistry.clear();
 		s_Panels.clear();

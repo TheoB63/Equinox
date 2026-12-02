@@ -71,7 +71,25 @@ namespace Equinox
     class ScriptRegistry
     {
     public:
-        static ScriptRegistry& Get();
+        static inline ScriptRegistry* s_ExternalInstance = nullptr;
+        
+        static void SetInstance(ScriptRegistry* instance)
+        {
+            if (instance && instance != &Get())
+            {
+                for (const auto& [name, info] : Get().m_Scripts)
+                    instance->RegisterScript(info);
+            }
+            s_ExternalInstance = instance;
+        }
+
+        static ScriptRegistry& Get()
+        {
+            if (s_ExternalInstance)
+                return *s_ExternalInstance;
+            static ScriptRegistry s_Instance;
+            return s_Instance;
+        }
 
         void RegisterScript(ScriptTypeInfo info);
         void UnregisterAll();
@@ -86,15 +104,59 @@ namespace Equinox
     };
 
     // Type-deduction helper for reflection
-    template <typename T> struct ScriptPropertyTypeTraits { static constexpr ScriptPropertyType Value = ScriptPropertyType::Unknown; };
-    template <> struct ScriptPropertyTypeTraits<f32>         { static constexpr ScriptPropertyType Value = ScriptPropertyType::Float; };
-    template <> struct ScriptPropertyTypeTraits<i32>         { static constexpr ScriptPropertyType Value = ScriptPropertyType::Int; };
-    template <> struct ScriptPropertyTypeTraits<bool>        { static constexpr ScriptPropertyType Value = ScriptPropertyType::Bool; };
-    template <> struct ScriptPropertyTypeTraits<std::string> { static constexpr ScriptPropertyType Value = ScriptPropertyType::String; };
-    template <> struct ScriptPropertyTypeTraits<Vec2>        { static constexpr ScriptPropertyType Value = ScriptPropertyType::Vec2; };
-    template <> struct ScriptPropertyTypeTraits<Vec3>        { static constexpr ScriptPropertyType Value = ScriptPropertyType::Vec3; };
-    template <> struct ScriptPropertyTypeTraits<Vec4>        { static constexpr ScriptPropertyType Value = ScriptPropertyType::Vec4; };
-    template <> struct ScriptPropertyTypeTraits<UUID>        { static constexpr ScriptPropertyType Value = ScriptPropertyType::UUID; };
+    template <typename T>
+    struct ScriptPropertyTypeTraits
+    {
+        static constexpr ScriptPropertyType Value = ScriptPropertyType::Unknown;
+    };
+
+    template <>
+    struct ScriptPropertyTypeTraits<f32>
+    {
+        static constexpr ScriptPropertyType Value = ScriptPropertyType::Float;
+    };
+
+    template <>
+    struct ScriptPropertyTypeTraits<i32>
+    {
+        static constexpr ScriptPropertyType Value = ScriptPropertyType::Int;
+    };
+
+    template <>
+    struct ScriptPropertyTypeTraits<bool>
+    {
+        static constexpr ScriptPropertyType Value = ScriptPropertyType::Bool;
+    };
+
+    template <>
+    struct ScriptPropertyTypeTraits<std::string>
+    {
+        static constexpr ScriptPropertyType Value = ScriptPropertyType::String;
+    };
+
+    template <>
+    struct ScriptPropertyTypeTraits<Vec2>
+    {
+        static constexpr ScriptPropertyType Value = ScriptPropertyType::Vec2;
+    };
+
+    template <>
+    struct ScriptPropertyTypeTraits<Vec3>
+    {
+        static constexpr ScriptPropertyType Value = ScriptPropertyType::Vec3;
+    };
+
+    template <>
+    struct ScriptPropertyTypeTraits<Vec4>
+    {
+        static constexpr ScriptPropertyType Value = ScriptPropertyType::Vec4;
+    };
+
+    template <>
+    struct ScriptPropertyTypeTraits<UUID>
+    {
+        static constexpr ScriptPropertyType Value = ScriptPropertyType::UUID;
+    };
 
     namespace Detail
     {
