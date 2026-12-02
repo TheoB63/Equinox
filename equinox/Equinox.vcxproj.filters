@@ -494,6 +494,12 @@
     <ClInclude Include="source\equinox\scripting\Script.h">
       <Filter>equinox\scripting</Filter>
     </ClInclude>
+    <ClInclude Include="source\equinox\scripting\ScriptReflection.h">
+      <Filter>equinox\scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="source\equinox\scripting\ScriptSerializer.h">
+      <Filter>equinox\scripting</Filter>
+    </ClInclude>
     <ClInclude Include="source\equinox\scripting\samples\RotateScript.h">
       <Filter>equinox\scripting\samples</Filter>
     </ClInclude>
@@ -796,6 +802,9 @@
     </ClCompile>
     <ClCompile Include="source\equinox\scene\systems\SystemRegistry.cpp">
       <Filter>equinox\scene\systems</Filter>
+    </ClCompile>
+    <ClCompile Include="source\equinox\scripting\ScriptReflection.cpp">
+      <Filter>equinox\scripting</Filter>
     </ClCompile>
     <ClCompile Include="source\equinox\scripting\samples\RotateScript.cpp">
       <Filter>equinox\scripting\samples</Filter>

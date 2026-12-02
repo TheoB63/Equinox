@@ -292,8 +292,8 @@
     <ClInclude Include="source\equinox\scene\systems\SystemRegistry.h" />
     <ClInclude Include="source\equinox\scene\systems\TransformSystem.h" />
     <ClInclude Include="source\equinox\scripting\Script.h" />
-    <ClInclude Include="source\equinox\scripting\samples\RotateScript.h" />
-    <ClInclude Include="source\equinox\scripting\samples\SineMovementScript.h" />
+    <ClInclude Include="source\equinox\scripting\ScriptReflection.h" />
+    <ClInclude Include="source\equinox\scripting\ScriptSerializer.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="source\eqnpch.cpp">
@@ -397,8 +397,7 @@
     <ClCompile Include="source\equinox\scene\systems\RenderingSystem.cpp" />
     <ClCompile Include="source\equinox\scene\systems\ScriptSystem.cpp" />
     <ClCompile Include="source\equinox\scene\systems\SystemRegistry.cpp" />
-    <ClCompile Include="source\equinox\scripting\samples\RotateScript.cpp" />
-    <ClCompile Include="source\equinox\scripting\samples\SineMovementScript.cpp" />
+    <ClCompile Include="source\equinox\scripting\ScriptReflection.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="extern\assimp.vcxproj">

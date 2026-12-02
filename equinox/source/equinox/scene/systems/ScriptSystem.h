@@ -4,9 +4,10 @@
 
 namespace Equinox
 {
-    class ScriptSystem final : public ISystem
+    class ScriptSystem : public ISystem
     {
     public:
         void Update(Scene* scene) override;
+        void OnSceneStop(Scene* scene);
     };
 }

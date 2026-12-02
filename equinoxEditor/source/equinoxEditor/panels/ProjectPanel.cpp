@@ -532,6 +532,7 @@ namespace Equinox
 			{ AssetType::Shader,   ICON_FA_FILE_CODE             },
 			{ AssetType::Font,     ICON_FA_FONT                  },
 			{ AssetType::Scene,   ICON_FA_FILM                  },
+			{ AssetType::Script, ICON_FA_FILE_CODE },
 			{ AssetType::None,  ICON_FA_FILE_CIRCLE_QUESTION  }
 		};
 		return icons.count(type) ? icons.at(type) : ICON_FILE;

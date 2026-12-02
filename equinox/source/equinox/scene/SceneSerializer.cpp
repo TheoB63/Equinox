@@ -4,8 +4,11 @@
 #include "equinox/scene/Entity.h"
 #include "equinox/scene/Components.h"
 
+#include "equinox/scripting/ScriptSerializer.h"
+
 #include <nlohmann/json.hpp>
 #include <fstream>
+
 
 namespace Equinox
 {
@@ -165,6 +168,9 @@ namespace Equinox
 			pj["range"]     = pl.Range;
 			j["pointLight"] = pj;
 		}
+		
+		if (entity.HasComponent<ScriptContainer>())
+			j["scripts"] = SerializeScriptContainer(entity.GetComponent<ScriptContainer>());
 
 		return j;
 	}
@@ -441,6 +447,9 @@ namespace Equinox
 				pl.Intensity = pj.value("intensity", 1.0f);
 				pl.Range     = pj.value("range", 350.0f);
 			}
+			
+			if (ej.contains("scripts"))
+				DeserializeScriptContainer(ej["scripts"], entity.AddComponent<ScriptContainer>());
 
 			// Store for hierarchy reconstruction
 			uuidToEntity[uuidStr] = entity;

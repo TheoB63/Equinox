@@ -30,14 +30,13 @@ namespace Equinox
             const entt::entity handle = (*data->Entities)[args.jobIndex];
             auto& registry = *data->Registry;
 
-            // The scene structure must remain unchanged while these jobs run.
             if (!registry.valid(handle) ||
                 !registry.all_of<Component::ScriptContainer>(handle) ||
                 registry.all_of<Component::Disabled>(handle))
                 return;
 
             auto& container = registry.get<Component::ScriptContainer>(handle);
-            Entity owner{ handle, data->ScenePtr };
+            Entity owner{handle, data->ScenePtr};
 
             for (const auto& script : container.Instances)
             {
@@ -55,19 +54,44 @@ namespace Equinox
             return;
 
         auto& registry = scene->Registry();
-        
-        std::vector<entt::entity> entities;
         auto view = registry.view<Component::ScriptContainer>();
-        
+
+        std::vector<entt::entity> entities;
+
+        // 1. Main-thread lifecycle pass: Awake & Start
         for (entt::entity entity : view)
         {
-            if (!registry.all_of<Component::Disabled>(entity))
-                entities.push_back(entity);
+            if (registry.all_of<Component::Disabled>(entity))
+                continue;
+
+            auto& container = registry.get<Component::ScriptContainer>(entity);
+            Entity owner{entity, scene};
+
+            for (const auto& script : container.Instances)
+            {
+                if (!script)
+                    continue;
+
+                if (!script->m_Awoken)
+                {
+                    script->Awake(owner);
+                    script->m_Awoken = true;
+                }
+
+                if (!script->m_Started)
+                {
+                    script->Start(owner);
+                    script->m_Started = true;
+                }
+            }
+
+            entities.push_back(entity);
         }
 
         if (entities.empty())
             return;
 
+        // 2. Parallel OnUpdate pass via JobSystem
         ScriptJobData jobData;
         jobData.ScenePtr = scene;
         jobData.Registry = &registry;
@@ -75,10 +99,6 @@ namespace Equinox
         jobData.DeltaTime = Time::DeltaTime();
 
         JobSystem::Counter counter;
-
-        // One job per entity. A single entity's scripts are never split
-        // between workers, preventing races on that entity's Transform
-        // and on the scripts' private runtime state.
         JobSystem::Dispatch(
             static_cast<u32>(entities.size()),
             1,
@@ -86,7 +106,32 @@ namespace Equinox
             &jobData,
             &counter,
             JobSystem::Priority::Normal);
-        
+
         JobSystem::WaitForCounter(&counter);
+    }
+
+    void ScriptSystem::OnSceneStop(Scene* scene)
+    {
+        if (!scene)
+            return;
+
+        auto& registry = scene->Registry();
+        auto view = registry.view<Component::ScriptContainer>();
+
+        for (entt::entity entity : view)
+        {
+            auto& container = registry.get<Component::ScriptContainer>(entity);
+            Entity owner{entity, scene};
+
+            for (const auto& script : container.Instances)
+            {
+                if (script && script->m_Awoken)
+                {
+                    script->OnDestroy(owner);
+                    script->m_Awoken = false;
+                    script->m_Started = false;
+                }
+            }
+        }
     }
 }
