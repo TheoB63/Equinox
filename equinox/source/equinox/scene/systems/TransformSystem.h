@@ -40,7 +40,7 @@ namespace Equinox
 				auto& world = reg.get<Component::WorldTransform>(entity);
 
 				// 1. Update Local
-				if (transform.IsDirty)
+				//if (transform.IsDirty)
 				{
 					Mat4 rotation = Math::ToMat4(Quat(Math::Radians(transform.Rotation)));
 					transform.LocalMatrix = Math::Translate(Mat4(1.0f), transform.Position)
@@ -68,7 +68,7 @@ namespace Equinox
 		void Update(Scene* scene) override
 		{
 			EQN_PROFILE_FUNCTION();
-
+			
 			// Rebuild if version changed OR if we have roots but no levels (first frame init)
 			if (scene->GetHierarchyVersion() != m_LastHierarchyVersion || (m_Levels.empty() && !scene->GetRootEntities().empty()))
 			{
