@@ -338,8 +338,6 @@ namespace Equinox
         AssetDatabase::Shutdown();
         ShaderLibrary::Shutdown();
 
-        if (m_Scene) m_Scene->Clear();
-
         Renderer::FlushDeletionQueues();
         Renderer::Shutdown();
 
