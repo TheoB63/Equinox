@@ -12,6 +12,7 @@
 #include "equinox/renderer/resources/Texture.h"
 #include "equinox/renderer/shader/Shader.h"
 #include "equinox/resources/FileSystem.h"
+#include "equinoxEditor/inspectors/ScriptInspector.h"
 #include "equinoxEditor/widgets/ImGuiUtils.h"
 #include "equinoxEditor/widgets/Icons.h"
 
@@ -116,6 +117,8 @@ namespace Equinox
 		m_ActiveMaterialUUID = UUID::Invalid();
 		for (const auto& d : ComponentDrawerRegistry::GetDrawers())
 			d.Draw(m_SelectedEntity);
+		
+		ScriptInspector::Draw(m_SelectedEntity);
 
 		// Add Component button
 		ImGui::Separator();

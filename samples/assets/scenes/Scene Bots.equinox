@@ -53,6 +53,27 @@
         {
             "active": true,
             "parent": "",
+            "scripts": [
+                {
+                    "properties": {
+                        "DegreesPerSecond": 45.0,
+                        "m_Reverse": false
+                    },
+                    "type": "RotateScript"
+                },
+                {
+                    "properties": {
+                        "Amplitude": 25.777000427246094,
+                        "FrequencyHz": 1.0,
+                        "m_Axis": [
+                            1.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    "type": "SineMovementScript"
+                }
+            ],
             "tag": "bots",
             "transform": {
                 "position": [
