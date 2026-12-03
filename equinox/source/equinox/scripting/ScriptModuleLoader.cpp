@@ -8,8 +8,16 @@ namespace Equinox
     void ScriptModuleLoader::GenerateScriptRegistryFile(const std::filesystem::path& projectRoot,
                                                         const std::filesystem::path& outputCppPath)
     {
-        const std::filesystem::path scriptsDir = projectRoot / "Scripts";
-        std::filesystem::create_directories(outputCppPath.parent_path());
+        std::filesystem::path scriptsDir = projectRoot / "scripts";
+        if (!std::filesystem::exists(scriptsDir))
+        {
+            const auto legacyScriptsDir = projectRoot / "Scripts";
+            const auto assetsScriptsDir = projectRoot / "assets" / "scripts";
+            if (std::filesystem::exists(legacyScriptsDir)) scriptsDir = legacyScriptsDir;
+            else if (std::filesystem::exists(assetsScriptsDir)) scriptsDir = assetsScriptsDir;
+        }
+        if (!outputCppPath.parent_path().empty())
+            std::filesystem::create_directories(outputCppPath.parent_path());
 
         EQN_CORE_INFO("[ScriptModuleLoader] Generating '{}' from '{}'",
                       outputCppPath.string(), scriptsDir.string());
@@ -72,7 +80,9 @@ namespace Equinox
         auto bind = reinterpret_cast<BindFn>(GetProcAddress(static_cast<HMODULE>(s_Module), "Equinox_BindRegistry"));
         if (!bind)
         {
-            EQN_CORE_ERROR("[ScriptModuleLoader] Equinox_BindRegistry introuvable dans la DLL !");
+            EQN_CORE_ERROR("[ScriptModuleLoader] Equinox_BindRegistry introuvable dans la DLL : {}", dllPath.string());
+            FreeLibrary(static_cast<HMODULE>(s_Module));
+            s_Module = nullptr;
             return false;
         }
 
@@ -87,6 +97,7 @@ namespace Equinox
         if (s_Module)
         {
             ScriptRegistry::Get().UnregisterAll();
+            ScriptRegistry::SetInstance(nullptr);
             FreeLibrary(static_cast<HMODULE>(s_Module));
             s_Module = nullptr;
         }

@@ -22,6 +22,7 @@
 #include "equinox/scene/systems/PickingSystem.h"
 #include "equinox/scene/systems/AnimationSystem.h"
 #include "equinox/scene/systems/ScriptSystem.h"
+#include "equinox/scripting/ScriptModuleLoader.h"
 
 #include "equinox/jobs/JobSystem.h"
 #include "equinox/jobs/IOThread.h"
@@ -329,6 +330,8 @@ namespace Equinox
         PipelineCache::SaveToProject();
 
         if (auto* h = EditorHooks::Get()) h->Shutdown();
+        if (m_Scene) m_Scene->Clear();
+        ScriptModuleLoader::Unload();
         SystemRegistry::Shutdown();
 
         AssetManager::Shutdown();
@@ -375,6 +378,7 @@ namespace Equinox
                 rs->OnProjectUnloaded();
             AssetDatabase::UnloadProject();
             if (m_Scene) m_Scene->Clear();
+            ScriptModuleLoader::Unload();
         }
 
         // Set the project root in FileSystem

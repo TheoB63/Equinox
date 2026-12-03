@@ -10,7 +10,7 @@ namespace Equinox
         static void GenerateScriptRegistryFile(const std::filesystem::path& projectRoot,
                                                const std::filesystem::path& outputCppPath);
 
-        static bool Load(const std::filesystem::path& dllPath);
+        static bool Load(const std::filesystem::path& projectRoot);
         static void Unload();
 
     private:

@@ -208,8 +208,6 @@ namespace Equinox
 
         EQN_CORE_TRACE("Cleaning up {} panels", s_Panels.size());
 
-        ScriptModuleLoader::Unload();
-
         ComponentDrawerRegistry::Shutdown();
         s_PanelRegistry.clear();
         s_Panels.clear();
@@ -311,17 +309,6 @@ namespace Equinox
 
         // Skip rendering if context is null (Vulkan case)
         if (!s_Context) return;
-
-        static bool s_ScriptsLoaded = false;
-        if (!s_ScriptsLoaded && FileSystem::HasProject())
-        {
-            s_ScriptsLoaded = true;
-            const auto projectRoot = FileSystem::AssetsPath().parent_path();
-            ScriptModuleLoader::GenerateScriptRegistryFile(
-                FileSystem::AssetsPath(),
-                FileSystem::EnginePath("../bin-int/Generated/ProjectScripts.generated.cpp"));
-            ScriptModuleLoader::Load(projectRoot);
-        }
 
         // Create dockspace
         static bool dockspaceOpen = true;
@@ -948,6 +935,9 @@ namespace Equinox
             if (fs::exists(skyboxAbsPath))
                 rs->ReloadSkybox(skyboxAbsPath);
         }
+
+        if (FileSystem::HasProject())
+            ScriptModuleLoader::Load(FileSystem::ProjectPath());
 
         EQN_CORE_INFO("Editor: Project changed, panels refreshed");
     }
