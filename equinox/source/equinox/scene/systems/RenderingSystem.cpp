@@ -16,201 +16,217 @@
 
 namespace Equinox
 {
-	using namespace Component;
+    using namespace Component;
 
-	// =========================================================================
-	// Construction / Destruction
-	// =========================================================================
+    // =========================================================================
+    // Construction / Destruction
+    // =========================================================================
 
-	RenderingSystem::RenderingSystem(u32 viewportWidth, u32 viewportHeight)
-	{
-		m_FrameAllocator = std::make_unique<Memory::LinearAllocator>(1 * Memory::MB);
-		m_Pipeline       = std::make_unique<RenderPipeline>(*this);
-		m_Pipeline->Initialize(viewportWidth, viewportHeight);
-	}
+    RenderingSystem::RenderingSystem(u32 viewportWidth, u32 viewportHeight)
+    {
+        m_FrameAllocator = std::make_unique<Memory::LinearAllocator>(1 * Memory::MB);
+        m_Pipeline = std::make_unique<RenderPipeline>(*this);
+        m_Pipeline->Initialize(viewportWidth, viewportHeight);
+    }
 
-	RenderingSystem::~RenderingSystem()
-	{
-		m_Pipeline->Shutdown();
-	}
+    RenderingSystem::~RenderingSystem()
+    {
+        m_Pipeline->Shutdown();
+    }
 
-	void RenderingSystem::ReloadSkybox(const fs::path& hdrPath)
-	{
-		m_Pipeline->ReloadSkybox(hdrPath);
-	}
+    void RenderingSystem::ReloadSkybox(const fs::path& hdrPath)
+    {
+        m_Pipeline->ReloadSkybox(hdrPath);
+    }
 
-	std::shared_ptr<Texture> RenderingSystem::GetNamedTexture(const std::string& name) const
-	{
-		return m_Pipeline->GetNamedTexture(name);
-	}
+    std::shared_ptr<Texture> RenderingSystem::GetNamedTexture(const std::string& name) const
+    {
+        return m_Pipeline->GetNamedTexture(name);
+    }
 
-	void RenderingSystem::ReplayPassUpToDraw(u32 passIdx, u32 localDrawIdx)
-	{
-		m_Pipeline->ReplayPassUpToDraw(passIdx, localDrawIdx);
-	}
+    void RenderingSystem::ReplayPassUpToDraw(u32 passIdx, u32 localDrawIdx)
+    {
+        m_Pipeline->ReplayPassUpToDraw(passIdx, localDrawIdx);
+    }
 
-	void RenderingSystem::BlitArchivedDepthToPreview(u32 archiveIdx, int layer, float nearZ, float farZ)
-	{
-		m_Pipeline->BlitArchivedDepthToPreview(archiveIdx, layer, nearZ, farZ);
-	}
+    void RenderingSystem::BlitArchivedDepthToPreview(u32 archiveIdx, int layer, float nearZ, float farZ)
+    {
+        m_Pipeline->BlitArchivedDepthToPreview(archiveIdx, layer, nearZ, farZ);
+    }
 
-	const RG::RenderGraphSnapshot& RenderingSystem::GetGraphSnapshot() const
-	{
-		return m_Pipeline->GetGraphSnapshot();
-	}
+    const RG::RenderGraphSnapshot& RenderingSystem::GetGraphSnapshot() const
+    {
+        return m_Pipeline->GetGraphSnapshot();
+    }
 
-	void RenderingSystem::ExitCapture()
-	{
-		// Free GPU-owned archives BEFORE clearing the metadata vectors.
-		m_FrameDebugger.DestroyArchives();
-		m_FrameDebugger.state = DebuggerState::Inactive;
-		m_FrameDebugger.capturedFrame.Clear();
-		// Phase 14E — drop the per-draw replay cache key so the next capture
-		// starts clean (preview texture itself is reused across captures).
-		m_Pipeline->ResetPreviewCacheKeys();
-	}
+    void RenderingSystem::ExitCapture()
+    {
+        // Free GPU-owned archives BEFORE clearing the metadata vectors.
+        m_FrameDebugger.DestroyArchives();
+        m_FrameDebugger.state = DebuggerState::Inactive;
+        m_FrameDebugger.capturedFrame.Clear();
+        // Phase 14E — drop the per-draw replay cache key so the next capture
+        // starts clean (preview texture itself is reused across captures).
+        m_Pipeline->ResetPreviewCacheKeys();
+    }
 
-	VkImageView RenderingSystem::GetPerDrawPreviewView()   const { return m_Pipeline->GetPerDrawPreviewView(); }
-	u64         RenderingSystem::GetPerDrawPreviewKey()    const { return m_Pipeline->GetPerDrawPreviewKey(); }
-	u32         RenderingSystem::GetPerDrawPreviewWidth()  const { return m_Pipeline->GetPerDrawPreviewWidth(); }
-	u32         RenderingSystem::GetPerDrawPreviewHeight() const { return m_Pipeline->GetPerDrawPreviewHeight(); }
-	VkImageView RenderingSystem::GetDepthPreviewView()     const { return m_Pipeline->GetDepthPreviewView(); }
-	u32         RenderingSystem::GetDepthPreviewWidth()    const { return m_Pipeline->GetDepthPreviewWidth(); }
-	u32         RenderingSystem::GetDepthPreviewHeight()   const { return m_Pipeline->GetDepthPreviewHeight(); }
+    VkImageView RenderingSystem::GetPerDrawPreviewView() const { return m_Pipeline->GetPerDrawPreviewView(); }
+    u64 RenderingSystem::GetPerDrawPreviewKey() const { return m_Pipeline->GetPerDrawPreviewKey(); }
+    u32 RenderingSystem::GetPerDrawPreviewWidth() const { return m_Pipeline->GetPerDrawPreviewWidth(); }
+    u32 RenderingSystem::GetPerDrawPreviewHeight() const { return m_Pipeline->GetPerDrawPreviewHeight(); }
+    VkImageView RenderingSystem::GetDepthPreviewView() const { return m_Pipeline->GetDepthPreviewView(); }
+    u32 RenderingSystem::GetDepthPreviewWidth() const { return m_Pipeline->GetDepthPreviewWidth(); }
+    u32 RenderingSystem::GetDepthPreviewHeight() const { return m_Pipeline->GetDepthPreviewHeight(); }
 
-	// =========================================================================
-	// Project lifecycle
-	// =========================================================================
+    // =========================================================================
+    // Project lifecycle
+    // =========================================================================
 
-	void RenderingSystem::OnProjectLoaded()
-	{
-		if (!FileSystem::HasProject()) return;
-		m_Pipeline->GetShaderWatcher().AddProjectDir(FileSystem::AssetsPath("shaders"));
-	}
+    void RenderingSystem::OnProjectLoaded()
+    {
+        if (!FileSystem::HasProject()) return;
+        m_Pipeline->GetShaderWatcher().AddProjectDir(FileSystem::AssetsPath("shaders"));
+    }
 
-	void RenderingSystem::OnProjectUnloaded()
-	{
-		m_Pipeline->GetShaderWatcher().RemoveProjectDir();
-	}
+    void RenderingSystem::OnProjectUnloaded()
+    {
+        m_Pipeline->GetShaderWatcher().RemoveProjectDir();
+    }
 
-	// =========================================================================
-	// Per-frame dispatcher
-	// =========================================================================
+    // =========================================================================
+    // Per-frame dispatcher
+    // =========================================================================
 
-	void RenderingSystem::Update(Scene* scene)
-	{
-		EQN_PROFILE_FUNCTION();
-		auto& registry = scene->Registry();
+    void RenderingSystem::Update(Scene* scene)
+    {
+        EQN_PROFILE_FUNCTION();
+        auto& registry = scene->Registry();
 
-		m_FrameAllocator->Reset();
+        m_FrameAllocator->Reset();
 
-		// --- Frame Debugger: Frozen state ---
-		// Phase 14C — strict snapshot model with auto-recapture on camera move.
-		//
-		// While Frozen, the live render graph is NOT rebuilt or re-executed.
-		// The LDR output target retains the LAST CAPTURED image (no other code
-		// writes it in this state), so the editor's ScenePanel — which samples
-		// it through ImGui — keeps showing the GPU-true captured frame.
-		//
-		// Each Frozen tick we cheaply recompute the camera viewProj (no GPU
-		// upload) and bit-compare against captureViewProj. If different, the
-		// user has moved the camera, so we flip the state machine back to
-		// CaptureRequested and fall through to the normal capture flow below;
-		// FrameDebugger::BeginCapture will tear down the prior archives.
-		if (m_FrameDebugger.state == DebuggerState::Frozen)
-		{
-			if (Renderer::GetBackend()->GetAPI() != RenderBackend::API::Vulkan) return;
+        // --- Frame Debugger: Frozen state ---
+        // Phase 14C — strict snapshot model with auto-recapture on camera move.
+        //
+        // While Frozen, the live render graph is NOT rebuilt or re-executed.
+        // The LDR output target retains the LAST CAPTURED image (no other code
+        // writes it in this state), so the editor's ScenePanel — which samples
+        // it through ImGui — keeps showing the GPU-true captured frame.
+        //
+        // Each Frozen tick we cheaply recompute the camera viewProj (no GPU
+        // upload) and bit-compare against captureViewProj. If different, the
+        // user has moved the camera, so we flip the state machine back to
+        // CaptureRequested and fall through to the normal capture flow below;
+        // FrameDebugger::BeginCapture will tear down the prior archives.
+        if (m_FrameDebugger.state == DebuggerState::Frozen)
+        {
+            if (Renderer::GetBackend()->GetAPI() != RenderBackend::API::Vulkan) return;
 
-			// Mirror the Vulkan Y-flip applied in UpdateGlobalUniforms so the
-			// comparison matches what the GPU actually saw at capture time.
-			Mat4 currentProj = m_CameraParams.projection;
-			currentProj[1][1] *= -1.0f;
-			Mat4 currentViewProj = currentProj * m_CameraParams.view;
+            // Mirror the Vulkan Y-flip applied in UpdateGlobalUniforms so the
+            // comparison matches what the GPU actually saw at capture time.
+            Mat4 currentProj = m_CameraParams.projection;
+            currentProj[1][1] *= -1.0f;
+            Mat4 currentViewProj = currentProj * m_CameraParams.view;
 
-			const bool cameraMoved = std::memcmp(&currentViewProj,
-												  &m_FrameDebugger.capturedFrame.captureViewProj,
-												  sizeof(Mat4)) != 0;
+            const bool cameraMoved = std::memcmp(&currentViewProj,
+                                                 &m_FrameDebugger.capturedFrame.captureViewProj,
+                                                 sizeof(Mat4)) != 0;
 
-			if (!cameraMoved)
-			{
-				// Static — minimal graph: just blit ImGui to the swapchain.
-				// The editor panel reads the LDR output through ImGui::Image; the
-				// image's persistent layout (SHADER_READ_ONLY_OPTIMAL after the
-				// capture's outline pass) is preserved across frames.
-				m_Pipeline->ExecuteMinimal();
-				return;
-			}
+            if (!cameraMoved)
+            {
+                // Static — minimal graph: just blit ImGui to the swapchain.
+                // The editor panel reads the LDR output through ImGui::Image; the
+                // image's persistent layout (SHADER_READ_ONLY_OPTIMAL after the
+                // capture's outline pass) is preserved across frames.
+                m_Pipeline->ExecuteMinimal();
+                return;
+            }
 
-			// Camera moved — re-trigger capture and fall through. BeginCapture
-			// (called below before ExecuteGraph) destroys the prior archives.
-			m_FrameDebugger.state = DebuggerState::CaptureRequested;
-		}
+            // Camera moved — re-trigger capture and fall through. BeginCapture
+            // (called below before ExecuteGraph) destroys the prior archives.
+            m_FrameDebugger.state = DebuggerState::CaptureRequested;
+        }
 
-		// --- Frame Debugger: Prepare for capture (BeginCapture below handles reset) ---
-		// Capture metadata + GPU archives are reset together inside FrameDebugger::
-		// BeginCapture (called after rg.Compile, just before ExecuteGraph) so prior
-		// archives get freed in the right order.
+        // --- Frame Debugger: Prepare for capture (BeginCapture below handles reset) ---
+        // Capture metadata + GPU archives are reset together inside FrameDebugger::
+        // BeginCapture (called after rg.Compile, just before ExecuteGraph) so prior
+        // archives get freed in the right order.
 
-		if (Renderer::GetBackend()->GetAPI() == RenderBackend::API::Vulkan)
-		{
-			// Gather lights + fit CSM cascades on the CPU; upload to GPU.
-			auto* lighting = SystemRegistry::GetSystem<LightingSystem>();
-			lighting->UpdateFor(registry, m_CameraParams);
-			m_Pipeline->UploadLightUBO(lighting->GetLights());
-			m_Pipeline->UpdateGlobalUniforms(lighting->GetCascades(), lighting->GetShadowParams());
+        if (Renderer::GetBackend()->GetAPI() == RenderBackend::API::Vulkan)
+        {
+            // Gather lights + fit CSM cascades on the CPU; upload to GPU.
+            {
+                EQN_PROFILE_SCOPE("Lighting & Uniforms");
+                auto* lighting = SystemRegistry::GetSystem<LightingSystem>();
+                lighting->UpdateFor(registry, m_CameraParams);
+                m_Pipeline->UploadLightUBO(lighting->GetLights());
+                m_Pipeline->UpdateGlobalUniforms(lighting->GetCascades(), lighting->GetShadowParams());
+            }
 
-			// Register materials and hold assets for all visible entities
-			auto matView = registry.view<WorldTransform, MeshRenderer>();
-			for (auto [entity, wt, mr] : matView.each())
-			{
-				if (mr.ModelUUID.IsValid())
-				{
-					auto model = AssetManager::GetAsset<Model>(mr.ModelUUID);
-					if (model)
-						scene->HoldAsset(mr.ModelUUID, model);
-				}
-				if (!mr.MaterialUUID.IsValid()) continue;
-				auto material = AssetManager::GetAsset<Material>(mr.MaterialUUID);
-				if (material)
-				{
-					scene->HoldAsset(mr.MaterialUUID, material);
-					m_Pipeline->EnsureMaterialRegistered(material);
-				}
-			}
+            // Register materials and hold assets for all visible entities
+            {
+                EQN_PROFILE_SCOPE("Material Registration");
+                auto matView = registry.view<WorldTransform, MeshRenderer>();
+                for (auto [entity, wt, mr] : matView.each())
+                {
+                    if (mr.ModelUUID.IsValid())
+                    {
+                        auto model = AssetManager::GetAsset<Model>(mr.ModelUUID);
+                        if (model)
+                            scene->HoldAsset(mr.ModelUUID, model);
+                    }
+                    if (!mr.MaterialUUID.IsValid()) continue;
+                    auto material = AssetManager::GetAsset<Material>(mr.MaterialUUID);
+                    if (material)
+                    {
+                        scene->HoldAsset(mr.MaterialUUID, material);
+                        m_Pipeline->EnsureMaterialRegistered(material);
+                    }
+                }
 
-			// Upload dirty materials
-			MaterialSystem::Update(VK_NULL_HANDLE);
+                // Upload dirty materials
+                MaterialSystem::Update(VK_NULL_HANDLE);
+            }
 
-			// Upload post-process settings
-			m_Pipeline->UpdatePostProcessUBO();
-			m_Pipeline->UpdateGTAOUBO();
+            // Upload post-process settings
+            m_Pipeline->UpdatePostProcessUBO();
+            m_Pipeline->UpdateGTAOUBO();
 
-			// Build GPU object buffer (after materials are registered)
-			m_Pipeline->BuildGPUObjectBuffer(registry);
+            // Build GPU object buffer (after materials are registered)
+            {
+                EQN_PROFILE_SCOPE("BuildGPUObjectBuffer");
+                m_Pipeline->BuildGPUObjectBuffer(registry);
+            }
 
-			// Partition entities into opaque/cutout/transparent draw buckets.
-			// Must follow BuildGPUObjectBuffer so gpuObjectIndex/entityIndex
-			// reference the freshly populated indirect buffer.
-			m_DrawListBuilder.Build(registry, m_Pipeline->GetMaterialSlotMap(), m_Pipeline->GetEntityToSSBOIndex(), m_CameraParams.position, m_DrawList);
+            // Partition entities into opaque/cutout/transparent draw buckets.
+            // Must follow BuildGPUObjectBuffer so gpuObjectIndex/entityIndex
+            // reference the freshly populated indirect buffer.
+            {
+                EQN_PROFILE_SCOPE("DrawListBuilder::Build");
+                m_DrawListBuilder.Build(registry, m_Pipeline->GetMaterialSlotMap(),
+                                        m_Pipeline->GetEntityToSSBOIndex(), m_CameraParams.position, m_DrawList);
+            }
 
-			// Build + execute the render graph (graph assembly lives in RenderPipeline).
-			m_Pipeline->Execute(registry);
+            // Build + execute the render graph (graph assembly lives in RenderPipeline).
+            {
+                EQN_PROFILE_SCOPE("RenderPipeline::Execute");
+                m_Pipeline->Execute(registry);
+            }
 
-			return;
-		}
-	}
+            return;
+        }
+    }
 
-	// =========================================================================
-	// Resize
-	// =========================================================================
+    // =========================================================================
+    // Resize
+    // =========================================================================
 
-	void RenderingSystem::Resize(u32 width, u32 height)
-	{
-		// Guard against unsigned underflow from negative float→u32 casts at startup
-		if (m_Targets.IsAllocated() && width > 0 && height > 0 && width <= 16384 && height <= 16384)
-		{
-			m_Targets.Resize(width, height);
-			m_Pipeline->OnResize(width, height);
-		}
-	}
+    void RenderingSystem::Resize(u32 width, u32 height)
+    {
+        // Guard against unsigned underflow from negative float→u32 casts at startup
+        if (m_Targets.IsAllocated() && width > 0 && height > 0 && width <= 16384 && height <= 16384)
+        {
+            m_Targets.Resize(width, height);
+            m_Pipeline->OnResize(width, height);
+        }
+    }
 }

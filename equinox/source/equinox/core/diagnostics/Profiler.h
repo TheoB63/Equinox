@@ -4,6 +4,7 @@
 #if defined(TRACY_ENABLE)
 	#include <tracy/Tracy.hpp>
 
+	#define EQN_PROFILE_MARK_FRAME()         FrameMark
 	#define EQN_PROFILE_FRAME(name)          FrameMarkNamed(name)
 	#define EQN_PROFILE_FUNCTION()           ZoneScoped
 	#define EQN_PROFILE_SCOPE(name)          ZoneScopedN(name)
@@ -15,6 +16,7 @@
 	#define EQN_PROFILE_FIBER_ENTER(name)    TracyFiberEnter(name)
 	#define EQN_PROFILE_FIBER_LEAVE          TracyFiberLeave
 #else
+	#define EQN_PROFILE_MARK_FRAME()
 	#define EQN_PROFILE_FRAME(name)
 	#define EQN_PROFILE_FUNCTION()
 	#define EQN_PROFILE_SCOPE(name)

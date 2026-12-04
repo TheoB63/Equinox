@@ -65,6 +65,8 @@ namespace Equinox
 
 	void Renderer::ExecuteGraph(RG::RenderGraph& graph, u64 frameIndex, GPUTimerPool* timers)
 	{
+		EQN_PROFILE_FUNCTION();
+		
 		// Get the primary command buffer for this frame
 		VkCommandBuffer primaryCmd = (VkCommandBuffer)s_Backend->GetFrameCommandBuffer(frameIndex);
 
@@ -96,6 +98,9 @@ namespace Equinox
 		vkEndCommandBuffer(primaryCmd);
 
 		// Submit to GPU + Present
-		s_Backend->SubmitFrame(frameIndex, primaryCmd);
+		{
+			EQN_PROFILE_SCOPE("Vulkan::SubmitAndPresent");
+			s_Backend->SubmitFrame(frameIndex, primaryCmd);
+		}
 	}
 }

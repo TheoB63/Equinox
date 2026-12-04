@@ -184,15 +184,16 @@ namespace Equinox
             u64 frameIndex = m_FrameData.GetFrameIndex();
 
             // ── Step 1: OS Message Pump ──
-            Time::Update();
-            m_Window->OnUpdate();
-            EventBus::ProcessEvents(BusType::MainThread);
-
+            {
+                EQN_PROFILE_SCOPE("OS & Events");
+                Time::Update();
+                m_Window->OnUpdate();
+                EventBus::ProcessEvents(BusType::MainThread);
+            }
             // Check if user selected a project from launcher
             if (auto* h = EditorHooks::Get(); h && h->HasPendingProject())
-            {
                 LoadProject(h->ConsumePendingProject());
-            }
+
 
             if (m_Window->IsMinimized())
             {
@@ -208,7 +209,10 @@ namespace Equinox
             }
 
             // ── Step 3: Begin Vulkan Frame ──
-            Renderer::BeginFrame(frameIndex);
+            {
+                EQN_PROFILE_SCOPE("Renderer::BeginFrame");
+                Renderer::BeginFrame(frameIndex);
+            }
 
             currentFrame.Reset();
             currentFrame.Params.DeltaTime = Time::DeltaTime();
@@ -216,12 +220,18 @@ namespace Equinox
             currentFrame.Params.FrameNumber = frameIndex;
 
             // ── Step 4: Game Logic + Editor ──
-            if (auto* h = EditorHooks::Get()) h->BeginFrame();
+            if (auto* h = EditorHooks::Get())
+            {
+                EQN_PROFILE_SCOPE("Editor::BeginFrame");
+                h->BeginFrame();
+            }
+            
             OnUpdate();
 
             // Only update project-dependent systems when a project is loaded
             if (m_ProjectLoaded)
             {
+                EQN_PROFILE_SCOPE("Project Maintenance (Scripts & Assets)");
                 PlayState currentPlayState = PlayState::Editing;
                 if (auto* h = EditorHooks::Get())
                     currentPlayState = h->GetPlayState();
@@ -236,8 +246,14 @@ namespace Equinox
 
             if (auto* h = EditorHooks::Get())
             {
-                h->Render();
-                h->EndFrame();
+                {
+                    EQN_PROFILE_SCOPE("Editor::Render");
+                    h->Render();
+                }
+                {
+                    EQN_PROFILE_SCOPE("Editor::EndFrame");
+                    h->EndFrame();
+                }
             }
 
             // Snapshot editor state once per frame — reused for camera setup
@@ -300,23 +316,26 @@ namespace Equinox
                 || (playState == PlayState::Paused && stepThisFrame);
 
             // Scene systems (RenderingSystem must present the swapchain)
-            if (runScripts)
-                SystemRegistry::Update<ScriptSystem>();
+            {
+                EQN_PROFILE_SCOPE("Scene Systems");
+                if (runScripts)
+                    SystemRegistry::Update<ScriptSystem>();
 
-            SystemRegistry::Update<TransformSystem>();
+                SystemRegistry::Update<TransformSystem>();
 
-            if (runGameSystems)
-                SystemRegistry::Update<AnimationSystem>();
+                if (runGameSystems)
+                    SystemRegistry::Update<AnimationSystem>();
 
-            SystemRegistry::Update<RenderingSystem>();
-            SystemRegistry::Update<PickingSystem>();
+                SystemRegistry::Update<RenderingSystem>();
+                SystemRegistry::Update<PickingSystem>();
+            }
 
             // ── Step 5: End Frame (Submit + Present) ──
             Renderer::EndFrame();
-
-            // ── Step 6: Advance Frame ──
             m_FrameData.Advance();
             JobSystem::ResetFrameStats();
+            
+            EQN_PROFILE_MARK_FRAME();
         }
 
         OnShutdown();

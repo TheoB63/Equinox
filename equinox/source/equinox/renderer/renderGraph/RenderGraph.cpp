@@ -488,6 +488,8 @@ namespace Equinox::RG
 		{
 			auto& pass = m_Passes[i];
 			if (pass.culled) continue;
+			
+			EQN_PROFILE_SCOPE_DYNAMIC(pass.name);
 
 			// ── Step 1: Batched Barriers (image + buffer, combined into one call) ──
 			static constexpr u32 k_MaxBarriers = 16;

@@ -360,7 +360,10 @@ namespace Equinox
         }
 
         // Update window title
-        UpdateWindowTitle();
+        {
+            EQN_PROFILE_SCOPE("Editor::UpdateWindowTitle");
+            UpdateWindowTitle();
+        }
 
         // Show launcher or normal editor
         if (ProjectLauncher::IsVisible())
@@ -370,6 +373,7 @@ namespace Equinox
         else
         {
             // Render all panels
+            EQN_PROFILE_SCOPE("Editor::Panels");
             for (auto& panel : s_Panels)
                 panel->OnRender();
         }

@@ -30,6 +30,8 @@ namespace Equinox
 
 		static void Execute(RenderPassJob* job)
 		{
+			EQN_PROFILE_SCOPE("RenderPassJob::RecordSecondary");
+			
 			// 1. Acquire Command Buffer from per-thread pool
 			auto* ctx = JobSystem::GetCurrentJobContext();
 			if (!ctx->CommandPool) return;

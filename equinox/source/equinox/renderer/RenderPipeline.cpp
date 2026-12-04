@@ -426,84 +426,91 @@ namespace Equinox
         RG::BufferHandle hObjectBuf = rg.ImportBuffer(objDesc, (void*)m_ObjectSSBO, RG::ResourceState::Undefined);
         RG::BufferHandle hIndirectBuf = rg.ImportBuffer(indDesc, (void*)m_IndirectBuffer, RG::ResourceState::Undefined);
 
-        // Frustum cull — 5 dispatches: camera region + 4 shadow cascade regions.
-        // Each cascade uses its own light-space viewProj frustum so shadow casters
-        // outside the camera frustum but inside the cascade still get rendered.
         {
-            Frustum camFrustum = CreateFrustumFromCamera(m_CachedViewProj);
-            AddCullComputePass(rg, hObjectBuf, hIndirectBuf,
-                               m_CullPipeline.get(), m_CullDescSet, camFrustum.planes, m_GPUObjectCount,
-                               /*destOffset*/ 0, "FrustumCull.Cam", &m_System.m_FrameDebugger);
+            EQN_PROFILE_SCOPE("RenderGraph::SetupPasses");
 
-            for (u32 i = 0; i < k_ShadowCascadeCount; ++i)
+            // Frustum cull — 5 dispatches: camera region + 4 shadow cascade regions.
+            // Each cascade uses its own light-space viewProj frustum so shadow casters
+            // outside the camera frustum but inside the cascade still get rendered.
             {
-                Frustum cascadeFrustum = CreateFrustumFromCamera(m_FrameCascades.lightSpaceMatrix[i]);
-                const u32 destOffset = (i + 1) * RenderPipeline::k_IndirectRegionStride;
-                const std::string name = "FrustumCull.C" + std::to_string(i);
+                Frustum camFrustum = CreateFrustumFromCamera(m_CachedViewProj);
                 AddCullComputePass(rg, hObjectBuf, hIndirectBuf,
-                                   m_CullPipeline.get(), m_CullDescSet, cascadeFrustum.planes, m_GPUObjectCount,
-                                   destOffset, name.c_str(), &m_System.m_FrameDebugger);
+                                   m_CullPipeline.get(), m_CullDescSet, camFrustum.planes, m_GPUObjectCount,
+                                   /*destOffset*/ 0, "FrustumCull.Cam", &m_System.m_FrameDebugger);
+
+                for (u32 i = 0; i < k_ShadowCascadeCount; ++i)
+                {
+                    Frustum cascadeFrustum = CreateFrustumFromCamera(m_FrameCascades.lightSpaceMatrix[i]);
+                    const u32 destOffset = (i + 1) * RenderPipeline::k_IndirectRegionStride;
+                    const std::string name = "FrustumCull.C" + std::to_string(i);
+                    AddCullComputePass(rg, hObjectBuf, hIndirectBuf,
+                                       m_CullPipeline.get(), m_CullDescSet, cascadeFrustum.planes, m_GPUObjectCount,
+                                       destOffset, name.c_str(), &m_System.m_FrameDebugger);
+                }
             }
+
+            RG::ResourceHandle shadowHandles[k_ShadowCascadeCount];
+            for (u32 i = 0; i < k_ShadowCascadeCount; ++i)
+                shadowHandles[i] = AddShadowPass(rg, registry, hIndirectBuf, i);
+
+            // Z-prepass produces SceneDepth before forward shading. The render
+            // graph can schedule it in parallel with the shadow cascades.
+            RG::ResourceHandle prepassDepth = AddDepthPrepass(rg, registry, hIndirectBuf);
+
+            // GTAO chain runs every frame so the Set 0 binding-4 sampler sees
+            // a valid SHADER_READ_ONLY layout (the `gtao.enabled` flag in the
+            // UBO is what disables the modulation inside pbr.frag). ~0.3-1 ms
+            // on a mid-range GPU at 1080p; can be gated later if a cheaper
+            // bypass path is worth the complexity.
+            RG::ResourceHandle gtaoLinearDepth = AddGTAODepthPrefilterPass(rg, prepassDepth);
+            RG::ResourceHandle gtaoRawAO = AddGTAOMainPass(rg, gtaoLinearDepth);
+            RG::ResourceHandle gtaoFinalAO = AddGTAODenoisePass(rg, gtaoRawAO, gtaoLinearDepth);
+
+            // Sky BEFORE the forward pass: a transparent surface is blended over what is
+            // already in SceneColor, so its background (sky included) must be drawn first.
+            // See the comment on AddSkyboxPass.
+            RG::ResourceHandle skyboxColor = AddSkyboxPass(rg, prepassDepth);
+            auto geoOutput = AddGeometryPass(rg, registry, shadowHandles, hIndirectBuf, skyboxColor, prepassDepth,
+                                             gtaoFinalAO);
+            auto maskOutput = AddSelectionMaskPass(rg, registry);
+            RG::ResourceHandle bloomResult = AddBloomPasses(rg, geoOutput.color);
+            // bloom reads PRE-grid color so grid lines don't bloom
+            RG::ResourceHandle gridColor = m_System.m_GridVisible
+                                               ? AddGridPass(rg, geoOutput.color, geoOutput.depth)
+                                               : geoOutput.color;
+            RG::ResourceHandle ldrOutput = AddPostProcessPass(rg, gridColor, bloomResult);
+            RG::ResourceHandle finalOutput = AddOutlinePass(rg, ldrOutput, maskOutput, geoOutput.depth);
+            AddImGuiPass(rg, finalOutput);
+
+            rg.Compile();
         }
-
-        RG::ResourceHandle shadowHandles[k_ShadowCascadeCount];
-        for (u32 i = 0; i < k_ShadowCascadeCount; ++i)
-            shadowHandles[i] = AddShadowPass(rg, registry, hIndirectBuf, i);
-
-        // Z-prepass produces SceneDepth before forward shading. The render
-        // graph can schedule it in parallel with the shadow cascades.
-        RG::ResourceHandle prepassDepth = AddDepthPrepass(rg, registry, hIndirectBuf);
-
-        // GTAO chain runs every frame so the Set 0 binding-4 sampler sees
-        // a valid SHADER_READ_ONLY layout (the `gtao.enabled` flag in the
-        // UBO is what disables the modulation inside pbr.frag). ~0.3-1 ms
-        // on a mid-range GPU at 1080p; can be gated later if a cheaper
-        // bypass path is worth the complexity.
-        RG::ResourceHandle gtaoLinearDepth = AddGTAODepthPrefilterPass(rg, prepassDepth);
-        RG::ResourceHandle gtaoRawAO = AddGTAOMainPass(rg, gtaoLinearDepth);
-        RG::ResourceHandle gtaoFinalAO = AddGTAODenoisePass(rg, gtaoRawAO, gtaoLinearDepth);
-
-        // Sky BEFORE the forward pass: a transparent surface is blended over what is
-        // already in SceneColor, so its background (sky included) must be drawn first.
-        // See the comment on AddSkyboxPass.
-        RG::ResourceHandle skyboxColor = AddSkyboxPass(rg, prepassDepth);
-        auto geoOutput = AddGeometryPass(rg, registry, shadowHandles, hIndirectBuf, skyboxColor, prepassDepth,
-                                         gtaoFinalAO);
-        auto maskOutput = AddSelectionMaskPass(rg, registry);
-        RG::ResourceHandle bloomResult = AddBloomPasses(rg, geoOutput.color);
-        // bloom reads PRE-grid color so grid lines don't bloom
-        RG::ResourceHandle gridColor = m_System.m_GridVisible
-                                           ? AddGridPass(rg, geoOutput.color, geoOutput.depth)
-                                           : geoOutput.color;
-        RG::ResourceHandle ldrOutput = AddPostProcessPass(rg, gridColor, bloomResult);
-        RG::ResourceHandle finalOutput = AddOutlinePass(rg, ldrOutput, maskOutput, geoOutput.depth);
-        AddImGuiPass(rg, finalOutput);
-
-        rg.Compile();
 
         // Capture render graph snapshot for Frame Debugger panel
-        m_GraphSnapshot = CaptureSnapshot(rg);
-
-        // Read GPU timing from completed frames and fill snapshot
-        std::vector<float> gpuTimes;
-        u32 nonCulledCount = 0;
-        for (auto& p : m_GraphSnapshot.passes)
-            if (!p.culled) nonCulledCount++;
-
-        m_GPUTimers.ReadResults(nonCulledCount, gpuTimes);
-        float totalMs = 0.0f;
-        u32 timerIdx = 0;
-        for (auto& p : m_GraphSnapshot.passes)
         {
-            if (p.culled) continue;
-            if (timerIdx < (u32)gpuTimes.size())
+            EQN_PROFILE_SCOPE("Snapshot & GPUTimers");
+            m_GraphSnapshot = CaptureSnapshot(rg);
+
+            // Read GPU timing from completed frames and fill snapshot
+            std::vector<float> gpuTimes;
+            u32 nonCulledCount = 0;
+            for (auto& p : m_GraphSnapshot.passes)
+                if (!p.culled) nonCulledCount++;
+
+            m_GPUTimers.ReadResults(nonCulledCount, gpuTimes);
+            float totalMs = 0.0f;
+            u32 timerIdx = 0;
+            for (auto& p : m_GraphSnapshot.passes)
             {
-                p.gpuTimeMs = gpuTimes[timerIdx];
-                if (gpuTimes[timerIdx] > 0.0f) totalMs += gpuTimes[timerIdx];
+                if (p.culled) continue;
+                if (timerIdx < (u32)gpuTimes.size())
+                {
+                    p.gpuTimeMs = gpuTimes[timerIdx];
+                    if (gpuTimes[timerIdx] > 0.0f) totalMs += gpuTimes[timerIdx];
+                }
+                timerIdx++;
             }
-            timerIdx++;
+            m_GraphSnapshot.totalGpuTimeMs = totalMs;
         }
-        m_GraphSnapshot.totalGpuTimeMs = totalMs;
 
         // --- Phase 14B — Wire archive sink for the capture frame ---
         // The sink will copy each tracked render target into a fresh ArchivedImage
