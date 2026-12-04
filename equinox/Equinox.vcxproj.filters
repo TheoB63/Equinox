@@ -491,6 +491,15 @@
     <ClInclude Include="source\equinox\scripting\Script.h">
       <Filter>equinox\scripting</Filter>
     </ClInclude>
+    <ClInclude Include="source\equinox\scripting\ScriptCompiler.h">
+      <Filter>equinox\scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="source\equinox\scripting\ScriptEngine.h">
+      <Filter>equinox\scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="source\equinox\scripting\ScriptEngineContext.h">
+      <Filter>equinox\scripting</Filter>
+    </ClInclude>
     <ClInclude Include="source\equinox\scripting\ScriptModuleLoader.h">
       <Filter>equinox\scripting</Filter>
     </ClInclude>
@@ -796,6 +805,12 @@
     </ClCompile>
     <ClCompile Include="source\equinox\scene\systems\SystemRegistry.cpp">
       <Filter>equinox\scene\systems</Filter>
+    </ClCompile>
+    <ClCompile Include="source\equinox\scripting\ScriptCompiler.cpp">
+      <Filter>equinox\scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="source\equinox\scripting\ScriptEngine.cpp">
+      <Filter>equinox\scripting</Filter>
     </ClCompile>
     <ClCompile Include="source\equinox\scripting\ScriptModuleLoader.cpp">
       <Filter>equinox\scripting</Filter>

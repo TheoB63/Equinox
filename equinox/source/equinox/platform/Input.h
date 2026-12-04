@@ -8,10 +8,22 @@
 
 namespace Equinox
 {
+	struct InputState
+	{
+		std::array<bool, 512> KeyData = { false };
+		std::array<bool, 8> MouseData = { false };
+		Vec2 MousePos = { 0.0f, 0.0f };
+	};
+
 	class Input
 	{
 	public:
+		using State = InputState;
+
 		static void Init();
+
+		static State* GetState() { return s_State; }
+		static void BindState(State* externalState) { s_State = externalState ? externalState : &s_LocalState; }
 
 		static bool IsKeyPressed(int keycode);
 		static bool IsMouseButtonPressed(int button);
@@ -27,8 +39,7 @@ namespace Equinox
 		static bool OnMouseButtonReleased(MouseButtonReleasedEvent& e);
 		static bool OnMouseMoved(MouseMovedEvent& e);
 
-		static inline std::array<bool, 512> s_KeyData = { false };
-		static inline std::array<bool, 8> s_MouseData = { false };
-		static inline Vec2 s_MousePos = { 0.0f, 0.0f };
+		static inline State s_LocalState{};
+		static inline State* s_State = &s_LocalState;
 	};
 }

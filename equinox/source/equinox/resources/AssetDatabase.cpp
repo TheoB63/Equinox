@@ -600,7 +600,10 @@ namespace Equinox
 					fs::path artifact = GetArtifactPath(uuid);
 					if (fs::exists(artifact)) fs::remove(artifact);
 
-					s_DirtyAssets.push_back(uuid);
+					AssetType type = s_Assets[uuid].Type;
+					if (AssetManager::HasImporter(type))
+						s_DirtyAssets.push_back(uuid);
+					
 					EQN_CORE_INFO("AssetDatabase: Hot-modified '{}', queued for reimport", path.filename().string());
 					anyChange = true;
 

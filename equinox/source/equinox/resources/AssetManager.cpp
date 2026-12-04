@@ -55,6 +55,9 @@ namespace Equinox
 			return;
 		}
 
+		// Avoid allocating a LoadRequest and waking up the JobSystem
+		if (!HasImporter(info.Type)) return;
+		
 		// Mark as loading to prevent duplicate requests
 		s_LoadingAssets.insert(handle);
 
@@ -267,7 +270,9 @@ namespace Equinox
 			else
 			{
 				// Font and Scene types are handled directly — not an error
-				if (req->Type != AssetType::Font && req->Type != AssetType::Scene)
+				if (req->Type != AssetType::Font && 
+					req->Type != AssetType::Scene && 
+					req->Type != AssetType::Script)
 					EQN_CORE_ERROR("AssetManager: No importer for type {0}", (int)req->Type);
 			}
 		}

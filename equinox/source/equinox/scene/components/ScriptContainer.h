@@ -14,10 +14,16 @@ namespace Equinox::Component
     {
         std::vector<std::unique_ptr<Script>> Instances;
 
+        // Raw JSON objects (serialized strings) for scripts whose C++ class is not
+        // yet loaded (e.g. while MSBuild is compiling on cold start or after a temporary error).
+        // Automatically re-instantiated once the matching type appears in ScriptRegistry.
+        std::vector<std::string> UnresolvedScriptsJson;
+
         ScriptContainer() = default;
 
         // Copie profonde du conteneur et de ses scripts.
         ScriptContainer(const ScriptContainer& other)
+            : UnresolvedScriptsJson(other.UnresolvedScriptsJson)
         {
             Instances.reserve(other.Instances.size());
 
@@ -37,6 +43,7 @@ namespace Equinox::Component
 
             ScriptContainer copy(other);
             Instances.swap(copy.Instances);
+            UnresolvedScriptsJson.swap(copy.UnresolvedScriptsJson);
 
             return *this;
         }

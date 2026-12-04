@@ -7,9 +7,9 @@ namespace Equinox
 {
 	void Input::Init()
 	{
-		s_KeyData.fill(false);
-		s_MouseData.fill(false);
-		s_MousePos = { 0.0f, 0.0f };
+		s_State->KeyData.fill(false);
+		s_State->MouseData.fill(false);
+		s_State->MousePos = { 0.0f, 0.0f };
 
 		EventBus::Subscribe<KeyPressedEvent>(BusType::MainThread, [](Event& e)
 		{
@@ -44,7 +44,7 @@ namespace Equinox
 		auto* h = EditorHooks::Get();
 		if (h && h->WantCaptureKeyboard()) return false;
 		if (keycode >= 0 && keycode < 512)
-			return s_KeyData[keycode];
+			return s_State->KeyData[keycode];
 		return false;
 	}
 
@@ -53,41 +53,41 @@ namespace Equinox
 		auto* h = EditorHooks::Get();
 		if (h && h->WantCaptureMouse()) return false;
 		if (button >= 0 && button < 8)
-			return s_MouseData[button];
+			return s_State->MouseData[button];
 		return false;
 	}
 
 	Vec2 Input::GetMousePosition()
 	{
-		return s_MousePos;
+		return s_State->MousePos;
 	}
 
-	float Input::GetMouseX() { return s_MousePos.x; }
-	float Input::GetMouseY() { return s_MousePos.y; }
+	float Input::GetMouseX() { return s_State->MousePos.x; }
+	float Input::GetMouseY() { return s_State->MousePos.y; }
 
 	bool Input::OnKeyPressed(KeyPressedEvent& e)
 	{
-		if (e.GetKeyCode() < 512) s_KeyData[e.GetKeyCode()] = true;
+		if (e.GetKeyCode() < 512) s_State->KeyData[e.GetKeyCode()] = true;
 		return false;
 	}
 	bool Input::OnKeyReleased(KeyReleasedEvent& e)
 	{
-		if (e.GetKeyCode() < 512) s_KeyData[e.GetKeyCode()] = false;
+		if (e.GetKeyCode() < 512) s_State->KeyData[e.GetKeyCode()] = false;
 		return false;
 	}
 	bool Input::OnMouseButtonPressed(MouseButtonPressedEvent& e)
 	{
-		if (e.GetButton() < 8) s_MouseData[e.GetButton()] = true;
+		if (e.GetButton() < 8) s_State->MouseData[e.GetButton()] = true;
 		return false;
 	}
 	bool Input::OnMouseButtonReleased(MouseButtonReleasedEvent& e)
 	{
-		if (e.GetButton() < 8) s_MouseData[e.GetButton()] = false;
+		if (e.GetButton() < 8) s_State->MouseData[e.GetButton()] = false;
 		return false;
 	}
 	bool Input::OnMouseMoved(MouseMovedEvent& e)
 	{
-		s_MousePos = { e.GetX(), e.GetY() };
+		s_State->MousePos = { e.GetX(), e.GetY() };
 		return false;
 	}
 }

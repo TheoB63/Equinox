@@ -292,6 +292,9 @@
     <ClInclude Include="source\equinox\scene\systems\SystemRegistry.h" />
     <ClInclude Include="source\equinox\scene\systems\TransformSystem.h" />
     <ClInclude Include="source\equinox\scripting\Script.h" />
+    <ClInclude Include="source\equinox\scripting\ScriptCompiler.h" />
+    <ClInclude Include="source\equinox\scripting\ScriptEngine.h" />
+    <ClInclude Include="source\equinox\scripting\ScriptEngineContext.h" />
     <ClInclude Include="source\equinox\scripting\ScriptModuleLoader.h" />
     <ClInclude Include="source\equinox\scripting\ScriptReflection.h" />
     <ClInclude Include="source\equinox\scripting\ScriptSerializer.h" />
@@ -398,6 +401,8 @@
     <ClCompile Include="source\equinox\scene\systems\RenderingSystem.cpp" />
     <ClCompile Include="source\equinox\scene\systems\ScriptSystem.cpp" />
     <ClCompile Include="source\equinox\scene\systems\SystemRegistry.cpp" />
+    <ClCompile Include="source\equinox\scripting\ScriptCompiler.cpp" />
+    <ClCompile Include="source\equinox\scripting\ScriptEngine.cpp" />
     <ClCompile Include="source\equinox\scripting\ScriptModuleLoader.cpp" />
     <ClCompile Include="source\equinox\scripting\ScriptReflection.cpp" />
   </ItemGroup>

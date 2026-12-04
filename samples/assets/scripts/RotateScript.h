@@ -17,6 +17,9 @@ namespace ProjectScripts
             EQN_HEADER("Rotation Settings"),
             EQN_RANGE(-360.0f, 360.0f),
             EQN_TOOLTIP("Rotation speed around the Y axis in degrees/sec"))
+        
+        EQN_PROPERTY(Equinox::f32, JustTest, 32.0f,
+            EQN_HEADER("Test"))
 
         // Private variable with [SerializeField]: shown in Inspector & serialized
         EQN_SERIALIZE_FIELD(bool, m_Reverse, false,
@@ -38,6 +41,8 @@ namespace ProjectScripts
 
         void OnUpdate(Equinox::Entity owner, Equinox::f32 deltaTime) override
         {
+            //EQN_CORE_INFO("Test log '{}'", Time::DeltaTime);
+
             m_ElapsedTime += deltaTime;
             if (!owner.HasComponent<Equinox::Component::Transform>())
                 return;

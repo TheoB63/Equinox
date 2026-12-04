@@ -76,6 +76,14 @@ namespace Equinox
             scriptsArray.push_back(std::move(scriptJson));
         }
 
+        // Preserve any unresolved scripts so saving or hot-reloading never drops data
+        for (const auto& rawJson : container.UnresolvedScriptsJson)
+        {
+            auto parsed = nlohmann::json::parse(rawJson, nullptr, false);
+            if (!parsed.is_discarded() && parsed.is_object())
+                scriptsArray.push_back(std::move(parsed));
+        }
+
         return scriptsArray;
     }
 
@@ -92,7 +100,10 @@ namespace Equinox
             const std::string typeName = scriptJson["type"].get<std::string>();
             auto script = ScriptRegistry::Get().Create(typeName);
             if (!script)
+            {
+                container.UnresolvedScriptsJson.push_back(scriptJson.dump());
                 continue;
+            }
 
             const ScriptTypeInfo* info = ScriptRegistry::Get().GetScriptInfo(typeName);
             if (info && scriptJson.contains("properties") && scriptJson["properties"].is_object())

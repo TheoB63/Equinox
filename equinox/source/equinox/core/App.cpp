@@ -22,6 +22,7 @@
 #include "equinox/scene/systems/PickingSystem.h"
 #include "equinox/scene/systems/AnimationSystem.h"
 #include "equinox/scene/systems/ScriptSystem.h"
+#include "equinox/scripting/ScriptEngine.h"
 
 #include "equinox/jobs/JobSystem.h"
 #include "equinox/jobs/IOThread.h"
@@ -221,6 +222,12 @@ namespace Equinox
             // Only update project-dependent systems when a project is loaded
             if (m_ProjectLoaded)
             {
+                PlayState currentPlayState = PlayState::Editing;
+                if (auto* h = EditorHooks::Get())
+                    currentPlayState = h->GetPlayState();
+
+                ScriptEngine::Update(m_Scene.get(), currentPlayState);
+
                 AssetManager::Update();
                 AssetDatabase::ProcessPendingChanges();
                 AssetManager::ImportDirty();
@@ -328,6 +335,9 @@ namespace Equinox
         // down systems / the renderer. SaveToProject is a no-op if no project.
         PipelineCache::SaveToProject();
 
+        // Destroy all script instances and unload ProjectScripts.dll BEFORE clearing scene / editor
+        ScriptEngine::ShutdownProject(m_Scene.get());
+
         if (auto* h = EditorHooks::Get()) h->Shutdown();
         SystemRegistry::Shutdown();
 
@@ -373,6 +383,7 @@ namespace Equinox
             PipelineCache::SaveToProject();
             if (auto rs = SystemRegistry::GetSystem<RenderingSystem>())
                 rs->OnProjectUnloaded();
+            ScriptEngine::ShutdownProject(m_Scene.get());
             AssetDatabase::UnloadProject();
             if (m_Scene) m_Scene->Clear();
         }
@@ -391,6 +402,9 @@ namespace Equinox
 
         // Start watching for file changes
         AssetDatabase::StartWatching();
+
+        // Initialize project scripts & start script hot-reload watcher BEFORE opening scenes
+        ScriptEngine::InitProject(m_Scene.get());
 
         // Refresh the editor for the new project
         if (auto* h = EditorHooks::Get()) h->OnProjectChanged();

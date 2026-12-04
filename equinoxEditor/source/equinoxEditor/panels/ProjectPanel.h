@@ -57,6 +57,7 @@ namespace Equinox
 
 		void CreateNewFolder();
 		void CreateNewMaterial();
+		void CreateNewScript();
 		void DeleteItem(DirectoryNode* node);
 		void RenameItem(DirectoryNode* node, const std::string& newName);
 
@@ -79,5 +80,7 @@ namespace Equinox
 		static constexpr float k_ListModeThreshold = 16.0f;
 
 		bool m_NeedsRefresh = false;
+		bool m_ShowCreateScriptPopup = false;
+		char m_NewScriptName[128] = "NewScript";
 	};
 }

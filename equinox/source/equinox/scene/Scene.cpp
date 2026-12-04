@@ -107,6 +107,7 @@ namespace Equinox
 		original.CopyComponentIfExists<Animation>(duplicate);
 		original.CopyComponentIfExists<DirectionalLight>(duplicate);
 		original.CopyComponentIfExists<PointLight>(duplicate);
+		original.CopyComponentIfExists<ScriptContainer>(duplicate);
 
 		// Handle parent relationship if not skipped
 		if (!skipParentAddition && original.HasComponent<Parent>())

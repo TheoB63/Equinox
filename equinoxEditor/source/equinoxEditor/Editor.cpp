@@ -42,7 +42,8 @@
 #include <GLFW/glfw3.h>
 
 #include "equinox/core/ProjectFile.h"
-#include "equinox/scripting/ScriptModuleLoader.h"
+#include "equinox/scripting/ScriptEngine.h"
+#include "equinoxEditor/widgets/ScriptReloadOverlay.h"
 
 namespace Equinox
 {
@@ -208,8 +209,6 @@ namespace Equinox
 
         EQN_CORE_TRACE("Cleaning up {} panels", s_Panels.size());
 
-        ScriptModuleLoader::Unload();
-
         ComponentDrawerRegistry::Shutdown();
         s_PanelRegistry.clear();
         s_Panels.clear();
@@ -312,17 +311,6 @@ namespace Equinox
         // Skip rendering if context is null (Vulkan case)
         if (!s_Context) return;
 
-        static bool s_ScriptsLoaded = false;
-        if (!s_ScriptsLoaded && FileSystem::HasProject())
-        {
-            s_ScriptsLoaded = true;
-            const auto projectRoot = FileSystem::AssetsPath().parent_path();
-            ScriptModuleLoader::GenerateScriptRegistryFile(
-                FileSystem::AssetsPath(),
-                FileSystem::EnginePath("../bin-int/Generated/ProjectScripts.generated.cpp"));
-            ScriptModuleLoader::Load(projectRoot);
-        }
-
         // Create dockspace
         static bool dockspaceOpen = true;
         static ImGuiDockNodeFlags dockspaceFlags = ImGuiDockNodeFlags_None;
@@ -399,6 +387,10 @@ namespace Equinox
 
         // Draw texture remap modal (no-op when closed)
         TextureRemapDialog::Draw();
+
+        // Draw Unity-style script compilation & hot-reload indicator + diagnostics window
+        if (!ProjectLauncher::IsVisible())
+            ScriptReloadOverlay::Draw();
 
         ImGui::End();
     }
@@ -722,6 +714,10 @@ namespace Equinox
                 else
                     SaveScene();
             }
+            else if (ImGui::IsKeyPressed(ImGuiKey_R, false))
+            {
+                ScriptEngine::TriggerRebuild();
+            }
         }
     }
 
@@ -775,6 +771,28 @@ namespace Equinox
                 if (ImGui::MenuItem("Resolve Missing Textures..."))
                     s_ShowTextureRemapDialog = true;
                 if (!hasUnresolved) ImGui::EndDisabled();
+
+                ImGui::EndMenu();
+            }
+
+            if (ImGui::BeginMenu("Scripts"))
+            {
+                const ScriptStatusSnapshot scriptSnap = ScriptEngine::GetStatusSnapshot();
+                const bool canBuild = FileSystem::HasProject() && (scriptSnap.State != ScriptBuildState::Compiling);
+
+                if (!canBuild) ImGui::BeginDisabled();
+                if (ImGui::MenuItem(ICON_FA_ROTATE "  Recompile Scripts", "Ctrl+R"))
+                    ScriptEngine::TriggerRebuild();
+                if (!canBuild) ImGui::EndDisabled();
+
+                bool autoReload = scriptSnap.AutoReloadEnabled;
+                if (ImGui::MenuItem("Auto Hot-Reload", nullptr, &autoReload))
+                    ScriptEngine::SetAutoReloadEnabled(autoReload);
+                
+                ImGui::Separator();
+                ImGui::TextDisabled("Active: %u script(s)  |  Reloads: %llu",
+                                    scriptSnap.LoadedScriptCount,
+                                    static_cast<unsigned long long>(scriptSnap.ReloadGeneration));
 
                 ImGui::EndMenu();
             }

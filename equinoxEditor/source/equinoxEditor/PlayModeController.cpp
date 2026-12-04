@@ -4,12 +4,27 @@
 #include "equinoxEditor/CommandHistory.h"
 #include "equinox/scene/Scene.h"
 #include "equinox/scene/SceneSerializer.h"
+#include "equinox/scene/systems/SystemRegistry.h"
+#include "equinox/scene/systems/ScriptSystem.h"
+#include "equinox/scripting/ScriptEngine.h"
 
 namespace Equinox
 {
 	void PlayModeController::EnterPlay()
 	{
 		if (s_State != PlayState::Editing) return;
+
+		if (ScriptEngine::IsCompiling())
+		{
+			EQN_CORE_WARN("PlayModeController::EnterPlay — wait for C++ script compilation to finish");
+			return;
+		}
+
+		if (ScriptEngine::HasCompileErrors())
+		{
+			EQN_CORE_ERROR("All C++ script compiler errors must be fixed before entering Play Mode!");
+			return;
+		}
 
 		auto scene = Editor::GetActiveScene();
 		if (!scene)
@@ -47,6 +62,12 @@ namespace Equinox
 		if (s_State == PlayState::Editing) return;
 
 		auto scene = Editor::GetActiveScene();
+		if (scene)
+		{
+			if (auto* ss = SystemRegistry::GetSystem<ScriptSystem>())
+				ss->OnSceneStop(scene.get());
+		}
+
 		if (scene && !s_Snapshot.empty())
 		{
 			if (!SceneSerializer::LoadFromString(*scene, s_Snapshot, /*preserveAssets=*/true))

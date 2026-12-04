@@ -9,6 +9,7 @@
 namespace Equinox
 {
     class ScriptSystem;
+    class ScriptEngine;
 
     // Base class for runtime scripts
     class Script
@@ -23,9 +24,11 @@ namespace Equinox
         virtual void Start(Entity owner) {}
         virtual void OnUpdate(Entity owner, f32 deltaTime) {}
         virtual void OnDestroy(Entity owner) {}
+        virtual void OnReload(Entity owner) {}
 
     private:
         friend class ScriptSystem;
+        friend class ScriptEngine;
         bool m_Awoken = false;
         bool m_Started = false;
     };

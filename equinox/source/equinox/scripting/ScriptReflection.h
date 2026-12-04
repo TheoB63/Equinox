@@ -64,7 +64,7 @@ namespace Equinox
     struct ScriptTypeInfo
     {
         std::string Name;
-        std::function<std::unique_ptr<Script>()> Create;
+        std::unique_ptr<Script> (*Create)() = nullptr;
         const std::vector<ScriptPropertyInfo>& (*GetProperties)() = nullptr;
     };
 
@@ -75,20 +75,24 @@ namespace Equinox
 
         static void SetInstance(ScriptRegistry* instance)
         {
-            if (instance && instance != &Get())
+            if (instance && instance != &GetLocal())
             {
-                for (const auto& [name, info] : Get().m_Scripts)
+                for (const auto& [name, info] : GetLocal().m_Scripts)
                     instance->RegisterScript(info);
             }
             s_ExternalInstance = instance;
+        }
+
+        static void ResetInstance()
+        {
+            s_ExternalInstance = nullptr;
         }
 
         static ScriptRegistry& Get()
         {
             if (s_ExternalInstance)
                 return *s_ExternalInstance;
-            static ScriptRegistry s_Instance;
-            return s_Instance;
+            return GetLocal();
         }
 
         void RegisterScript(ScriptTypeInfo info);
@@ -99,6 +103,12 @@ namespace Equinox
         std::vector<std::string> GetAllScriptNames() const;
 
     private:
+        static ScriptRegistry& GetLocal()
+        {
+            static ScriptRegistry s_Instance;
+            return s_Instance;
+        }
+
         ScriptRegistry() = default;
         std::unordered_map<std::string, ScriptTypeInfo> m_Scripts;
     };
@@ -199,7 +209,7 @@ private:                                                                        
         {                                                                                   \
             Equinox::ScriptTypeInfo info;                                                   \
             info.Name = #ClassName;                                                         \
-            info.Create = []() { return std::make_unique<ClassName>(); };                   \
+            info.Create = []() -> std::unique_ptr<Equinox::Script> { return std::make_unique<ClassName>(); }; \
             info.GetProperties = []() -> const std::vector<Equinox::ScriptPropertyInfo>& { return _GetStaticProperties(); };                                       \
             Equinox::ScriptRegistry::Get().RegisterScript(std::move(info));                 \
         }                                                                                   \

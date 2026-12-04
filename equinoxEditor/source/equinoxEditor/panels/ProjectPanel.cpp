@@ -7,8 +7,21 @@
 #include "equinox/resources/AssetManager.h"
 #include "equinox/resources/MetaFile.h"
 #include "equinox/renderer/material/Material.h"
+#include "equinox/scripting/ScriptEngine.h"
 #include "equinoxEditor/widgets/ImGuiUtils.h"
 #include "equinoxEditor/widgets/Icons.h"
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
+#include <shellapi.h>
+#pragma comment(lib, "Shell32.lib")
+#endif
 
 #include <nlohmann/json.hpp>
 #include <fstream>
@@ -354,6 +367,43 @@ namespace Equinox
 		{
 			if (ImGui::MenuItem("Create Folder")) CreateNewFolder();
 			if (ImGui::MenuItem("Create Material")) CreateNewMaterial();
+			if (ImGui::MenuItem("Create C++ Script"))
+			{
+				strncpy_s(m_NewScriptName, "NewScript", sizeof(m_NewScriptName));
+				m_ShowCreateScriptPopup = true;
+			}
+			ImGui::EndPopup();
+		}
+
+		if (m_ShowCreateScriptPopup)
+		{
+			ImGui::OpenPopup("Create C++ Script");
+			m_ShowCreateScriptPopup = false;
+		}
+
+		if (ImGui::BeginPopupModal("Create C++ Script", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+		{
+			ImGui::PushFont(Editor::GetMainFont());
+			ImGui::Text("Script Class Name:");
+			ImGui::SetNextItemWidth(260.0f);
+			const bool enterPressed = ImGui::InputText(
+				"##NewScriptClassName",
+				m_NewScriptName,
+				sizeof(m_NewScriptName),
+				ImGuiInputTextFlags_EnterReturnsTrue);
+
+			ImGui::Spacing();
+			if ((enterPressed || ImGui::Button("Create & Compile", ImVec2(140, 0))) && m_NewScriptName[0] != '\0')
+			{
+				CreateNewScript();
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::SameLine();
+			if (ImGui::Button("Cancel", ImVec2(110, 0)))
+			{
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::PopFont();
 			ImGui::EndPopup();
 		}
 
@@ -564,6 +614,12 @@ namespace Equinox
 			{
 				Editor::OpenScene(node->Path);
 			}
+			else if (node->Type == AssetType::Script)
+			{
+#ifdef _WIN32
+				ShellExecuteW(nullptr, L"open", node->Path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#endif
+			}
 		}
 		else
 		{
@@ -644,6 +700,19 @@ namespace Equinox
 		AssetDatabase::RegisterAsset(path, uuid, AssetType::Material);
 
 		Refresh();
+	}
+
+	void ProjectPanel::CreateNewScript()
+	{
+		fs::path createdPath;
+		const fs::path targetDir = m_CurrentDirNode ? m_CurrentDirNode->Path : FileSystem::AssetsPath("scripts");
+		if (ScriptEngine::CreateNewScriptFile(targetDir, m_NewScriptName, createdPath))
+		{
+			Refresh();
+#ifdef _WIN32
+			ShellExecuteW(nullptr, L"open", createdPath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#endif
+		}
 	}
 
 	void ProjectPanel::DeleteItem(DirectoryNode* node)

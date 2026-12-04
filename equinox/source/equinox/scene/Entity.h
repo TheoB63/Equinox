@@ -1,5 +1,6 @@
 #pragma once
 
+#include "equinox/core/diagnostics/Log.h"
 #include "equinox/core/types/EquinoxMath.h"
 #include "equinox/scene/Scene.h"
 

@@ -193,6 +193,24 @@ namespace Equinox
 			return;
 		}
 
+		if (type == AssetType::Script)
+		{
+			if (UI::BeginCollapsingHeader("Script Source Preview", true))
+			{
+				std::ifstream file(meta.Path);
+				if (file.is_open())
+				{
+					std::string content((std::istreambuf_iterator<char>(file)),
+										 std::istreambuf_iterator<char>());
+					ImGui::BeginChild("##ScriptPreview", ImVec2(0, 350.0f), ImGuiChildFlags_Border);
+					ImGui::TextUnformatted(content.c_str());
+					ImGui::EndChild();
+				}
+				UI::EndCollapsingHeader();
+			}
+			return;
+		}
+		
 		// Load on inspect if not loaded
 		if (!AssetManager::IsLoaded(m_SelectedResource))
 		{
