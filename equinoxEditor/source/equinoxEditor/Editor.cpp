@@ -928,6 +928,12 @@ namespace Equinox
         GLFWwindow* win = (GLFWwindow*)s_Window->GetNativeWindow();
         if (win)
         {
+            // Avoid updating glfwSetWindowTitle every frame
+            static std::string s_LastTitle;
+            if (title == s_LastTitle)
+                return;
+            s_LastTitle = title;
+
             glfwSetWindowTitle(win, title.c_str());
         }
     }

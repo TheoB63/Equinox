@@ -17,7 +17,7 @@ namespace Equinox
 	std::unordered_map<UUID, std::shared_ptr<Asset>, UUIDHash> AssetManager::s_Assets;
 	std::unordered_set<UUID, UUIDHash> AssetManager::s_LoadingAssets;
 	std::unordered_map<AssetType, std::unique_ptr<AssetImporter>> AssetManager::s_Importers;
-	std::mutex AssetManager::s_AssetMutex;
+	std::shared_mutex AssetManager::s_AssetMutex;
 	std::mutex AssetManager::s_UploadMutex;
 	std::vector<AssetManager::PendingUpload> AssetManager::s_UploadQueue;
 
@@ -42,7 +42,7 @@ namespace Equinox
 
 	void AssetManager::LoadAsync(UUID handle)
 	{
-		std::lock_guard<std::mutex> lock(s_AssetMutex);
+		std::shared_lock<std::shared_mutex> lock(s_AssetMutex);
 
 		// Check if already loaded or currently loading
 		if (s_Assets.find(handle) != s_Assets.end()) return;
@@ -129,26 +129,26 @@ namespace Equinox
 
 	bool AssetManager::IsLoaded(UUID handle)
 	{
-		std::lock_guard<std::mutex> lock(s_AssetMutex);
+		std::shared_lock<std::shared_mutex> lock(s_AssetMutex);
 		return s_Assets.find(handle) != s_Assets.end();
 	}
 
 	bool AssetManager::IsLoading(UUID handle)
 	{
-		std::lock_guard<std::mutex> lock(s_AssetMutex);
+		std::shared_lock<std::shared_mutex> lock(s_AssetMutex);
 		return s_LoadingAssets.find(handle) != s_LoadingAssets.end();
 	}
 
 	void AssetManager::Evict(UUID handle)
 	{
-		std::lock_guard<std::mutex> lock(s_AssetMutex);
+		std::shared_lock<std::shared_mutex> lock(s_AssetMutex);
 		s_Assets.erase(handle);
 		s_LoadingAssets.erase(handle);
 	}
 
 	u32 AssetManager::Trim(bool force)
 	{
-		std::lock_guard<std::mutex> lock(s_AssetMutex);
+		std::shared_lock<std::shared_mutex> lock(s_AssetMutex);
 		f32 currentTime = Time::GetTime();
 		const f32 timeout = 5.0f;
 		u32 evicted = 0;
@@ -327,7 +327,7 @@ namespace Equinox
 			}
 
 			{
-				std::lock_guard<std::mutex> assetLock(s_AssetMutex);
+				std::shared_lock<std::shared_mutex> assetLock(s_AssetMutex);
 
 				// Clear loading flag
 				s_LoadingAssets.erase(upload.Handle);
