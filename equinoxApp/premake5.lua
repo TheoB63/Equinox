@@ -21,6 +21,8 @@ project "EquinoxApp"
    }
 
    filter "system:windows"
+      links { "delayimp" }
+      linkoptions { "/DELAYLOAD:vulkan-1.dll" }
       files
       {
          "resource.h",
@@ -54,7 +56,10 @@ project "EquinoxApp"
 
    postbuildcommands
    {
-      "{COPYFILE} %[" .. LibraryDir["vulkan"] .. "/shaderc_shared.dll] %[%{cfg.targetdir}]"
+      "{COPYFILE} %[" .. LibraryDir["vulkan"] .. "/shaderc_shared.dll] %[%{cfg.targetdir}]",
+      'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%{wks.location}/scripts/build/copy_vulkan_loader.ps1" -Destination "%{cfg.targetdir}"',
+      'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%{wks.location}/scripts/build/copy_engine_assets.ps1" -Source "%{wks.location}/equinox/assets" -Destination "%{cfg.targetdir}/equinox/assets"',
+      "{COPYFILE} %[%{wks.location}/scripts/build/Equinox-diagnostic.bat] %[%{cfg.targetdir}]"
    }
 
    links

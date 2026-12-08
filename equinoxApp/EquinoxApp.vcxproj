@@ -95,13 +95,17 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>delayimp.lib;vulkan-1.lib;shaderc_shared.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\equinox\extern\source\vulkan\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>/DELAYLOAD:vulkan-1.dll %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <ProjectReference>
     </ProjectReference>
     <PostBuildEvent>
-      <Command>copy /B /Y "$(SolutionDir)\equinox\extern\source\vulkan\lib\shaderc_shared.dll" "..\bin\windows-x86_64\Debug\EquinoxApp"</Command>
+      <Command>copy /B /Y "$(SolutionDir)\equinox\extern\source\vulkan\lib\shaderc_shared.dll" "..\bin\windows-x86_64\Debug\EquinoxApp"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)/scripts/build/copy_vulkan_loader.ps1" -Destination "../bin/windows-x86_64/Debug/EquinoxApp"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)/scripts/build/copy_engine_assets.ps1" -Source "$(SolutionDir)/equinox/assets" -Destination "../bin/windows-x86_64/Debug/EquinoxApp/equinox/assets"
+copy /B /Y "$(SolutionDir)\scripts\build\Equinox-diagnostic.bat" "..\bin\windows-x86_64\Debug\EquinoxApp"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -129,13 +133,17 @@
       <SubSystem>Console</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>delayimp.lib;vulkan-1.lib;shaderc_shared.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\equinox\extern\source\vulkan\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>/DELAYLOAD:vulkan-1.dll %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <ProjectReference>
     </ProjectReference>
     <PostBuildEvent>
-      <Command>copy /B /Y "$(SolutionDir)\equinox\extern\source\vulkan\lib\shaderc_shared.dll" "..\bin\windows-x86_64\Release\EquinoxApp"</Command>
+      <Command>copy /B /Y "$(SolutionDir)\equinox\extern\source\vulkan\lib\shaderc_shared.dll" "..\bin\windows-x86_64\Release\EquinoxApp"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)/scripts/build/copy_vulkan_loader.ps1" -Destination "../bin/windows-x86_64/Release/EquinoxApp"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)/scripts/build/copy_engine_assets.ps1" -Source "$(SolutionDir)/equinox/assets" -Destination "../bin/windows-x86_64/Release/EquinoxApp/equinox/assets"
+copy /B /Y "$(SolutionDir)\scripts\build\Equinox-diagnostic.bat" "..\bin\windows-x86_64\Release\EquinoxApp"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Dist|x64'">
@@ -163,13 +171,17 @@
       <SubSystem>Console</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
-      <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>delayimp.lib;vulkan-1.lib;shaderc_shared.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\equinox\extern\source\vulkan\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalOptions>/DELAYLOAD:vulkan-1.dll %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <ProjectReference>
     </ProjectReference>
     <PostBuildEvent>
-      <Command>copy /B /Y "$(SolutionDir)\equinox\extern\source\vulkan\lib\shaderc_shared.dll" "..\bin\windows-x86_64\Dist\EquinoxApp"</Command>
+      <Command>copy /B /Y "$(SolutionDir)\equinox\extern\source\vulkan\lib\shaderc_shared.dll" "..\bin\windows-x86_64\Dist\EquinoxApp"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)/scripts/build/copy_vulkan_loader.ps1" -Destination "../bin/windows-x86_64/Dist/EquinoxApp"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(SolutionDir)/scripts/build/copy_engine_assets.ps1" -Source "$(SolutionDir)/equinox/assets" -Destination "../bin/windows-x86_64/Dist/EquinoxApp/equinox/assets"
+copy /B /Y "$(SolutionDir)\scripts\build\Equinox-diagnostic.bat" "..\bin\windows-x86_64\Dist\EquinoxApp"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>

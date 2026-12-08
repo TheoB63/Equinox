@@ -33,6 +33,13 @@
 
 #include "equinox/memory/MemoryTracker.h"
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
+#endif
+
 namespace Equinox
 {
     // ================================================================
@@ -41,21 +48,45 @@ namespace Equinox
 
     static fs::path DiscoverEngineRoot()
     {
-        fs::path dir = fs::current_path();
-
-        for (int i = 0; i < 6; ++i)
+        // The script compiler needs engine headers as well as assets. Prefer the
+        // full development tree over the assets-only distribution if available.
+        auto findDevelopmentRoot = [](fs::path dir) -> fs::path
         {
-            fs::path candidate = dir / "equinox";
-            if (fs::exists(candidate) && fs::is_directory(candidate)
-                && fs::exists(candidate / "assets"))
+            for (int i = 0; i < 10 && !dir.empty(); ++i)
             {
-                return candidate;
+                fs::path candidate = dir / "equinox";
+                if (fs::is_regular_file(candidate / "source" / "equinox" / "core" / "App.h") &&
+                    fs::is_regular_file(candidate / "assets" / "shaders" / "pbr.vert"))
+                    return candidate;
+                if (!dir.has_parent_path() || dir == dir.parent_path()) break;
+                dir = dir.parent_path();
             }
-            if (!dir.has_parent_path() || dir == dir.parent_path())
-                break;
-            dir = dir.parent_path();
-        }
+            return {};
+        };
 
+#ifdef _WIN32
+        std::vector<wchar_t> executablePath(32768);
+        DWORD length = GetModuleFileNameW(nullptr, executablePath.data(),
+                                          static_cast<DWORD>(executablePath.size()));
+        fs::path executableDir;
+        if (length > 0 && length < executablePath.size())
+        {
+            executableDir = fs::path(std::wstring(executablePath.data(), length)).parent_path();
+            if (fs::path root = findDevelopmentRoot(executableDir); !root.empty())
+                return root;
+        }
+#endif
+        if (fs::path root = findDevelopmentRoot(fs::current_path()); !root.empty())
+            return root;
+
+#ifdef _WIN32
+        if (!executableDir.empty())
+        {
+            fs::path packagedRoot = executableDir / "equinox";
+            if (fs::is_regular_file(packagedRoot / "assets" / "shaders" / "pbr.vert"))
+                return packagedRoot;
+        }
+#endif
         EQN_CORE_WARN("Could not discover engine root, falling back to CWD");
         return fs::current_path();
     }
