@@ -247,7 +247,8 @@ namespace Equinox
 
         VkDevice device = VulkanContext::Get().GetDevice();
 
-        // Release per-view state before the shared layouts it references.
+        // Release every cached per-view descriptor pool + texture set before
+        // tearing down shared state (the sets reference shared layouts).
         for (auto& [targets, vr] : m_ViewResources)
             DestroyViewResources(vr);
         m_ViewResources.clear();
@@ -298,9 +299,11 @@ namespace Equinox
 
     void RenderPipeline::OnResize(u32 width, u32 height)
     {
-        // Scene-panel resize. FrameTargets is already resized by
-        // RenderingSystem::Resize; EnsureViewResources picks up the size
-        // change and rebuilds textures + descriptors.
+        // Scene-panel resize path — FrameTargets has already been resized in
+        // RenderingSystem::Resize. EnsureViewResources sees the size change
+        // and rebuilds the scene view's bloom / GTAO textures + rewrites its
+        // descriptor sets. Game panel's resize follows the same path through
+        // its own FrameTargets pointer.
         EnsureViewResources(m_System.m_SceneTargets);
         RegisterNamedTextures();
     }
@@ -350,8 +353,11 @@ namespace Equinox
         {
             EQN_PROFILE_SCOPE("RenderGraph::SetupPasses");
 
-            // Frustum cull — 5 dispatches per view (camera + 4 cascades).
-            // Each view owns a disjoint range in the shared indirect buffer.
+            // Frustum cull — 5 dispatches per view (camera region + 4 shadow
+            // cascade regions). Each view claims a disjoint range in the shared
+            // indirect buffer ([viewIndex * k_IndirectRegionsPerView, +5)) so
+            // multiple views can record into one cmd buffer without stomping
+            // on each other's cull output.
             {
                 const u32 baseRegion = view.viewIndex * k_IndirectRegionsPerView;
                 Frustum camFrustum = CreateFrustumFromCamera(m_CachedViewProj);
@@ -390,8 +396,11 @@ namespace Equinox
             // Sky BEFORE the forward pass: a transparent surface is blended over what is
             // already in SceneColor, so its background (sky included) must be drawn first.
             // See the comment on AddSkyboxPass.
-            RG::ResourceHandle skyboxColor = AddSkyboxPass(rg, prepassDepth);
-            auto geoOutput = AddGeometryPass(rg, registry, shadowHandles, hIndirectBuf, prepassDepth, gtaoFinalAO);
+            // Keep the same render-graph resource handle from skybox into geometry so
+            // the graph can track SceneColor's Vulkan layout across both passes.
+            RG::ResourceHandle sceneColorAfterSkybox = AddSkyboxPass(rg, prepassDepth);
+            auto geoOutput = AddGeometryPass(rg, registry, shadowHandles, hIndirectBuf,
+                                             sceneColorAfterSkybox, prepassDepth, gtaoFinalAO);
             SelectionMaskOutput maskOutput = view.drawSelectionOutline
                                                  ? AddSelectionMaskPass(rg, registry)
                                                  : SelectionMaskOutput{};
@@ -438,9 +447,15 @@ namespace Equinox
             m_GraphSnapshot.totalGpuTimeMs = totalMs;
         }
 
-        // Wire the archive sink for this capture. The sink copies each
-        // tracked RT after the pass that writes it. Gate on emitImGuiPass
-        // so extra views don't double-register tracked RTs.
+        // --- Phase 14B — Wire archive sink for the capture frame ---
+        // The sink will copy each tracked render target into a fresh ArchivedImage
+        // after each pass that writes it. Keep the tracked-RT set tight to bound
+        // memory (~50 MB at 1080p for the v1 set). The sink is a no-op when state
+        // != CaptureRequested, so re-checking here is sufficient.
+        //
+        // Frame debugger is scene-view-only — gate on emitImGuiPass so the
+        // game panel's subgraph doesn't double-register tracked RTs or
+        // overwrite the scene view's capture state.
         if (view.emitImGuiPass && m_System.m_FrameDebugger.state == DebuggerState::CaptureRequested)
         {
             // Phase 14D — ensure the debug sampler exists for ImGui archive previews.
@@ -477,9 +492,13 @@ namespace Equinox
 
         Renderer::RecordGraph(primaryCmd, rg, &m_GPUTimers);
 
-        // Wire the archive sink for this capture. The sink copies each
-        // tracked RT after the pass that writes it. Gate on emitImGuiPass
-        // so extra views don't double-register tracked RTs.
+        // --- Non-primary view: transition LDR → SHADER_READ_ONLY_OPTIMAL ---
+        // The RG ended with PostProcessPass writing LDR (COLOR_ATTACHMENT
+        // layout). The scene view's ImGui pass samples this LDR through
+        // an ImGui descriptor set declared with SHADER_READ_ONLY_OPTIMAL,
+        // so we must transition before the primary view's subgraph runs.
+        // Scene view's RG already ends in SHADER_READ via its ImGuiPass's
+        // builder.Read(sceneColor), so only non-primary views need this.
         if (!view.emitImGuiPass && view.targets && view.targets->GetLDROutput())
         {
             auto vkLdr = std::static_pointer_cast<VKTexture>(view.targets->GetLDROutput());
@@ -499,7 +518,9 @@ namespace Equinox
                                  0, 0, nullptr, 0, nullptr, 1, &barrier);
         }
 
-        // Finalize capture (primary view only — matches the sink gate above).
+        // --- Frame Debugger: Finalize capture and enter frozen state ---
+        // Only the primary (scene) view finalizes the frame-debugger state,
+        // matching the gate above that attached the archive sink.
         if (view.emitImGuiPass && m_System.m_FrameDebugger.state == DebuggerState::CaptureRequested)
         {
             // Phase 14C — captured*Draws / drawLimit removed.

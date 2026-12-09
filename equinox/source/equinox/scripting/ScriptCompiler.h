@@ -64,7 +64,8 @@ namespace Equinox
         static ScriptCompileResult BuildProjectScripts(
             const std::filesystem::path& engineRoot,
             const std::filesystem::path& projectRoot,
-            u64 buildEpoch);
+            u64 buildEpoch,
+            bool streamOutput = false);
 
     private:
         static bool WriteFileIfChanged(const std::filesystem::path& path, const std::string& content);

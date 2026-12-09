@@ -1,3 +1,13 @@
+newoption
+{
+   trigger = "include-tracy",
+   description = "Enable Tracy profiling for Dist runtime builds"
+}
+
+-- Premake's wks.location resolves relative to individual project scripts in
+-- this layout. Keep one stable repository root for build-time asset/script paths.
+EquinoxWorkspaceRoot = path.getabsolute(".")
+
 include "dependencies.lua"
 
 workspace "Equinox"
@@ -19,6 +29,10 @@ workspace "Equinox"
 
    multiprocessorcompile "On"
 
+   if _OPTIONS["include-tracy"] then
+      defines { "TRACY_ENABLE", "TRACY_FIBERS" }
+   end
+
 outputdir = "%{cfg.system}-%{cfg.architecture}/%{cfg.buildcfg}"
 
 group "Equinox"
@@ -39,6 +53,14 @@ group ""
 group "EquinoxEditor"
    include "equinoxEditor"
    include "equinoxApp"
+group ""
+
+group "EquinoxRuntime"
+   include "equinoxRuntime"
+group ""
+
+group "Tools"
+   include "equinoxBuildTool"
 group ""
 
 group "Project"

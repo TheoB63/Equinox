@@ -10,5 +10,6 @@ namespace Equinox
 	public:
 		static std::optional<std::filesystem::path> OpenFile(const char* filter);
 		static std::optional<std::filesystem::path> SaveFile(const char* filter);
+		static std::optional<std::filesystem::path> SelectFolder(const char* title);
 	};
 }

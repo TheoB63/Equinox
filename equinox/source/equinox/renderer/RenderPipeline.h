@@ -34,13 +34,18 @@ namespace Equinox
     struct SelectionMaskOutput;
     namespace fs = std::filesystem;
 
-    // Per-view input to RenderPipeline::Execute. One RenderView per visible
-    // viewport. targets is non-owning.
+    // Per-view inputs for a single Execute call. Scene panel and Game panel
+    // each supply their own RenderView; the pipeline runs Execute once per
+    // view on the same pre-built draw list. Targets pointer is non-owning.
     //
-    // viewIndex selects the view's slice of the shared indirect buffer:
-    // regions [viewIndex * k_IndirectRegionsPerView, +k_IndirectRegionsPerView).
-    // emitImGuiPass: only the primary view records the ImGui pass (backbuffer
-    // write + ImGui::GetDrawData — once per frame, after ImGui::Render).
+    // emitImGuiPass gates AddImGuiPass, the ImGui pass imports the swapchain
+    // backbuffer and draws ImGui::GetDrawData(), both of which are once-per-
+    // frame operations. Only the scene view (rendered last, after Editor::
+    // EndFrame has called ImGui::Render) emits it. Game view skips it — its
+    // LDR output is sampled through ImGui::Image by the scene view's pass.
+    //
+    // viewIndex identifies the view's slot in the shared indirect buffer
+    // (regions [viewIndex * k_IndirectRegionsPerView, +5)). Scene = 0, Game = 1.
     struct RenderView
     {
         FrameTargets* targets = nullptr;
@@ -51,52 +56,62 @@ namespace Equinox
         bool emitImGuiPass = true;
     };
 
-    // GPU resources bound to a specific FrameTargets. Keyed by targets
-    // pointer in RenderPipeline::m_ViewResources, allocated on first use
-    // by EnsureViewResources, recreated on size change, destroyed on
-    // ReleaseViewResources or pipeline shutdown. Having a distinct set
-    // per view lets multiple subgraphs share one primary command buffer
-    // without mid-frame vkUpdateDescriptorSets aliasing.
+    // Per-view GPU resources bound to the view's FrameTargets. Created on
+    // first use by EnsureViewResources(targets), cached by the targets
+    // pointer, torn down when ReleaseViewResources(targets) is called (panel
+    // destruction) or RenderPipeline shutdown. Per-view descriptor sets are
+    // bound per-subgraph so multiple views can safely share a primary command
+    // buffer without mid-frame descriptor updates aliasing one another.
+    //
+    // All sets are allocated from the single per-view descPool, simplifying
+    // cleanup (one vkDestroyDescriptorPool frees every set on view release).
+    // The IBL cubemap / BRDF / shadow sampler bindings on globalDescriptorSet
+    // point at pipeline-owned shared textures (written at view creation time;
+    // never aliased across views because every view sees the same content).
     struct ViewResources
     {
         u32 width = 0;
         u32 height = 0;
 
-        // Owns every descriptor set below, one vkDestroyDescriptorPool
-        // frees them all on release.
         VkDescriptorPool descPool = VK_NULL_HANDLE;
 
-        // Set 0: per-view UBO + per-view GTAO final sampler + shared IBL.
+        // Set 0 (global): per-view ViewProj + cascades + GTAO final sampler +
+        // GTAO UBO, plus shared IBL bindings (1-3). Written on allocation and
+        // on resize (GTAO final texture pointer changes).
         std::shared_ptr<VKUniformBuffer> globalUniformBuffer;
         VkDescriptorSet globalDescriptorSet = VK_NULL_HANDLE;
 
-        // GTAO UBO — per-view because invResolution depends on view size.
+        // GTAO UBO — per-view because invResolution / invFullResolution depend
+        // on the view's half-res GTAO textures below.
         std::shared_ptr<VKUniformBuffer> gtaoUBOBuffer;
 
-        // Bloom half-res ping-pong textures (RGBA16F).
+        // Bloom half-res color (RGBA16F); bloom extract/blur/composite
+        // descriptors bind these.
         std::shared_ptr<Texture> bloomA;
         std::shared_ptr<Texture> bloomB;
 
-        // GTAO half-res storage textures.
+        // GTAO storage textures (half-res, persistent across frames).
         std::shared_ptr<Texture> gtaoLinearDepth;
         std::shared_ptr<Texture> gtaoRawAO;
         std::shared_ptr<Texture> gtaoEdges;
         std::shared_ptr<Texture> gtaoFinal;
 
-        /// Bloom extract / blur / composite — bind view's SceneColor +
-        // bloomA/B + shared PP UBO.
+        // Post-process + bloom descriptor sets (point at view's SceneColor +
+        // view's bloomA/B + shared PP UBO).
         VkDescriptorSet bloomExtractDescSet = VK_NULL_HANDLE;
         VkDescriptorSet bloomBlurHDescSet = VK_NULL_HANDLE;
         VkDescriptorSet bloomBlurVDescSet = VK_NULL_HANDLE;
         VkDescriptorSet compositeDescSet = VK_NULL_HANDLE;
 
-        // GTAO compute passes.
+        // GTAO descriptor sets (point at view's GTAO textures + scene depth).
         VkDescriptorSet gtaoPrefilterDescSet = VK_NULL_HANDLE;
         VkDescriptorSet gtaoMainDescSet = VK_NULL_HANDLE;
         VkDescriptorSet gtaoDenoiseDescSet = VK_NULL_HANDLE;
 
-        // Editor overlays — allocated for every view, bound only by the
-        // scene view (game view's subgraph skips both passes via flags).
+        // Editor overlay descriptor sets — scene view writes them every frame
+        // (selection mask + scene depth). Game view allocates them too (cheap;
+        // keeps the layout consistent) but never binds them since its subgraph
+        // skips Outline / Grid passes via RenderView flags.
         VkDescriptorSet outlineDescSet = VK_NULL_HANDLE;
         VkDescriptorSet gridDescSet = VK_NULL_HANDLE;
     };
@@ -126,11 +141,14 @@ namespace Equinox
         // Tear down all Vulkan resources. Called from RenderingSystem::dtor.
         void Shutdown();
 
-        // Build and record the render graph for one view into primaryCmd.
-        // The cmd's begin/end/submit is owned by RenderingSystem::Update so
-        // all visible views share one submission per frame. Caches the
-        // active RenderView + ViewResources on the pipeline for passes to
-        // read without a per-pass parameter.
+        // Build + record the render graph for one view into the supplied
+        // primary command buffer. RenderingSystem::Update owns the cmd
+        // lifecycle (Renderer::BeginPrimaryCmd / EndPrimaryCmdAndSubmit) and
+        // calls Execute once per visible view inside that pair — all views
+        // share one submit+present per frame. The pipeline caches the view
+        // pointer in m_CurrentView + m_CurrentViewResources so passes can
+        // reach the per-view targets / camera / descriptors without
+        // threading the RenderView through every AddXPass signature.
         void Execute(entt::registry& registry, const RenderView& view, void* primaryCmd);
 
         // Minimal graph (ImGui only). Used by the Frame Debugger Frozen state
@@ -139,14 +157,17 @@ namespace Equinox
         // responsive without rebuilding the full graph.
         void ExecuteMinimal();
 
-        // Post-resize hook — rebuilds the scene view's ViewResources entry
-        // at the new size. Game panel resizes route through its own
-        // FrameTargets and hit EnsureViewResources directly.
+        // Recreate viewport-dependent resources (post-process descriptors,
+        // GTAO storage textures, outline/grid descriptors). Called from
+        // RenderingSystem::Resize after FrameTargets::Resize, rebinds
+        // descriptors to the scene panel's FrameTargets by default.
         void OnResize(u32 width, u32 height);
 
-        // Cache m_CurrentViewResources before the per-view UBO writes in
-        // RenderingSystem::RecordView run (they read it). Safe to call
-        // every frame — only re-allocates on target-size change.
+        // Rebind viewport-dependent descriptors to the supplied targets and
+        // recreate bloom/GTAO storage textures if the target size differs
+        // from the current allocation. Called once per view from RenderToView
+        // before Execute to switch the pipeline between scene and game
+        // panels — ~7 vkUpdateDescriptorSets per call.
         void PrepareForTargets(FrameTargets& targets);
 
         // Reload the environment HDR → irradiance + prefiltered cubemaps + BRDF LUT.
@@ -223,9 +244,12 @@ namespace Equinox
                                               RG::ResourceHandle linearDepth);
         RG::ResourceHandle AddShadowPass(RG::RenderGraph& rg, entt::registry& registry,
                                          RG::BufferHandle indirectBufferHandle, u32 cascadeIndex);
+        // sceneColor is the version produced by AddSkyboxPass; reuse this handle
+        // instead of importing the same persistent VkImage a second time.
         GeometryOutput AddGeometryPass(RG::RenderGraph& rg, entt::registry& registry,
                                        const RG::ResourceHandle (&shadowHandles)[k_ShadowCascadeCount],
                                        RG::BufferHandle indirectBufferHandle,
+                                       RG::ResourceHandle sceneColor,
                                        RG::ResourceHandle sceneDepth,
                                        RG::ResourceHandle gtaoFinalAO);
         RG::ResourceHandle AddSkyboxPass(RG::RenderGraph& rg, RG::ResourceHandle sceneDepth);
@@ -249,13 +273,22 @@ namespace Equinox
         RenderingSystem& m_System;
         std::unique_ptr<FrameDebuggerContext> m_Debugger;
 
-        // Active RenderView + ViewResources for the current Execute call.
-        // Passes read these instead of taking the view as a parameter.
+        // Non-owning pointer to the view being rendered. Set at the top of
+        // Execute, cleared at exit. Passes read it to resolve per-view
+        // targets + camera without threading the RenderView through every
+        // AddXPass signature.
         const RenderView* m_CurrentView = nullptr;
+
+        // Per-view resources for the current Execute. Populated by Prepare
+        // ForTargets (via EnsureViewResources), read by every pass that
+        // binds per-view descriptors or samples per-view textures.
         ViewResources* m_CurrentViewResources = nullptr;
 
-        // Per-view resource cache. Entries are owned here; panels call
-        // ReleaseViewResources on destruction.
+        // Cache of per-view resources keyed by the view's FrameTargets
+        // pointer. Entries are created lazily by EnsureViewResources and
+        // recycled across frames; resize is handled internally. The map
+        // retains ownership — ReleaseViewResources frees an entry when its
+        // owning panel is destroyed, and Shutdown clears the whole map.
         std::unordered_map<FrameTargets*, ViewResources> m_ViewResources;
 
         // ---- Constants (shared with RS-side callers when needed) ----
@@ -266,15 +299,18 @@ namespace Equinox
         static constexpr u32 k_IndirectRegionCount = k_MaxViews * k_IndirectRegionsPerView;
         static constexpr u32 k_IndirectRegionStride = k_MaxGPUObjects;
 
-        // Return the cached ViewResources for targets, allocating on first
-        // use and rebuilding textures/descriptors on size change. Release*
-        // is called from the owning panel's dtor. Host-only — safe to call
-        // outside a frame.
+        // Per-view resource lifetime. EnsureViewResources returns a cached
+        // entry (created on first call, or rebuilt if the target dimensions
+        // changed since the previous call). ReleaseViewResources tears an
+        // entry down; called from the owning panel's dtor. Both are safe
+        // to call before / after any frame — allocations happen on the host.
         ViewResources& EnsureViewResources(FrameTargets& targets);
         void ReleaseViewResources(FrameTargets& targets);
 
     private:
-        // Split allocation + per-group descriptor writes for readability.
+        // Helpers invoked from EnsureViewResources. Split by resource group
+        // so each stays focused (mirrors the pre-refactor layout where the
+        // same logic lived in per-group Init / Update helpers).
         void AllocateViewResources(ViewResources& vr, FrameTargets& targets);
         void RecreateViewTextures(ViewResources& vr, u32 halfW, u32 halfH);
         void WriteViewGlobalSet(ViewResources& vr);
@@ -284,7 +320,8 @@ namespace Equinox
         void WriteViewGridSet(ViewResources& vr, FrameTargets& targets);
         void DestroyViewResources(ViewResources& vr);
 
-        // ---- Set 0 layout (shared; per-view UBO + set in ViewResources) ----
+        // ---- Global UBO (Set 0) — layout is shared; per-view UBO buffer + ----
+        // ---- descriptor set live in ViewResources above.                  ----
         VkDescriptorSetLayout m_GlobalSetLayout = VK_NULL_HANDLE;
 
         // ---- Shadow map (4-layer 2D array) + per-layer views ----
@@ -346,7 +383,9 @@ namespace Equinox
         VkDescriptorSetLayout m_CullDescLayout = VK_NULL_HANDLE;
         VkDescriptorSet m_CullDescSet = VK_NULL_HANDLE;
 
-        // ---- GTAO shared state (per-view textures/UBO/sets in ViewResources) ----
+        // ---- GTAO — pipelines + layouts + sampler shared; the  ----
+        // ---- per-view textures + UBO + descriptor sets live in ----
+        // ---- ViewResources above.                              ----
         std::unique_ptr<VKComputePipeline> m_GTAOPrefilterPipeline;
         std::unique_ptr<VKComputePipeline> m_GTAOMainPipeline;
         std::unique_ptr<VKComputePipeline> m_GTAODenoisePipeline;
@@ -368,8 +407,10 @@ namespace Equinox
         CascadeData m_FrameCascades{};
         DirectionalLightShadowParams m_FrameShadowParams{};
 
-        // ---- Post-process shared state (per-view bloom + sets in ViewResources) ----
-        // UBO content is view-independent (scalar settings only).
+        // ---- Post-process shared state — UBO content is view-independent  ----
+        // ---- (settings only), sampler + layout + pipelines are shared.    ----
+        // ---- Per-view bloom textures + bloom/composite desc sets live in  ----
+        // ---- ViewResources above.   
         std::shared_ptr<VKUniformBuffer> m_PostProcessUBOBuffer;
         VkSampler m_PPSampler = VK_NULL_HANDLE;
         VkDescriptorSetLayout m_PPDescSetLayout = VK_NULL_HANDLE;
@@ -392,13 +433,15 @@ namespace Equinox
         std::vector<u32> m_SelectionMaskFragSpv;
         std::vector<u32> m_SelectionMaskSkinnedVertSpv;
 
-        // ---- Outline shared state (per-view set in ViewResources) ----
+        // ---- Outline pass shared state (layout + sampler + pipeline); the ----
+        // ---- per-view desc set lives in ViewResources above.              ----
         std::unique_ptr<VKPipeline> m_OutlinePipeline;
         std::vector<u32> m_OutlineFragSpv;
         VkDescriptorSetLayout m_OutlineDescSetLayout = VK_NULL_HANDLE;
         VkSampler m_OutlineSampler = VK_NULL_HANDLE;
 
-        // ---- Grid shared state (per-view set in ViewResources) ----
+        // ---- Grid pass shared state (layout + sampler + pipeline); the    ----
+        // ---- per-view desc set lives in ViewResources above.              ----
         std::unique_ptr<VKPipeline> m_GridPipeline;
         std::vector<u32> m_GridFragSpv;
         VkDescriptorSetLayout m_GridDescSetLayout = VK_NULL_HANDLE;

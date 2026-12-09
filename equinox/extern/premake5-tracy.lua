@@ -23,6 +23,6 @@ project "Tracy"
    filter "configurations:Dist"
       runtime "Release"
       optimize "on"
-      -- Tracy is disabled in Dist, effectively compiling an empty lib
+      -- Dist remains an empty client unless the workspace opts into Tracy via --include-tracy.
    filter {}
    

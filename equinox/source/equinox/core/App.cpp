@@ -22,7 +22,13 @@
 #include "equinox/scene/systems/PickingSystem.h"
 #include "equinox/scene/systems/AnimationSystem.h"
 #include "equinox/scene/systems/ScriptSystem.h"
+#include "equinox/scene/SceneSerializer.h"
+#include "equinox/scene/Components.h"
+#include "equinox/renderer/CameraParams.h"
+#include "equinox/renderer/material/Material.h"
 #include "equinox/scripting/ScriptEngine.h"
+
+#include <nlohmann/json.hpp>
 
 #include "equinox/jobs/JobSystem.h"
 #include "equinox/jobs/IOThread.h"
@@ -72,6 +78,14 @@ namespace Equinox
         if (length > 0 && length < executablePath.size())
         {
             executableDir = fs::path(std::wstring(executablePath.data(), length)).parent_path();
+
+            // A packaged game must use the engine assets shipped beside it,
+            // even if it is launched from inside a source checkout.
+            const fs::path packagedAssets = executableDir / "equinox" / "assets";
+            if (fs::exists(executableDir / "GameConfig.json") &&
+                fs::is_regular_file(packagedAssets / "shaders" / "pbr.vert"))
+                return executableDir / "equinox";
+
             if (fs::path root = findDevelopmentRoot(executableDir); !root.empty())
                 return root;
         }
@@ -133,21 +147,70 @@ namespace Equinox
             h->SetActiveScene(m_Scene);
         }
 
-        // 6. Check CLI args for a .eqnproj to open immediately
+        // 6. Runtime package defaults (GameConfig.json beside the executable),
+        //    then optional command-line overrides. Editor launches without this
+        //    file keep the existing project-launcher behaviour.
         fs::path projectHint;
-        for (int i = 1; i < argc; ++i)
+        fs::path executableDir;
+#ifdef _WIN32
         {
-            fs::path arg(argv[i]);
-            if (arg.extension() == ".eqnproj" || fs::is_directory(arg))
+            std::vector<wchar_t> pathBuffer(32768);
+            const DWORD length = GetModuleFileNameW(nullptr, pathBuffer.data(),
+                                                    static_cast<DWORD>(pathBuffer.size()));
+            if (length > 0 && length < pathBuffer.size())
+                executableDir = fs::path(std::wstring(pathBuffer.data(), length)).parent_path();
+        }
+#endif
+        const fs::path gameConfigPath = executableDir / "GameConfig.json";
+        if (fs::exists(gameConfigPath))
+        {
+            try
             {
-                projectHint = arg;
-                break;
+                std::ifstream configFile(gameConfigPath);
+                const nlohmann::json config = nlohmann::json::parse(configFile);
+                const std::string projectFile = config.value("projectFile", std::string{});
+                m_StartupScenePath = fs::u8path(config.value("scene", std::string{}));
+                if (auto* hooks = EditorHooks::Get())
+                    hooks->SetRuntimeShowFPS(config.value("showFPS", false));
+                if (!projectFile.empty())
+                    projectHint = executableDir / fs::u8path(projectFile);
+            }
+            catch (const std::exception& e)
+            {
+                EQN_CORE_ERROR("Invalid GameConfig.json: {}", e.what());
             }
         }
 
-        // Try to auto-discover project from CLI arg or CWD
+        for (int i = 1; i < argc; ++i)
+        {
+            const std::string arg = argv[i] ? argv[i] : "";
+            if ((arg == "--project" || arg == "-project") && i + 1 < argc)
+            {
+                projectHint = fs::u8path(argv[++i]);
+                continue;
+            }
+            if ((arg == "--scene" || arg == "-scene") && i + 1 < argc)
+            {
+                m_StartupScenePath = fs::u8path(argv[++i]);
+                continue;
+            }
+            if (!arg.empty() && arg[0] != '-')
+            {
+                fs::path candidate = fs::u8path(arg);
+                if (candidate.extension() == ".eqnproj" || fs::is_directory(candidate))
+                {
+                    projectHint = candidate;
+                    break;
+                }
+            }
+        }
+        m_RuntimeLaunch = !m_StartupScenePath.empty();
+
+        // Try to auto-discover project from CLI/config or CWD
         if (!projectHint.empty())
         {
+            if (projectHint.is_relative() && !executableDir.empty())
+                projectHint = executableDir / projectHint;
             ProjectFile project;
             if (project.Discover(projectHint))
             {
@@ -155,13 +218,13 @@ namespace Equinox
             }
             else
             {
-                EQN_CORE_WARN("CLI project hint not found: {}", projectHint.string());
+                EQN_CORE_WARN("Project hint not found: {}", projectHint.string());
                 if (auto* h = EditorHooks::Get()) h->ShowProjectLauncher();
             }
         }
         else
         {
-            // No project specified — show the launcher
+            // No project specified — show the launcher (runtime builds need a package config).
             EQN_CORE_INFO("No project specified -- showing Project Launcher");
             if (auto* h = EditorHooks::Get()) h->ShowProjectLauncher();
         }
@@ -350,6 +413,50 @@ namespace Equinox
                 if (runGameSystems)
                     SystemRegistry::Update<AnimationSystem>();
 
+                // A packaged game has no editor viewport camera. Drive the
+                // renderer from the first scene Camera after world transforms
+                // have been updated. UpdateGlobalUniforms owns the Vulkan Y flip.
+                if (m_RuntimeLaunch)
+                {
+                    if (auto rs = SystemRegistry::GetSystem<RenderingSystem>())
+                    {
+                        auto cameraView = m_Scene->Registry().view<Component::Camera, Component::WorldTransform>();
+                        if (cameraView.begin() != cameraView.end())
+                        {
+                            const auto entity = *cameraView.begin();
+                            const auto& camera = cameraView.get<Component::Camera>(entity);
+                            const auto& transform = cameraView.get<Component::WorldTransform>(entity);
+
+                            CameraParams params;
+                            params.view = Math::Inverse(transform.Matrix);
+                            params.position = Vec3(transform.Matrix[3][0], transform.Matrix[3][1], transform.Matrix[3][2]);
+                            const float aspect = (m_Window && m_Window->GetHeight() > 0)
+                                ? static_cast<float>(m_Window->GetWidth()) / static_cast<float>(m_Window->GetHeight())
+                                : camera.AspectRatio;
+                            if (camera.Projection == Component::Camera::ProjectionType::Perspective)
+                            {
+                                params.projection = Math::Perspective(
+                                    Math::Radians(camera.VerticalFOV), aspect,
+                                    camera.NearClip, camera.FarClip);
+                                params.nearZ = camera.NearClip;
+                                params.farZ = camera.FarClip;
+                            }
+                            else
+                            {
+                                const float left = -camera.OrthographicSize * aspect * 0.5f;
+                                const float right = camera.OrthographicSize * aspect * 0.5f;
+                                const float bottom = -camera.OrthographicSize * 0.5f;
+                                const float top = camera.OrthographicSize * 0.5f;
+                                params.projection = Math::Ortho(left, right, bottom, top,
+                                    camera.OrthographicNear, camera.OrthographicFar);
+                                params.nearZ = camera.OrthographicNear;
+                                params.farZ = camera.OrthographicFar;
+                            }
+                            rs->SetCameraParams(params);
+                        }
+                    }
+                }
+
                 SystemRegistry::Update<RenderingSystem>();
                 SystemRegistry::Update<PickingSystem>();
             }
@@ -443,11 +550,13 @@ namespace Equinox
         // Import dirty assets
         AssetManager::ImportDirty();
 
-        // Start watching for file changes
-        AssetDatabase::StartWatching();
+        // The editor watches assets for hot reload; a packaged runtime is a
+        // fixed build and should not start a project-folder watcher.
+        if (!m_RuntimeLaunch)
+            AssetDatabase::StartWatching();
 
         // Initialize project scripts & start script hot-reload watcher BEFORE opening scenes
-        ScriptEngine::InitProject(m_Scene.get());
+        ScriptEngine::InitProject(m_Scene.get(), /*enableHotReload=*/!m_RuntimeLaunch);
 
         // Refresh the editor for the new project
         if (auto* h = EditorHooks::Get()) h->OnProjectChanged();
@@ -465,6 +574,52 @@ namespace Equinox
 
         m_ProjectLoaded = true;
         EQN_CORE_INFO("Project loaded: '{}'", project.Name);
+
+        if (m_RuntimeLaunch)
+        {
+            fs::path scenePath = m_StartupScenePath;
+            if (scenePath.is_relative())
+                scenePath = FileSystem::ProjectPath() / scenePath;
+            scenePath = fs::absolute(scenePath).lexically_normal();
+
+            if (!fs::exists(scenePath) || !SceneSerializer::Load(*m_Scene, scenePath))
+            {
+                EQN_CORE_CRITICAL("Runtime startup scene could not be loaded: {}", scenePath.string());
+                m_Running = false;
+                return;
+            }
+
+            const auto startupCameras = m_Scene->Registry().view<Component::Camera, Component::WorldTransform>();
+            if (startupCameras.begin() == startupCameras.end())
+            {
+                EQN_CORE_CRITICAL("Runtime startup scene has no entity with Camera + WorldTransform: {}",
+                                  scenePath.string());
+                m_Running = false;
+                return;
+            }
+
+            // Resolve serialized script references after the project's script
+            // module has been loaded, then request the scene's asset dependencies.
+            ScriptEngine::ResolvePendingScripts(m_Scene.get());
+            auto meshView = m_Scene->Registry().view<Component::MeshRenderer>();
+            for (auto entity : meshView)
+            {
+                const auto& mesh = meshView.get<Component::MeshRenderer>(entity);
+                if (mesh.ModelUUID.IsValid())
+                    AssetManager::LoadAsync(mesh.ModelUUID);
+                if (!mesh.MaterialUUID.IsValid())
+                    continue;
+
+                auto material = std::static_pointer_cast<Material>(
+                    AssetManager::LoadImmediate(mesh.MaterialUUID));
+                if (!material)
+                    continue;
+                for (const auto& texture : material->GetTextures())
+                    if (texture.Uuid.IsValid())
+                        AssetManager::LoadAsync(texture.Uuid);
+            }
+            EQN_CORE_INFO("Runtime scene loaded: {}", scenePath.string());
+        }
     }
 
     // ================================================================
@@ -494,6 +649,11 @@ namespace Equinox
             return;
 
         Renderer::OnResize(e.GetWidth(), e.GetHeight());
+        if (m_RuntimeLaunch)
+        {
+            if (auto rs = SystemRegistry::GetSystem<RenderingSystem>())
+                rs->Resize(e.GetWidth(), e.GetHeight());
+        }
     }
 
     void App::OnWindowClose(WindowCloseEvent& e)

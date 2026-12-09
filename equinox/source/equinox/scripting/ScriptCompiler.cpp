@@ -12,6 +12,7 @@
 #endif
 
 #include <chrono>
+#include <iostream>
 #include <mutex>
 #include <sstream>
 
@@ -53,12 +54,13 @@ namespace Equinox
         }
 
 #ifdef _WIN32
-        // Run a command line hidden (CREATE_NO_WINDOW) and capture merged stdout + stderr.
+        // Run a command hidden and capture merged output; optionally mirror chunks to stdout for build logs.
         bool RunProcessCaptureOutput(
             const std::wstring& commandLine,
             const std::filesystem::path& workingDir,
             std::string& outOutput,
-            i32& outExitCode)
+            i32& outExitCode,
+            bool streamOutput = false)
         {
             SECURITY_ATTRIBUTES sa{};
             sa.nLength = sizeof(SECURITY_ATTRIBUTES);
@@ -113,6 +115,11 @@ namespace Equinox
             while (ReadFile(readPipe, buffer, sizeof(buffer), &bytesRead, nullptr) && bytesRead > 0)
             {
                 outOutput.append(buffer, bytesRead);
+                if (streamOutput)
+                {
+                    std::cout.write(buffer, static_cast<std::streamsize>(bytesRead));
+                    std::cout.flush();
+                }
             }
 
             WaitForSingleObject(pi.hProcess, INFINITE);
@@ -646,7 +653,8 @@ namespace Equinox
     ScriptCompileResult ScriptCompiler::BuildProjectScripts(
         const std::filesystem::path& engineRoot,
         const std::filesystem::path& projectRoot,
-        u64 buildEpoch)
+        u64 buildEpoch,
+        bool streamOutput)
     {
         using Clock = std::chrono::steady_clock;
         const auto startTime = Clock::now();
@@ -654,6 +662,7 @@ namespace Equinox
         ScriptCompileResult result;
 
 #ifndef _WIN32
+        (void)streamOutput;
         result.RawOutput = "Runtime C++ MSBuild compilation is only supported on Windows.";
         result.Diagnostics.push_back({ {}, 0, 0, "PLATFORM", result.RawOutput, true });
         return result;
@@ -722,14 +731,15 @@ namespace Equinox
         if (std::filesystem::exists(outDllPath, ec))
             std::filesystem::remove(outDllPath, ec);
 
+        const std::wstring verbosity = streamOutput ? L"normal" : L"minimal";
         std::wstring cmd = L"\"" + msbuild.wstring() + L"\" \"" + vcxprojPath.wstring() +
             L"\" /t:Build /p:Configuration=" + std::wstring(config.begin(), config.end()) +
             L" /p:Platform=x64 /p:PdbOutputFile=\"" + pdbPath.wstring() +
-            L"\" /m /nologo /v:minimal";
+            L"\" /m /nologo /v:" + verbosity;
 
         i32 exitCode = -1;
         std::string rawOutput;
-        const bool launched = RunProcessCaptureOutput(cmd, buildDir, rawOutput, exitCode);
+        const bool launched = RunProcessCaptureOutput(cmd, buildDir, rawOutput, exitCode, streamOutput);
 
         const auto endTime = Clock::now();
         result.DurationSeconds = std::chrono::duration<f32>(endTime - startTime).count();

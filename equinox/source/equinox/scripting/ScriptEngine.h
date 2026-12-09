@@ -59,7 +59,7 @@ namespace Equinox
     public:
         // Called from App::LoadProject once FileSystem & AssetDatabase are ready,
         // BEFORE the initial scene is deserialized.
-        static void InitProject(Scene* activeScene);
+        static void InitProject(Scene* activeScene, bool enableHotReload = true);
 
         // Safely destroys all live Script instances in activeScene, stops file watching,
         // joins any in-flight MSBuild worker, and unloads the script DLL.

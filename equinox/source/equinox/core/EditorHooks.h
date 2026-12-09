@@ -81,6 +81,9 @@ namespace Equinox
         virtual PlayState GetPlayState() const { return PlayState::Editing; }
         virtual bool ConsumeStepRequest() { return false; }
 
+        // Optional runtime-only HUD toggles from a packaged GameConfig.
+        virtual void SetRuntimeShowFPS(bool) {}
+
         // ProjectPanel: current directory for file-drop ingestion.
         // Returns empty path if no panel is available.
         virtual std::filesystem::path GetProjectCurrentDir() = 0;

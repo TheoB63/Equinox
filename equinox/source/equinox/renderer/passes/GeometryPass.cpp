@@ -26,6 +26,7 @@ namespace Equinox
         RG::RenderGraph& rg, entt::registry& registry,
         const RG::ResourceHandle (&shadowHandles)[k_ShadowCascadeCount],
         RG::BufferHandle indirectBufferHandle,
+        RG::ResourceHandle sceneColor,
         RG::ResourceHandle sceneDepth,
         RG::ResourceHandle gtaoFinalAO)
     {
@@ -35,8 +36,8 @@ namespace Equinox
             RG::ResourceHandle entityIDTex;
             RG::ResourceHandle depthTex;
             RG::ResourceHandle shadowCascades[k_ShadowCascadeCount];
-            RG::ResourceHandle gtaoFinalAO;
             RG::BufferHandle indirectBuf;
+            RG::ResourceHandle gtaoAO;
         };
 
         GeometryOutput output;
@@ -44,18 +45,10 @@ namespace Equinox
         rg.AddPass<GeometryPassData>("GeometryPass",
                                      [&, sceneDepth](GeometryPassData& data, RG::RenderPassBuilder& builder)
                                      {
-                                         RG::TextureDesc desc;
-                                         desc.name = "SceneColor";
-                                         desc.width = m_CurrentView->targets->GetSceneColor()->GetWidth();
-                                         desc.height = m_CurrentView->targets->GetSceneColor()->GetHeight();
-                                         desc.format = RG::TextureFormat::RGBA16_Float;
-
-                                         auto vkTex = std::static_pointer_cast<VKTexture>(
-                                             m_CurrentView->targets->GetSceneColor());
-                                         data.outputTex = rg.ImportResource(desc,
-                                                                            (void*)vkTex->GetImage(),
-                                                                            (void*)vkTex->GetImageView(),
-                                                                            RG::ResourceState::ShaderResource);
+                                         // Continue the SceneColor resource chain created by SkyboxPass.
+                                         // Re-importing the same VkImage here gives the render graph a stale
+                                         // initial layout and causes invalid Vulkan image barriers.
+                                         data.outputTex = sceneColor;
 
                                          // Entity ID buffer (R32_UINT)
                                          RG::TextureDesc idDesc;
@@ -93,12 +86,6 @@ namespace Equinox
                                              if (shadowHandles[i].IsValid())
                                                  data.shadowCascades[i] = builder.Read(shadowHandles[i]);
                                          }
-
-                                         // pbr.frag samples gtaoFinal via Set 0 binding 4 — outside
-                                         // the RG's descriptor visibility. Explicit Read triggers the
-                                         // GENERAL → SHADER_READ_ONLY transition from GTAODenoise.
-                                         if (gtaoFinalAO.IsValid())
-                                             data.gtaoFinalAO = builder.Read(gtaoFinalAO);
 
                                          // Declare indirect buffer read (triggers compute-write→indirect-read barrier)
                                          data.indirectBuf = builder.ReadIndirectBuffer(indirectBufferHandle);

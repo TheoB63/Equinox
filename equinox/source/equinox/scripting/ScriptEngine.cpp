@@ -64,7 +64,7 @@ namespace Equinox
         }
     }
 
-    void ScriptEngine::InitProject(Scene* activeScene)
+    void ScriptEngine::InitProject(Scene* activeScene, bool enableHotReload)
     {
         if (s_ProjectInitialized)
             ShutdownProject(activeScene);
@@ -93,6 +93,16 @@ namespace Equinox
         //    can instantiate existing script classes right away.
         ++s_Epoch;
         const bool loadedExisting = ScriptModuleLoader::LoadExistingBuild(s_ProjectRoot, s_Epoch);
+
+        // Standalone packages are immutable, precompiled builds. Do not search
+        // for Visual Studio/MSBuild or start a watcher on a player's machine.
+        if (!enableHotReload)
+        {
+            if (!loadedExisting)
+                EQN_CORE_ERROR("[ScriptEngine] Runtime package has scripts but no ProjectScripts.dll was loadable.");
+            s_ProjectInitialized = true;
+            return;
+        }
 
         // 2. Compare current script files hash against last successful build hash.
         const u64 currentHash = ScriptCompiler::ComputeScriptsHash(s_ScriptsDir);

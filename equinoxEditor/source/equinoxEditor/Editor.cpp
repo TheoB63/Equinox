@@ -42,6 +42,7 @@
 #include "equinoxEditor/panels/ProfilerPanel.h"
 #include "equinoxEditor/panels/FrameDebuggerPanel.h"
 #include "equinoxEditor/panels/HistoryPanel.h"
+#include "equinoxEditor/panels/BuildPanel.h"
 #include "equinoxEditor/panels/TextureRemapDialog.h"
 
 #include "equinox/scripting/ScriptEngine.h"
@@ -175,6 +176,7 @@ namespace Equinox
         AddPanel(new ProfilerPanel());
         AddPanel(new FrameDebuggerPanel());
         AddPanel(new HistoryPanel());
+        AddPanel(new BuildPanel());
 
         ComponentDrawers::RegisterComponentDrawers();
 
@@ -763,6 +765,12 @@ namespace Equinox
                     SaveScene();
                 if (ImGui::MenuItem("Save Scene As...", "Ctrl+Shift+S"))
                     SaveSceneAs();
+                ImGui::Separator();
+                if (ImGui::MenuItem("Build Profiles..."))
+                {
+                    if (auto* buildPanel = GetPanel<BuildPanel>())
+                        buildPanel->Open();
+                }
                 ImGui::EndMenu();
             }
 

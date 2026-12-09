@@ -6,6 +6,7 @@
 #include <GLFW/glfw3.h>
 #include <GLFW/glfw3native.h>
 #include <commdlg.h>
+#include <shlobj.h>
 #endif
 
 namespace Equinox
@@ -50,6 +51,26 @@ namespace Equinox
 
 		if (GetSaveFileNameA(&ofn))
 			return fs::path(ofn.lpstrFile);
+#endif
+		return std::nullopt;
+	}
+
+	std::optional<fs::path> FileDialog::SelectFolder(const char* title)
+	{
+#ifdef _WIN32
+		BROWSEINFOA info{};
+		char path[MAX_PATH]{};
+		GLFWwindow* glfwWin = glfwGetCurrentContext();
+		info.hwndOwner = glfwWin ? glfwGetWin32Window(glfwWin) : nullptr;
+		info.pszDisplayName = path;
+		info.lpszTitle = title;
+		info.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE | BIF_USENEWUI;
+
+		PIDLIST_ABSOLUTE item = SHBrowseForFolderA(&info);
+		if (!item) return std::nullopt;
+		const bool ok = SHGetPathFromIDListA(item, path) != FALSE;
+		CoTaskMemFree(item);
+		if (ok) return fs::path(path);
 #endif
 		return std::nullopt;
 	}

@@ -63,6 +63,8 @@ project "Equinox"
       "Tracy",
       "vulkan-1",
       "shaderc_shared",
+      "shell32",
+      "ole32",
       "ws2_32",
       "dbghelp",
       "spirv-cross"

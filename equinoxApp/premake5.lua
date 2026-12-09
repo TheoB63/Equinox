@@ -67,7 +67,9 @@ project "EquinoxApp"
       "Equinox",
       "EquinoxEditor",
       "vulkan-1",
-      "shaderc_shared"
+      "shaderc_shared",
+      "shell32",
+      "ole32"
    }
 
    filter "configurations:Debug"

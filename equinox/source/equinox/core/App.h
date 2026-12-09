@@ -49,6 +49,8 @@ namespace Equinox
 
 		bool m_Running = true;
 		bool m_ProjectLoaded = false;
+		bool m_RuntimeLaunch = false;
+		std::filesystem::path m_StartupScenePath;
 	};
 
 	App* CreateApp(int argc, char** argv);

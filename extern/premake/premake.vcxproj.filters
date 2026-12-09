@@ -19,8 +19,14 @@
     <Filter Include="..\equinoxApp">
       <UniqueIdentifier>{1A785490-8638-D0C6-4F73-1944BBF214A3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="..\equinoxBuildTool">
+      <UniqueIdentifier>{C7405597-33A2-32A5-BC0F-795728706964}</UniqueIdentifier>
+    </Filter>
     <Filter Include="..\equinoxEditor">
       <UniqueIdentifier>{E05B29EA-CC54-483C-F586-2DC1E1DE2748}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="..\equinoxRuntime">
+      <UniqueIdentifier>{1D010C40-8917-0AD6-D28E-95F73EE4DA5D}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -33,8 +39,14 @@
     <None Include="..\..\equinoxApp\premake5.lua">
       <Filter>..\equinoxApp</Filter>
     </None>
+    <None Include="..\..\equinoxBuildTool\premake5.lua">
+      <Filter>..\equinoxBuildTool</Filter>
+    </None>
     <None Include="..\..\equinoxEditor\premake5.lua">
       <Filter>..\equinoxEditor</Filter>
+    </None>
+    <None Include="..\..\equinoxRuntime\premake5.lua">
+      <Filter>..\equinoxRuntime</Filter>
     </None>
     <None Include="..\..\premake5.lua">
       <Filter>..</Filter>
