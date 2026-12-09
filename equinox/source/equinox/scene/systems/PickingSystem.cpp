@@ -54,6 +54,8 @@ namespace Equinox
 
 		VulkanContext::Get().ImmediateSubmit([&](VkCommandBuffer cmd)
 		{
+			// EntityID ends every frame in COLOR_ATTACHMENT_OPTIMAL — it's
+			// written by GeometryPass and has no downstream RG reader.
 			VkImageMemoryBarrier2 barrier{ VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2 };
 			barrier.srcStageMask  = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
 			barrier.srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;

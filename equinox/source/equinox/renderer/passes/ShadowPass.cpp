@@ -167,11 +167,8 @@ namespace Equinox
                                                vkCmdBindIndexBuffer(cmd, ib->GetVulkanBuffer(), 0,
                                                                     VK_INDEX_TYPE_UINT32);
 
-                                               // Indirect draw — per-cascade cull region writes independent instanceCount values,
-                                               // so shadow casters outside the camera frustum but inside the cascade still render.
-                                               // Region layout within each view: [camera | C0 | C1 | C2 | C3], each of size
-                                               // k_IndirectRegionStride. Views are stacked in the shared buffer: view N starts
-                                               // at region (N * k_IndirectRegionsPerView).
+                                               // Per-view region layout: [camera | C0 | C1 | C2 | C3].
+                                               // View N starts at region (N * k_IndirectRegionsPerView).
                                                const u32 viewBaseRegion = m_CurrentView->viewIndex *
                                                    RenderPipeline::k_IndirectRegionsPerView;
                                                const u32 cmdIndex = (viewBaseRegion + data.cascadeIndex + 1) *

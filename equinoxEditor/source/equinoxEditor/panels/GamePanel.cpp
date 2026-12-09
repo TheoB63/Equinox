@@ -95,6 +95,9 @@ namespace Equinox
             const bool haveBackend = Renderer::GetBackend() && Renderer::GetBackend()->GetAPI() ==
                 RenderBackend::API::Vulkan;
 
+            // Resolve the camera before BeginViewport so the viewport can
+            // lock to its aspect (letterbox/pillarbox). No camera → free
+            // aspect fallback for the placeholder text.
             CameraParams camera;
             float camAspect = 0.0f;
             const bool haveCamera = scene && haveBackend
@@ -104,10 +107,6 @@ namespace Equinox
 
             if (haveCamera && m_TargetsAllocated)
             {
-                // Queue this view for rendering in RS::Update. The scene
-                // view's ImGui pass (which finalizes the frame after every
-                // view's subgraph has recorded into the same primary cmd
-                // buffer) will sample this LDR via ImGui::Image below.
                 RenderView gameView;
                 gameView.targets = &m_Targets;
                 gameView.camera = camera;

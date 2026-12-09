@@ -11,22 +11,9 @@
 
 namespace Equinox
 {
-    // Layout of per-view descriptor sets allocated from ViewResources::descPool.
-    // Matches the bindings declared in InitGlobalUniforms / InitPostProcessResources / InitAOResources
-    // See those for binding-by-binding details.
-    //
-    // Capacity totals (per view):
-    //   Sets:                9  (1 global + 4 PP + 3 GTAO + 1 outline + 1 grid)
-    //   UNIFORM_BUFFER:      5  (global, PP composite ×4, GTAO main)
-    //   STORAGE_IMAGE:       4  (GTAO prefilter, main, denoise × 2)
-    //   COMBINED_IMG_SAMP:  18  (global: IBL ×3 + GTAO final;
-    //                             PP: 2 samplers × 4 sets = 8;
-    //                             GTAO: prefilter 1 + main 1 + denoise 2 = 4;
-    //                             outline: 3; grid: 1)
-    //
-    // The pool is sized slightly above these numbers to absorb future binding
-    // growth without revisiting pool sizes on every shader tweak.
-    
+    // Per-view descriptor pool capacity. 9 sets per view (1 global, 4 PP,
+    // 3 GTAO, 1 outline, 1 grid); binding counts sized above the minimum
+    // so future binding additions don't force a pool-size revisit.    
     static constexpr u32 k_ViewPoolMaxSets = 16;
     static constexpr u32 k_ViewPoolUniformBufferCount = 12;
     static constexpr u32 k_ViewPoolStorageImageCount = 12;
@@ -56,11 +43,7 @@ namespace Equinox
             WriteViewGTAOSets(vr, targets);
             WriteViewOutlineSet(vr, targets);
             WriteViewGridSet(vr, targets);
-            // Global Set 0 bindings 4 + 5 reference per-view GTAO final
-            // texture + GTAO UBO, which point at new textures after
-            // RecreateViewTextures. Rewrite the whole global set to stay
-            // in sync (IBL bindings 1-3 are shared, rewriting them is a
-            // no-op).
+            // Set 0 bindings 4 + 5 reference the recreated GTAO textures.
             WriteViewGlobalSet(vr);
         }
 
@@ -140,7 +123,7 @@ namespace Equinox
 
     void RenderPipeline::RecreateViewTextures(ViewResources& vr, u32 halfW, u32 halfH)
     {
-        // Bloom half-res RGBA16F textures (ping-pong)
+        // Bloom half-res RGBA16F textures
         vr.bloomA = Texture::Create(halfW, halfH, TextureFormat::RGBA16F);
         vr.bloomB = Texture::Create(halfW, halfH, TextureFormat::RGBA16F);
 
@@ -164,7 +147,9 @@ namespace Equinox
 
         VkDevice device = VulkanContext::Get().GetDevice();
 
-        // Binding 0 — per-view GlobalUBO
+        // Set 0 bindings: 0=GlobalUBO, 1-3=IBL (shared), 4=GTAO final, 5=GTAO UBO.
+        // IBL bindings are skipped if InitIBLResources hasn't run yet;
+        // ReloadSkybox/InitIBLResources rewrites every cached view afterwards.
         VkDescriptorBufferInfo globalBuf{};
         globalBuf.buffer = vr.globalUniformBuffer->GetVulkanBuffer();
         globalBuf.offset = 0;
@@ -501,9 +486,8 @@ namespace Equinox
 
         VkDevice device = VulkanContext::Get().GetDevice();
 
-        // Binding 0 — per-view GlobalUBO (grid shader reads viewProj via Set 0
-        // in its desc-set-0 binding slot, but the existing layout routes the
-        // UBO through binding 0 of the grid set itself; keep parity here).
+        // Binding 0 sources viewProj from the per-view GlobalUBO (grid
+        // layout binds it directly, not via Set 0).
         VkDescriptorBufferInfo gridUBOInfo{};
         gridUBOInfo.buffer = vr.globalUniformBuffer->GetVulkanBuffer();
         gridUBOInfo.offset = 0;
@@ -535,8 +519,7 @@ namespace Equinox
 
     void RenderPipeline::DestroyViewResources(ViewResources& vr)
     {
-        // Textures + UBO buffers release via shared_ptr reset. The pool
-        // destruction frees every allocated descriptor set in one call.
+        // Pool destruction frees every descriptor set allocated from it.
         vr.bloomA.reset();
         vr.bloomB.reset();
         vr.gtaoLinearDepth.reset();

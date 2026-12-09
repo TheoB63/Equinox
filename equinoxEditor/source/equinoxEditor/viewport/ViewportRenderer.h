@@ -10,58 +10,55 @@
 
 namespace Equinox
 {
-	class RenderingSystem;
-	class Texture;
+    class RenderingSystem;
+    class Texture;
 
-	class ViewportRenderer
-	{
-	public:
-		using ResizeFn = std::function<void(u32, u32)>;
-		
-		ViewportRenderer() = default;
-		~ViewportRenderer();
+    class ViewportRenderer
+    {
+    public:
+        using ResizeFn = std::function<void(u32, u32)>;
 
-		// Detect size change (fires m_OnResize) + capture bounds/focus/hover.
-		// Called once per frame just before DrawSceneTexture, inside the
-		// owning ImGui window.
-		//
-		// aspectRatio = 0: free aspect — inner rect fills the panel content
-		// region (Scene panel behavior). aspectRatio > 0: lock the inner
-		// rect to that aspect and center within the panel (Game panel —
-		// mimics Unity's game view letterbox/pillar-box).
-		void BeginViewport(float aspectRatio = 0.0f);
+        ViewportRenderer() = default;
+        ~ViewportRenderer();
 
-		// Rebind descriptor set if scene texture changed, then ImGui::Image it.
-		// Scene panel overload reads RenderingSystem::GetSceneColor(); the direct
-		// texture overload is used by GamePanel (its own FrameTargets LDR output).
-		void DrawSceneTexture(RenderingSystem* renderingSystem);
-		void DrawSceneTexture(const std::shared_ptr<Texture>& texture);
+        // Detect size change (fires m_OnResize) + capture bounds/focus/hover.
+        // Call once per frame just before DrawSceneTexture.
+        //
+        // aspectRatio == 0: inner rect fills the panel (Scene panel).
+        // aspectRatio > 0:  lock to that aspect and center — letterbox or
+        //                    pillarbox bars fill the remainder (Game panel).
+        void BeginViewport(float aspectRatio = 0.0f);
 
-		// Applied from the panel's resize callback so viewport state stays in sync
-		// with the authoritative size used by RenderingSystem + EditorCamera.
-		void SetSize(u32 width, u32 height);
+        // Rebind descriptor set if scene texture changed, then ImGui::Image it.
+        // Scene panel overload reads RenderingSystem::GetSceneColor(); the direct
+        // texture overload is used by GamePanel (its own FrameTargets LDR output).
+        void DrawSceneTexture(RenderingSystem* renderingSystem);
+        void DrawSceneTexture(const std::shared_ptr<Texture>& texture);
 
-		// Per-instance resize handler fired by BeginViewport on dimension change.
-		// Scene panel: resizes RS::m_SceneTargets + EditorCamera. Game panel:
-		// resizes its own FrameTargets. Replaces the single-subscriber
-		// RenderResizeEvent bus that assumed one scene viewport.
-		void SetOnResize(ResizeFn fn) { m_OnResize = std::move(fn); }
-		
-		const Vec2&  GetSize()    const { return m_Size; }
-		const ImVec2* GetBounds() const { return m_Bounds; }
-		bool IsFocused() const { return m_IsFocused; }
-		bool IsHovered() const { return m_IsHovered; }
+        // Applied from the panel's resize callback so viewport state stays in sync
+        // with the authoritative size used by RenderingSystem + EditorCamera.
+        void SetSize(u32 width, u32 height);
 
-	private:
-		Vec2   m_Size = { 0.0f, 0.0f };
-		ImVec2 m_Bounds[2] = {};
-		bool   m_IsFocused = false;
-		bool   m_IsHovered = false;
-		
-		ResizeFn m_OnResize;
+        // Fired by BeginViewport on dimension change. Scene panel resizes
+        // RS::m_SceneTargets + EditorCamera; GamePanel resizes its own
+        // FrameTargets. Per-instance so multi-view stays independent.
+        void SetOnResize(ResizeFn fn) { m_OnResize = std::move(fn); }
 
-		// Per-instance to avoid leaking across editor teardown.
-		VkDescriptorSet          m_SceneDS = VK_NULL_HANDLE;
-		std::shared_ptr<Texture> m_LastSceneTex = nullptr;
-	};
+        const Vec2& GetSize() const { return m_Size; }
+        const ImVec2* GetBounds() const { return m_Bounds; }
+        bool IsFocused() const { return m_IsFocused; }
+        bool IsHovered() const { return m_IsHovered; }
+
+    private:
+        Vec2 m_Size = {0.0f, 0.0f};
+        ImVec2 m_Bounds[2] = {};
+        bool m_IsFocused = false;
+        bool m_IsHovered = false;
+
+        ResizeFn m_OnResize;
+
+        // Per-instance to avoid leaking across editor teardown.
+        VkDescriptorSet m_SceneDS = VK_NULL_HANDLE;
+        std::shared_ptr<Texture> m_LastSceneTex = nullptr;
+    };
 }

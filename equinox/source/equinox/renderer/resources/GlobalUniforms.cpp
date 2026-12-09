@@ -7,6 +7,8 @@
 
 namespace Equinox
 {
+    // Creates the shared Set 0 layout. The per-view UBO + descriptor set
+    // are allocated lazily by EnsureViewResources; see ViewResources.cpp.
     void RenderPipeline::InitGlobalUniforms()
     {
         VkDevice device = VulkanContext::Get().GetDevice();
@@ -52,6 +54,8 @@ namespace Equinox
         vkCreateDescriptorSetLayout(device, &layoutInfo, nullptr, &m_GlobalSetLayout);
     }
     
+    // Writes the per-view GlobalUBO content into m_CurrentViewResources
+    // (set by PrepareForTargets). Buffer write only — safe to reorder with
     void RenderPipeline::UpdateGlobalUniforms(const CameraParams& camera, const CascadeData& cascades,
                                               const DirectionalLightShadowParams& shadowParams)
     {
