@@ -378,6 +378,7 @@
     <ClCompile Include="source\equinox\renderer\shader\ShaderCompiler.cpp" />
     <ClCompile Include="source\equinox\renderer\shader\ShaderLibrary.cpp" />
     <ClCompile Include="source\equinox\renderer\shader\ShaderWatcher.cpp" />
+    <ClCompile Include="source\equinox\renderer\ViewResources.cpp" />
     <ClCompile Include="source\equinox\resources\Asset.cpp" />
     <ClCompile Include="source\equinox\resources\AssetDatabase.cpp" />
     <ClCompile Include="source\equinox\resources\AssetManager.cpp" />

@@ -18,138 +18,164 @@
 
 namespace Equinox
 {
-	using namespace Component;
+    using namespace Component;
 
-	// Camera-space Z-prepass. Fills SceneDepth with opaque geometry before
-	// GTAO and the forward GeometryPass run. Opaque-only — cutouts and
-	// transparents write their depth in GeometryPass (with LESS_EQUAL, so
-	// opaque depth written here wins). Reuses indirect region 0 (the camera
-	// frustum cull region), same as GeometryPass's opaque draws.
-	RG::ResourceHandle RenderPipeline::AddDepthPrepass(
-		RG::RenderGraph& rg, entt::registry& registry,
-		RG::BufferHandle indirectBufferHandle)
-	{
-		struct DepthPrepassData
-		{
-			RG::ResourceHandle depthTex;
-			RG::BufferHandle   indirectBuf;
-		};
+    // Camera-space Z-prepass. Fills SceneDepth with opaque geometry before
+    // GTAO and the forward GeometryPass run. Opaque-only — cutouts and
+    // transparents write their depth in GeometryPass (with LESS_EQUAL, so
+    // opaque depth written here wins). Reuses indirect region 0 (the camera
+    // frustum cull region), same as GeometryPass's opaque draws.
+    RG::ResourceHandle RenderPipeline::AddDepthPrepass(
+        RG::RenderGraph& rg, entt::registry& registry,
+        RG::BufferHandle indirectBufferHandle)
+    {
+        struct DepthPrepassData
+        {
+            RG::ResourceHandle depthTex;
+            RG::BufferHandle indirectBuf;
+        };
 
-		RG::ResourceHandle depthHandle;
+        RG::ResourceHandle depthHandle;
 
-		rg.AddPass<DepthPrepassData>("DepthPrepass",
-			[&](DepthPrepassData& data, RG::RenderPassBuilder& builder)
-			{
-				RG::TextureDesc depthDesc;
-				depthDesc.name   = "SceneDepth";
-				depthDesc.width  = m_CurrentView->targets->GetSceneDepth()->GetWidth();
-				depthDesc.height = m_CurrentView->targets->GetSceneDepth()->GetHeight();
-				depthDesc.format = RG::TextureFormat::D32_Float;
+        rg.AddPass<DepthPrepassData>("DepthPrepass",
+                                     [&](DepthPrepassData& data, RG::RenderPassBuilder& builder)
+                                     {
+                                         RG::TextureDesc depthDesc;
+                                         depthDesc.name = "SceneDepth";
+                                         depthDesc.width = m_CurrentView->targets->GetSceneDepth()->GetWidth();
+                                         depthDesc.height = m_CurrentView->targets->GetSceneDepth()->GetHeight();
+                                         depthDesc.format = RG::TextureFormat::D32_Float;
 
-				auto vkDepth = std::static_pointer_cast<VKTexture>(m_CurrentView->targets->GetSceneDepth());
-				data.depthTex = rg.ImportResource(depthDesc,
-					(void*)vkDepth->GetImage(),
-					(void*)vkDepth->GetImageView(),
-					RG::ResourceState::Undefined);
+                                         auto vkDepth = std::static_pointer_cast<VKTexture>(
+                                             m_CurrentView->targets->GetSceneDepth());
+                                         data.depthTex = rg.ImportResource(depthDesc,
+                                                                           (void*)vkDepth->GetImage(),
+                                                                           (void*)vkDepth->GetImageView(),
+                                                                           RG::ResourceState::Undefined);
 
-				VkClearValue depthClear{};
-				depthClear.depthStencil = { 1.0f, 0 };
-				data.depthTex = builder.WriteDepth(data.depthTex,
-					VK_ATTACHMENT_LOAD_OP_CLEAR, VK_ATTACHMENT_STORE_OP_STORE, depthClear);
+                                         VkClearValue depthClear{};
+                                         depthClear.depthStencil = {1.0f, 0};
+                                         data.depthTex = builder.WriteDepth(data.depthTex,
+                                                                            VK_ATTACHMENT_LOAD_OP_CLEAR,
+                                                                            VK_ATTACHMENT_STORE_OP_STORE, depthClear);
 
-				data.indirectBuf = builder.ReadIndirectBuffer(indirectBufferHandle);
+                                         data.indirectBuf = builder.ReadIndirectBuffer(indirectBufferHandle);
 
-				depthHandle = data.depthTex;
-			},
-			[this, &registry](DepthPrepassData& data, RG::RenderPassContext& ctx)
-			{
-				VkCommandBuffer cmd = ctx.commandBuffer;
+                                         depthHandle = data.depthTex;
+                                     },
+                                     [this, &registry](DepthPrepassData& data, RG::RenderPassContext& ctx)
+                                     {
+                                         VkCommandBuffer cmd = ctx.commandBuffer;
 
-				m_System.m_FrameDebugger.BeginCapturePass("DepthPrepass", "SceneDepth", true,
-					{ "depthPrepass", 0, VK_CULL_MODE_BACK_BIT, VK_POLYGON_MODE_FILL, false, true, true, false });
+                                         m_System.m_FrameDebugger.BeginCapturePass("DepthPrepass", "SceneDepth", true,
+                                             {
+                                                 "depthPrepass", 0, VK_CULL_MODE_BACK_BIT, VK_POLYGON_MODE_FILL, false,
+                                                 true, true, false
+                                             });
 
-				if (!m_DepthPrepassPipeline) { EQN_CORE_ERROR("DepthPrepass pipeline is null!"); m_System.m_FrameDebugger.EndCapturePass(); return; }
+                                         if (!m_DepthPrepassPipeline)
+                                         {
+                                             EQN_CORE_ERROR("DepthPrepass pipeline is null!");
+                                             m_System.m_FrameDebugger.EndCapturePass();
+                                             return;
+                                         }
 
-				VkDescriptorSet bindlessSet = VulkanContext::Get().GetBindlessSet().GetSet();
-				VkDescriptorSet sets[] = {
-					m_GlobalDescriptorSet,
-					bindlessSet,
-					MaterialSystem::GetDescriptorSet(),
-					m_LightDescSet,
-					BoneMatrixBuffer::GetDescriptorSet(),
-					m_ObjectSSBODescSet
-				};
+                                         VkDescriptorSet bindlessSet = VulkanContext::Get().GetBindlessSet().GetSet();
+                                         VkDescriptorSet sets[] = {
+                                             m_CurrentViewResources->globalDescriptorSet,
+                                             bindlessSet,
+                                             MaterialSystem::GetDescriptorSet(),
+                                             m_LightDescSet,
+                                             BoneMatrixBuffer::GetDescriptorSet(),
+                                             m_ObjectSSBODescSet
+                                         };
 
-				m_DepthPrepassPipeline->Bind(cmd);
-				vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-					m_DepthPrepassPipeline->GetLayout(), 0, 6, sets, 0, nullptr);
+                                         m_DepthPrepassPipeline->Bind(cmd);
+                                         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                                                 m_DepthPrepassPipeline->GetLayout(), 0, 6, sets, 0,
+                                                                 nullptr);
 
-				RG::RenderGraph::ResourceNode* res = (RG::RenderGraph::ResourceNode*)ctx.GetResource(data.depthTex);
-				VkViewport viewport{};
-				viewport.width    = (float)res->desc.width;
-				viewport.height   = (float)res->desc.height;
-				viewport.maxDepth = 1.0f;
-				vkCmdSetViewport(cmd, 0, 1, &viewport);
+                                         RG::RenderGraph::ResourceNode* res = (RG::RenderGraph::ResourceNode*)ctx.
+                                             GetResource(data.depthTex);
+                                         VkViewport viewport{};
+                                         viewport.width = (float)res->desc.width;
+                                         viewport.height = (float)res->desc.height;
+                                         viewport.maxDepth = 1.0f;
+                                         vkCmdSetViewport(cmd, 0, 1, &viewport);
 
-				VkRect2D scissor{};
-				scissor.extent = { res->desc.width, res->desc.height };
-				vkCmdSetScissor(cmd, 0, 1, &scissor);
+                                         VkRect2D scissor{};
+                                         scissor.extent = {res->desc.width, res->desc.height};
+                                         vkCmdSetScissor(cmd, 0, 1, &scissor);
 
-				bool currentSkinned = false;
+                                         bool currentSkinned = false;
 
-				// Opaque-only: cutouts and transparents write their depth in
-				// GeometryPass (LESS_EQUAL, so opaque depth written here wins).
-				for (const auto& dc : m_System.m_DrawList.opaque)
-				{
-					auto mesh = dc.model->GetMesh(dc.meshIndex);
-					auto vb = std::static_pointer_cast<VKVertexBuffer>(mesh->GetVertexBuffer());
-					auto ib = std::static_pointer_cast<VKIndexBuffer>(mesh->GetIndexBuffer());
-					if (!vb || !ib) continue;
+                                         // Opaque-only: cutouts and transparents write their depth in
+                                         // GeometryPass (LESS_EQUAL, so opaque depth written here wins).
+                                         for (const auto& dc : m_System.m_DrawList.opaque)
+                                         {
+                                             auto mesh = dc.model->GetMesh(dc.meshIndex);
+                                             auto vb = std::static_pointer_cast<
+                                                 VKVertexBuffer>(mesh->GetVertexBuffer());
+                                             auto ib = std::static_pointer_cast<VKIndexBuffer>(mesh->GetIndexBuffer());
+                                             if (!vb || !ib) continue;
 
-					if (dc.isSkinned != currentSkinned)
-					{
-						currentSkinned = dc.isSkinned;
-						if (currentSkinned && m_DepthPrepassSkinnedPipeline)
-						{
-							m_DepthPrepassSkinnedPipeline->Bind(cmd);
-							vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-								m_DepthPrepassSkinnedPipeline->GetLayout(), 0, 6, sets, 0, nullptr);
-						}
-						else
-						{
-							m_DepthPrepassPipeline->Bind(cmd);
-							vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-								m_DepthPrepassPipeline->GetLayout(), 0, 6, sets, 0, nullptr);
-						}
-					}
+                                             if (dc.isSkinned != currentSkinned)
+                                             {
+                                                 currentSkinned = dc.isSkinned;
+                                                 if (currentSkinned && m_DepthPrepassSkinnedPipeline)
+                                                 {
+                                                     m_DepthPrepassSkinnedPipeline->Bind(cmd);
+                                                     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                                                             m_DepthPrepassSkinnedPipeline->GetLayout(),
+                                                                             0, 6, sets, 0, nullptr);
+                                                 }
+                                                 else
+                                                 {
+                                                     m_DepthPrepassPipeline->Bind(cmd);
+                                                     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                                                             m_DepthPrepassPipeline->GetLayout(), 0, 6,
+                                                                             sets, 0, nullptr);
+                                                 }
+                                             }
 
-					VkBuffer vbuf[] = { vb->GetVulkanBuffer() };
-					VkDeviceSize offsets[] = { 0 };
-					vkCmdBindVertexBuffers(cmd, 0, 1, vbuf, offsets);
-					vkCmdBindIndexBuffer(cmd, ib->GetVulkanBuffer(), 0, VK_INDEX_TYPE_UINT32);
+                                             VkBuffer vbuf[] = {vb->GetVulkanBuffer()};
+                                             VkDeviceSize offsets[] = {0};
+                                             vkCmdBindVertexBuffers(cmd, 0, 1, vbuf, offsets);
+                                             vkCmdBindIndexBuffer(cmd, ib->GetVulkanBuffer(), 0, VK_INDEX_TYPE_UINT32);
 
-					// Camera region of the indirect buffer (region 0).
-					VkDeviceSize indirectOffset = dc.gpuObjectIndex * sizeof(VkDrawIndexedIndirectCommand);
-					vkCmdDrawIndexedIndirect(cmd, m_IndirectBuffer, indirectOffset, 1,
-						sizeof(VkDrawIndexedIndirectCommand));
+                                             // Camera region of the indirect buffer (region 0 within
+                                             // this view's range; view N starts at region
+                                             // N * k_IndirectRegionsPerView).
+                                             const u32 viewBaseRegion = m_CurrentView->viewIndex *
+                                                 RenderPipeline::k_IndirectRegionsPerView;
+                                             const u32 cmdIndex = viewBaseRegion *
+                                                 RenderPipeline::k_IndirectRegionStride + dc.gpuObjectIndex;
+                                             VkDeviceSize indirectOffset = cmdIndex * sizeof(
+                                                 VkDrawIndexedIndirectCommand);
+                                             vkCmdDrawIndexedIndirect(cmd, m_IndirectBuffer, indirectOffset, 1,
+                                                                      sizeof(VkDrawIndexedIndirectCommand));
 
-					if (m_System.m_FrameDebugger.state == DebuggerState::CaptureRequested)
-					{
-						std::string entName = "Entity";
-						if (dc.entity != entt::null && registry.valid(dc.entity) && registry.any_of<Component::Tag>(dc.entity))
-							entName = registry.get<Component::Tag>(dc.entity).Value;
-						m_System.m_FrameDebugger.CaptureIndirectDraw("DepthPrepass",
-							dc.model->GetName() + "[" + std::to_string(dc.meshIndex) + "]",
-							entName, dc.entityIndex, ib->GetCount(), dc.gpuObjectIndex, indirectOffset,
-							{ "depthPrepass", 0, static_cast<u32>(VK_CULL_MODE_BACK_BIT),
-							  VK_POLYGON_MODE_FILL, dc.isSkinned, true, true, false });
-					}
-				}
+                                             if (m_System.m_FrameDebugger.state == DebuggerState::CaptureRequested)
+                                             {
+                                                 std::string entName = "Entity";
+                                                 if (dc.entity != entt::null && registry.valid(dc.entity) && registry.
+                                                     any_of<Component::Tag>(dc.entity))
+                                                     entName = registry.get<Component::Tag>(dc.entity).Value;
+                                                 m_System.m_FrameDebugger.CaptureIndirectDraw("DepthPrepass",
+                                                     dc.model->GetName() + "[" + std::to_string(dc.meshIndex) + "]",
+                                                     entName, dc.entityIndex, ib->GetCount(), dc.gpuObjectIndex,
+                                                     indirectOffset,
+                                                     {
+                                                         "depthPrepass", 0, static_cast<u32>(VK_CULL_MODE_BACK_BIT),
+                                                         VK_POLYGON_MODE_FILL, dc.isSkinned, true, true, false
+                                                     });
+                                             }
+                                         }
 
-				m_System.m_FrameDebugger.EndCapturePass();
-			}
-		);
+                                         m_System.m_FrameDebugger.EndCapturePass();
+                                     }
+        );
 
-		return depthHandle;
-	}
+        return depthHandle;
+    }
 }

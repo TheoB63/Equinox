@@ -9,98 +9,112 @@
 
 namespace Equinox
 {
-	std::unique_ptr<RenderBackend> Renderer::s_Backend = nullptr;
-	FrameData* Renderer::s_FrameData = nullptr;
+    std::unique_ptr<RenderBackend> Renderer::s_Backend = nullptr;
+    FrameData* Renderer::s_FrameData = nullptr;
 
-	void Renderer::Init(void* windowHandle)
-	{
-		s_Backend = RenderBackend::Create();
-		s_Backend->Init(windowHandle);
-		MaterialSystem::Init();
-	}
+    void Renderer::Init(void* windowHandle)
+    {
+        s_Backend = RenderBackend::Create();
+        s_Backend->Init(windowHandle);
+        MaterialSystem::Init();
+    }
 
-	void Renderer::Shutdown()
-	{
-		// Wait for all GPU work to complete BEFORE destroying any resources.
-		// MaterialSystem::Shutdown() frees its SSBO buffer directly (no deferred
-		// deletion), so in-flight command buffers must have finished first.
-		WaitForGPU();
-		MaterialSystem::Shutdown();
-		if (s_Backend)
-		{
-			s_Backend->Shutdown();
-			s_Backend.reset();
-		}
-	}
+    void Renderer::Shutdown()
+    {
+        // Wait for all GPU work to complete BEFORE destroying any resources.
+        // MaterialSystem::Shutdown() frees its SSBO buffer directly (no deferred
+        // deletion), so in-flight command buffers must have finished first.
+        WaitForGPU();
+        MaterialSystem::Shutdown();
+        if (s_Backend)
+        {
+            s_Backend->Shutdown();
+            s_Backend.reset();
+        }
+    }
 
-	void Renderer::WaitForGPU()
-	{
-		vkDeviceWaitIdle(VulkanContext::Get().GetDevice());
-	}
+    void Renderer::WaitForGPU()
+    {
+        vkDeviceWaitIdle(VulkanContext::Get().GetDevice());
+    }
 
-	void Renderer::FlushDeletionQueues()
-	{
-		VulkanContext::Get().FlushAllDeletionQueues();
-	}
+    void Renderer::FlushDeletionQueues()
+    {
+        VulkanContext::Get().FlushAllDeletionQueues();
+    }
 
-	void Renderer::SetFrameData(FrameData* frameData)
-	{
-		s_FrameData = frameData;
-	}
+    void Renderer::SetFrameData(FrameData* frameData)
+    {
+        s_FrameData = frameData;
+    }
 
-	void Renderer::BeginFrame(u64 frameIndex)
-	{
-		s_Backend->AcquireImage(frameIndex);
-	}
+    void Renderer::BeginFrame(u64 frameIndex)
+    {
+        s_Backend->AcquireImage(frameIndex);
+    }
 
-	void Renderer::EndFrame()
-	{
-		// No-op — submission happens in ExecuteGraph
-	}
+    void Renderer::EndFrame()
+    {
+        // No-op — submission happens in ExecuteGraph
+    }
 
-	void Renderer::OnResize(u32 width, u32 height)
-	{
-		s_Backend->OnResize(width, height);
-	}
+    void Renderer::OnResize(u32 width, u32 height)
+    {
+        s_Backend->OnResize(width, height);
+    }
 
-	void Renderer::ExecuteGraph(RG::RenderGraph& graph, u64 frameIndex, GPUTimerPool* timers)
-	{
-		EQN_PROFILE_FUNCTION();
-		
-		// Get the primary command buffer for this frame
-		VkCommandBuffer primaryCmd = (VkCommandBuffer)s_Backend->GetFrameCommandBuffer(frameIndex);
+    void* Renderer::BeginPrimaryCmd(u64 frameIndex)
+    {
+        EQN_PROFILE_FUNCTION();
 
-		// Begin Primary
-		VkCommandBufferBeginInfo beginInfo{ VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
-		beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-		vkBeginCommandBuffer(primaryCmd, &beginInfo);
+        VkCommandBuffer primaryCmd = (VkCommandBuffer)s_Backend->GetFrameCommandBuffer(frameIndex);
 
-		// Execute the render graph — barriers + recording + secondary execution
-		graph.Execute(primaryCmd, timers);
+        VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+        beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+        vkBeginCommandBuffer(primaryCmd, &beginInfo);
+        return primaryCmd;
+    }
 
-		// Present Barrier for Swapchain Image
-		auto* vkBackend = static_cast<VulkanBackend*>(s_Backend.get());
-		VkImage swapchainImage = vkBackend->GetSwapchain().GetImage(vkBackend->GetSwapchain().GetCurrentFrameIndex());
+    void Renderer::RecordGraph(void* cmd, RG::RenderGraph& graph, GPUTimerPool* timers)
+    {
+        graph.Execute((VkCommandBuffer)cmd, timers);
+    }
 
-		VkImageMemoryBarrier barrier{ VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER };
-		barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-		barrier.dstAccessMask = 0;
-		barrier.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-		barrier.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-		barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		barrier.image = swapchainImage;
-		barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+    void Renderer::EndPrimaryCmdAndSubmit(void* cmd, u64 frameIndex)
+    {
+        VkCommandBuffer primaryCmd = (VkCommandBuffer)cmd;
 
-		vkCmdPipelineBarrier(primaryCmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+        // Present Barrier for Swapchain Image
+        auto* vkBackend = static_cast<VulkanBackend*>(s_Backend.get());
+        VkImage swapchainImage = vkBackend->GetSwapchain().GetImage(vkBackend->GetSwapchain().GetCurrentFrameIndex());
 
-		// End Primary
-		vkEndCommandBuffer(primaryCmd);
+        VkImageMemoryBarrier barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+        barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        barrier.dstAccessMask = 0;
+        barrier.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        barrier.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+        barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.image = swapchainImage;
+        barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
 
-		// Submit to GPU + Present
-		{
-			EQN_PROFILE_SCOPE("Vulkan::SubmitAndPresent");
-			s_Backend->SubmitFrame(frameIndex, primaryCmd);
-		}
-	}
+        vkCmdPipelineBarrier(primaryCmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                             VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+
+        vkEndCommandBuffer(primaryCmd);
+
+        {
+            EQN_PROFILE_SCOPE("Vulkan::SubmitAndPresent");
+            s_Backend->SubmitFrame(frameIndex, primaryCmd);
+        }
+    }
+
+    void Renderer::ExecuteGraph(RG::RenderGraph& graph, u64 frameIndex, GPUTimerPool* timers)
+    {
+        EQN_PROFILE_FUNCTION();
+
+        void* cmd = BeginPrimaryCmd(frameIndex);
+        RecordGraph(cmd, graph, timers);
+        EndPrimaryCmdAndSubmit(cmd, frameIndex);
+    }
 }
