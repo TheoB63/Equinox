@@ -39,7 +39,8 @@ namespace Equinox
     bool ScriptModuleLoader::LoadVersioned(
         const std::filesystem::path& sourceDllPath,
         const std::filesystem::path& assembliesDir,
-        u64 epoch)
+        u64 epoch,
+        bool shadowCopy)
     {
 #ifndef _WIN32
         return false;
@@ -51,19 +52,21 @@ namespace Equinox
             return false;
         }
 
-        std::filesystem::create_directories(assembliesDir, ec);
-        const std::filesystem::path versionedDll =
-            assembliesDir / ("ProjectScripts_" + std::to_string(epoch) + ".dll");
-
-        if (!std::filesystem::copy_file(
-                sourceDllPath,
-                versionedDll,
-                std::filesystem::copy_options::overwrite_existing,
-                ec))
+        std::filesystem::path versionedDll = sourceDllPath;
+        if (shadowCopy)
         {
-            EQN_CORE_ERROR("[ScriptModuleLoader] Failed to shadow-copy '{}' -> '{}': {}",
-                           sourceDllPath.string(), versionedDll.string(), ec.message());
-            return false;
+            std::filesystem::create_directories(assembliesDir, ec);
+            versionedDll = assembliesDir / ("ProjectScripts_" + std::to_string(epoch) + ".dll");
+            if (!std::filesystem::copy_file(
+                    sourceDllPath,
+                    versionedDll,
+                    std::filesystem::copy_options::overwrite_existing,
+                    ec))
+            {
+                EQN_CORE_ERROR("[ScriptModuleLoader] Failed to shadow-copy '{}' -> '{}': {}",
+                               sourceDllPath.string(), versionedDll.string(), ec.message());
+                return false;
+            }
         }
 
         Unload();
@@ -78,7 +81,7 @@ namespace Equinox
         }
 
         s_Module = handle;
-        s_LoadedDllPath = versionedDll;
+        s_LoadedDllPath = shadowCopy ? versionedDll : std::filesystem::path{};
 
         using BindContextFn = void(*)(const ScriptEngineContext*);
         if (auto bindCtx = reinterpret_cast<BindContextFn>(GetProcAddress(handle, "Equinox_BindEngineContext")))
@@ -113,7 +116,7 @@ namespace Equinox
 #endif
     }
 
-    bool ScriptModuleLoader::LoadExistingBuild(const std::filesystem::path& projectRoot, u64 epoch)
+    bool ScriptModuleLoader::LoadExistingBuild(const std::filesystem::path& projectRoot, u64 epoch, bool shadowCopy)
     {
 #ifndef _WIN32
         return false;
@@ -123,6 +126,8 @@ namespace Equinox
 
         std::vector<std::filesystem::path> candidates;
         candidates.push_back(projectRoot / "Library" / "ScriptBuild" / "bin" / config / "ProjectScripts.dll");
+        // Cooked games keep the precompiled gameplay module inside their _Data folder.
+        candidates.push_back(projectRoot / "ProjectScripts.dll");
 
         wchar_t exePath[MAX_PATH]{};
         if (GetModuleFileNameW(nullptr, exePath, MAX_PATH) > 0)
@@ -137,7 +142,7 @@ namespace Equinox
         for (const auto& candidate : candidates)
         {
             if (std::filesystem::exists(candidate, ec))
-                return LoadVersioned(candidate, assembliesDir, epoch);
+                return LoadVersioned(candidate, assembliesDir, epoch, shadowCopy);
         }
 
         return false;

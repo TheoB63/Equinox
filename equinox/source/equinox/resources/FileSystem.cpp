@@ -6,6 +6,7 @@
 namespace Equinox
 {
     fs::path FileSystem::s_EngineRoot;
+    fs::path FileSystem::s_EngineCacheRoot;
     fs::path FileSystem::s_EngineAssetsRoot;
     fs::path FileSystem::s_ProjectRoot;
     fs::path FileSystem::s_AssetsRoot;
@@ -18,6 +19,7 @@ namespace Equinox
     void FileSystem::InitEngine(const fs::path& engineRoot)
     {
         s_EngineRoot = engineRoot.empty() ? fs::current_path() : fs::absolute(engineRoot);
+        s_EngineCacheRoot = s_EngineRoot / "Library";
         s_EngineAssetsRoot = s_EngineRoot / "assets";
 
         // No project yet
@@ -32,7 +34,7 @@ namespace Equinox
     // Phase 2: Set project root (called when user selects a project)
     // ================================================================
 
-    void FileSystem::SetProjectRoot(const fs::path& projectRoot)
+    void FileSystem::SetProjectRoot(const fs::path& projectRoot, bool createStructure)
     {
         s_ProjectRoot = fs::absolute(projectRoot);
         s_AssetsRoot = s_ProjectRoot / "assets";
@@ -41,7 +43,14 @@ namespace Equinox
         EQN_CORE_INFO("FileSystem: Project root = {}", s_ProjectRoot.string());
         EQN_CORE_INFO("FileSystem: Assets root  = {}", s_AssetsRoot.string());
 
-        EnsureBaseStructure();
+        if (createStructure)
+            EnsureBaseStructure();
+    }
+
+    void FileSystem::SetEngineCacheRoot(const fs::path& cacheRoot)
+    {
+        if (!cacheRoot.empty())
+            s_EngineCacheRoot = fs::absolute(cacheRoot).lexically_normal();
     }
 
     void FileSystem::ClearProject()
@@ -97,6 +106,11 @@ namespace Equinox
     fs::path FileSystem::EnginePath(const fs::path& relative)
     {
         return (s_EngineRoot / relative).lexically_normal();
+    }
+
+    fs::path FileSystem::EngineCachePath(const fs::path& relative)
+    {
+        return (s_EngineCacheRoot / relative).lexically_normal();
     }
 
     fs::path FileSystem::ProjectPath(const fs::path& relative)

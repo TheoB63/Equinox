@@ -131,83 +131,215 @@ try {
     Set-BuildProgress 78 'Project scripts compiled; preparing package staging folder'
 
     $safeName = ($BuildName -replace '[^A-Za-z0-9_-]', '_').Trim('_')
-    if ([string]::IsNullOrWhiteSpace($safeName)) { $safeName = 'EquinoxGame' }
+    if ([string]::IsNullOrWhiteSpace($safeName)) { $safeName = 'Game' }
     $finalPackage = Join-Path $OutputDirectory $safeName
     $staging = Join-Path $OutputDirectory ($safeName + '.staging-' + [guid]::NewGuid().ToString('N'))
+    $dataName = $safeName + '_Data'
+    $dataRoot = Join-Path $staging $dataName
     New-Item -ItemType Directory -Path $staging -Force | Out-Null
+    New-Item -ItemType Directory -Path $dataRoot -Force | Out-Null
+
+    function Get-AssetTypeCode([string]$Path) {
+        switch ([IO.Path]::GetExtension($Path).ToLowerInvariant()) {
+            { $_ -in '.png', '.jpg', '.tga' } { return 1 } # Texture
+            { $_ -in '.fbx', '.obj', '.gltf', '.glb', '.dae', '.blend', '.md5mesh' } { return 2 } # Model
+            '.mat' { return 3 } # Material
+            { $_ -in '.glsl', '.vert', '.frag', '.comp' } { return 4 } # Shader
+            default { return 0 }
+        }
+    }
+
+    function Get-RelativePathString([string]$BasePath, [string]$TargetPath) {
+        $base = [IO.Path]::GetFullPath($BasePath).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
+        $target = [IO.Path]::GetFullPath($TargetPath)
+        $baseUri = [Uri]$base
+        $targetUri = [Uri]$target
+        return [Uri]::UnescapeDataString($baseUri.MakeRelativeUri($targetUri).ToString()).Replace('/', [IO.Path]::DirectorySeparatorChar)
+    }
+
+    function Add-UUIDReference([object]$Value, [System.Collections.Generic.List[string]]$References, [bool]$IncludeGenericUUID = $false) {
+        if ($null -eq $Value) { return }
+        if ($Value -is [System.Collections.IDictionary]) {
+            foreach ($key in $Value.Keys) {
+                if ([string]$key -match '(?i)(modeluuid|materialuuid|shaderuuid|textureuuid|shader)$' -or ($IncludeGenericUUID -and [string]$key -ieq 'uuid')) {
+                    $candidate = [string]$Value[$key]
+                    if ($candidate -match '^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$' -and $candidate -notmatch '^0{8}-0{4}-0{4}-0{4}-0{12}$') { $References.Add($candidate.ToLowerInvariant()) }
+                }
+                Add-UUIDReference $Value[$key] $References $IncludeGenericUUID
+            }
+            return
+        }
+        if ($Value -is [System.Management.Automation.PSCustomObject]) {
+            foreach ($property in $Value.PSObject.Properties) {
+                if ($property.Name -match '(?i)(modeluuid|materialuuid|shaderuuid|textureuuid|shader)$' -or ($IncludeGenericUUID -and $property.Name -ieq 'uuid')) {
+                    $candidate = [string]$property.Value
+                    if ($candidate -match '^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$' -and $candidate -notmatch '^0{8}-0{4}-0{4}-0{4}-0{12}$') { $References.Add($candidate.ToLowerInvariant()) }
+                }
+                Add-UUIDReference $property.Value $References $IncludeGenericUUID
+            }
+            return
+        }
+        if ($Value -is [System.Collections.IEnumerable] -and $Value -isnot [string]) {
+            foreach ($item in $Value) { Add-UUIDReference $item $References $IncludeGenericUUID }
+        }
+    }
+
+    function Get-ModelMaterialUUIDs([string]$ArtifactPath) {
+        $result = [System.Collections.Generic.List[string]]::new()
+        $bytes = [IO.File]::ReadAllBytes($ArtifactPath)
+        # AssetHeader (12 bytes), then ModelHeader. Material UUIDs follow at byte 32.
+        if ($bytes.Length -lt 32 -or [Text.Encoding]::ASCII.GetString($bytes, 0, 4) -ne 'LUTH') { return $result }
+        $materialCount = [BitConverter]::ToUInt32($bytes, 16)
+        $offset = 32
+        if ($materialCount -gt 100000 -or ($offset + [int64]$materialCount * 16) -gt $bytes.Length) { throw "Invalid model artifact layout: $ArtifactPath" }
+        for ($i = 0; $i -lt $materialCount; ++$i) {
+            $parts = [System.Collections.Generic.List[string]]::new()
+            for ($b = 0; $b -lt 16; ++$b) {
+                $parts.Add($bytes[$offset + ($i * 16) + $b].ToString('x2'))
+                if ($b -in 3, 5, 7, 9) { $parts.Add('-') }
+            }
+            $uuid = $parts -join ''
+            if ($uuid -ne '00000000-0000-0000-0000-000000000000') { $result.Add($uuid) }
+        }
+        return $result
+    }
 
     try {
-        Set-BuildProgress 80 'Staging runtime files and selected build configuration'
-        # Runtime-side DLLs (including the Vulkan loader and shaderc) are produced
-        # by the runtime project's post-build copy steps.
-        Get-ChildItem -LiteralPath (Split-Path -Parent $runtimeExe) -File |
-            Where-Object { $_.Extension -in '.exe', '.dll' } |
+        Set-BuildProgress 80 'Staging named player executable and runtime dependencies'
+        $runtimeFolder = Split-Path -Parent $runtimeExe
+        Copy-Item -LiteralPath $runtimeExe -Destination (Join-Path $staging ($safeName + '.exe')) -Force
+        # Vulkan's loader is installed with Vulkan-capable Windows graphics drivers;
+        # do not ship a second copy that can mask the machine's driver loader.
+        Get-ChildItem -LiteralPath $runtimeFolder -File -Filter '*.dll' |
+            Where-Object { $_.Name -ine 'vulkan-1.dll' -and $_.Name -ine 'shaderc_shared.dll' } |
             Copy-Item -Destination $staging -Force
-        Set-BuildProgress 84 'Runtime executable and DLLs copied; copying engine and project assets'
+        $shadercDll = Join-Path $runtimeFolder 'shaderc_shared.dll'
+        if (-not (Test-Path -LiteralPath $shadercDll -PathType Leaf)) { throw "Required shader compiler runtime is missing: $shadercDll" }
+        $runtimeBinaries = Join-Path $dataRoot 'Binaries'
+        New-Item -ItemType Directory -Path $runtimeBinaries -Force | Out-Null
+        Copy-Item -LiteralPath $shadercDll -Destination $runtimeBinaries -Force
+        Copy-Item -LiteralPath $scriptsDll -Destination (Join-Path $dataRoot 'ProjectScripts.dll') -Force
 
+        Set-BuildProgress 83 'Preparing the private engine runtime data'
         $engineAssetsSource = Join-Path $EngineRoot 'assets'
-        $engineAssetsDest = Join-Path $staging 'equinox\assets'
-        New-Item -ItemType Directory -Path $engineAssetsDest -Force | Out-Null
-        Get-ChildItem -LiteralPath $engineAssetsSource -Force |
-            Copy-Item -Destination $engineAssetsDest -Recurse -Force
-
-        # Copy the complete project asset tree so UUID/meta references, imported
-        # artifacts, scripts and future scene dependencies remain intact.
-        $projectAssetsDest = Join-Path $staging 'assets'
-        New-Item -ItemType Directory -Path $projectAssetsDest -Force | Out-Null
-        Get-ChildItem -LiteralPath (Join-Path $ProjectRoot 'assets') -Force |
-            Copy-Item -Destination $projectAssetsDest -Recurse -Force
-        Set-BuildProgress 90 'Project and engine assets copied; writing game configuration'
-
-        Copy-Item -LiteralPath $scriptsDll -Destination (Join-Path $staging 'ProjectScripts.dll') -Force
-
-        # Preserve already-imported artifacts and their hashes. The runtime can
-        # then load UUID-backed model/material/texture data without reimporting
-        # every source asset on first launch.
-        $sourceLibrary = Join-Path $ProjectRoot 'Library'
-        if (Test-Path -LiteralPath (Join-Path $sourceLibrary 'Artifacts') -PathType Container) {
-            New-Item -ItemType Directory -Path (Join-Path $staging 'Library') -Force | Out-Null
-            Copy-Item -LiteralPath (Join-Path $sourceLibrary 'Artifacts') -Destination (Join-Path $staging 'Library') -Recurse -Force
+        $engineAssetsDest = Join-Path $dataRoot 'Engine\assets'
+        $engineUUIDs = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        $engineAssetExtensions = @('.vert', '.frag', '.comp', '.glsl', '.ttf')
+        foreach ($engineFile in Get-ChildItem -LiteralPath $engineAssetsSource -File -Recurse -Force) {
+            if ($engineAssetExtensions -contains $engineFile.Extension.ToLowerInvariant()) {
+                if (-not (Test-Path -LiteralPath ($engineFile.FullName + '.meta') -PathType Leaf)) {
+                    throw "Engine runtime asset has no stable UUID metadata: $($engineFile.FullName)"
+                }
+            }
+            if (($engineAssetExtensions -contains $engineFile.Extension.ToLowerInvariant()) -or
+                ($engineFile.Name.EndsWith('.meta', [StringComparison]::OrdinalIgnoreCase) -and
+                 $engineAssetExtensions -contains [IO.Path]::GetExtension($engineFile.Name.Substring(0, $engineFile.Name.Length - 5)).ToLowerInvariant())) {
+                $relative = (Get-RelativePathString $engineAssetsSource $engineFile.FullName)
+                $destination = Join-Path $engineAssetsDest $relative
+                New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
+                Copy-Item -LiteralPath $engineFile.FullName -Destination $destination -Force
+                if ($engineFile.Name.EndsWith('.meta', [StringComparison]::OrdinalIgnoreCase)) {
+                    $engineMeta = Get-Content -LiteralPath $engineFile.FullName -Raw | ConvertFrom-Json
+                    $engineUUID = ([string]$engineMeta.uuid).ToLowerInvariant()
+                    if ([int]$engineMeta.version -ne 1 -or $engineUUID -notmatch '^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$') {
+                        throw "Engine asset metadata is invalid: $($engineFile.FullName)"
+                    }
+                    [void]$engineUUIDs.Add($engineUUID)
+                }
+            }
         }
-        if (Test-Path -LiteralPath (Join-Path $sourceLibrary 'State.json') -PathType Leaf) {
-            New-Item -ItemType Directory -Path (Join-Path $staging 'Library') -Force | Out-Null
-            Copy-Item -LiteralPath (Join-Path $sourceLibrary 'State.json') -Destination (Join-Path $staging 'Library\State.json') -Force
-        }
 
-        $projectName = Split-Path -Leaf $ProjectRoot
-        $sourceProject = Get-ChildItem -LiteralPath $ProjectRoot -Filter '*.eqnproj' -File | Select-Object -First 1
-        if ($sourceProject) {
+        Set-BuildProgress 86 'Resolving selected scenes and their asset dependency graph'
+        $projectAssetsRoot = Join-Path $ProjectRoot 'assets'
+        $uuidToSource = @{}
+        foreach ($metaPath in Get-ChildItem -LiteralPath $projectAssetsRoot -File -Filter '*.meta' -Recurse -Force) {
             try {
-                $sourceInfo = Get-Content -LiteralPath $sourceProject.FullName -Raw | ConvertFrom-Json
-                if ($sourceInfo.name) { $projectName = [string]$sourceInfo.name }
-            } catch { Write-Warning "Could not read source project metadata; using '$projectName'." }
+                $meta = Get-Content -LiteralPath $metaPath.FullName -Raw | ConvertFrom-Json
+                $uuid = ([string]$meta.uuid).ToLowerInvariant()
+                if ($uuid -match '^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$') {
+                    $sourcePath = $metaPath.FullName.Substring(0, $metaPath.FullName.Length - 5)
+                    if (Test-Path -LiteralPath $sourcePath -PathType Leaf) { $uuidToSource[$uuid] = $sourcePath }
+                }
+            } catch { throw "Invalid asset metadata file: $($metaPath.FullName) ($($_.Exception.Message))" }
         }
-        $projectFileName = $safeName + '.eqnproj'
-        $projectJson = @{ name = $projectName; version = '1.0.0' } | ConvertTo-Json -Depth 4
-        [IO.File]::WriteAllText((Join-Path $staging $projectFileName), $projectJson, $utf8NoBom)
 
-        $sceneListInPackage = @($SceneRelativePaths | ForEach-Object { $_.Replace('\', '/') })
+        $pendingUUIDs = [System.Collections.Generic.Queue[string]]::new()
+        $visitedUUIDs = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        $sceneDestinations = @()
+        foreach ($scenePath in $ScenePaths) {
+            $relativeScene = (Get-RelativePathString $ProjectRoot $scenePath)
+            $sceneDestination = Join-Path $dataRoot $relativeScene
+            New-Item -ItemType Directory -Path (Split-Path -Parent $sceneDestination) -Force | Out-Null
+            Copy-Item -LiteralPath $scenePath -Destination $sceneDestination -Force
+            $sceneDestinations += $relativeScene.Replace('\', '/')
+            $sceneJson = Get-Content -LiteralPath $scenePath -Raw | ConvertFrom-Json
+            $references = [System.Collections.Generic.List[string]]::new()
+            Add-UUIDReference $sceneJson $references
+            foreach ($reference in $references) { $pendingUUIDs.Enqueue($reference) }
+        }
+
+        $cookedAssets = [System.Collections.Generic.List[object]]::new()
+        $artifactSourceRoot = Join-Path $ProjectRoot 'Library\Artifacts'
+        while ($pendingUUIDs.Count -gt 0) {
+            $uuid = $pendingUUIDs.Dequeue().ToLowerInvariant()
+            if (-not $visitedUUIDs.Add($uuid)) { continue }
+            # UUIDs not in project metadata belong to engine assets; those are
+            # packaged separately from the engine asset tree.
+            if (-not $uuidToSource.ContainsKey($uuid)) {
+                if (-not $engineUUIDs.Contains($uuid)) { throw "A selected scene or dependency references unknown asset UUID '$uuid'. Check its .meta file and reimport it." }
+                continue
+            }
+            $sourcePath = $uuidToSource[$uuid]
+            $assetType = Get-AssetTypeCode $sourcePath
+            if ($assetType -eq 0) { continue } # gameplay source is compiled into ProjectScripts.dll
+            $artifactSource = Join-Path $artifactSourceRoot ($uuid + '.equinox')
+            if (-not (Test-Path -LiteralPath $artifactSource -PathType Leaf)) {
+                throw "Required cooked artifact is missing for '$sourcePath' ($uuid). Reimport this asset in the editor before building."
+            }
+            $artifactRelative = 'Assets/' + $uuid + '.equinox'
+            $artifactDestination = Join-Path $dataRoot ($artifactRelative.Replace('/', '\'))
+            New-Item -ItemType Directory -Path (Split-Path -Parent $artifactDestination) -Force | Out-Null
+            Copy-Item -LiteralPath $artifactSource -Destination $artifactDestination -Force
+            $cookedAssets.Add(@{ uuid = $uuid; type = $assetType; artifact = $artifactRelative })
+
+            $metaPath = $sourcePath + '.meta'
+            if (Test-Path -LiteralPath $metaPath -PathType Leaf) {
+                $meta = Get-Content -LiteralPath $metaPath -Raw | ConvertFrom-Json
+                foreach ($dependency in @($meta.dependencies)) {
+                    $depUuid = ([string]$dependency).ToLowerInvariant()
+                    if ($depUuid -match '^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$' -and $depUuid -notmatch '^0{8}-0{4}-0{4}-0{4}-0{12}$') { $pendingUUIDs.Enqueue($depUuid) }
+                }
+            }
+            if ([IO.Path]::GetExtension($sourcePath).Equals('.mat', [StringComparison]::OrdinalIgnoreCase)) {
+                $materialJson = Get-Content -LiteralPath $sourcePath -Raw | ConvertFrom-Json
+                $materialRefs = [System.Collections.Generic.List[string]]::new()
+                Add-UUIDReference $materialJson $materialRefs $true
+                foreach ($reference in $materialRefs) { $pendingUUIDs.Enqueue($reference) }
+            }
+            if ($assetType -eq 2) {
+                foreach ($materialUUID in Get-ModelMaterialUUIDs $artifactSource) { $pendingUUIDs.Enqueue($materialUUID) }
+            }
+        }
+
+        $manifest = @{ version = 1; assets = $cookedAssets.ToArray() } | ConvertTo-Json -Depth 6
+        [IO.File]::WriteAllText((Join-Path $dataRoot 'AssetManifest.json'), $manifest, $utf8NoBom)
+
         $configJson = @{
-            projectFile = $projectFileName
-            scene = $sceneListInPackage[0]
-            scenes = $sceneListInPackage
+            name = $BuildName
+            scene = $sceneDestinations[0]
+            scenes = $sceneDestinations
             includeTracy = $IncludeTracy
             showFPS = $ShowFPS
         } | ConvertTo-Json -Depth 4
-        [IO.File]::WriteAllText((Join-Path $staging 'GameConfig.json'), $configJson, $utf8NoBom)
+        [IO.File]::WriteAllText((Join-Path $dataRoot 'GameConfig.json'), $configJson, $utf8NoBom)
 
-        @(
-            'Equinox standalone game package',
-            '',
-            'Launch EquinoxRuntime.exe to start the configured startup scene.',
-            'Requires Windows x64, a Vulkan-capable GPU and its current graphics driver.',
-            'Visual C++ 2015-2022 x64 Redistributable may be required on a clean PC.'
-        ) | Set-Content -LiteralPath (Join-Path $staging 'README.txt') -Encoding UTF8
+        Set-BuildProgress 96 'Validating player package layout'
+        if (-not (Test-Path -LiteralPath (Join-Path $staging ($safeName + '.exe')) -PathType Leaf)) { throw 'Named game executable is missing from package staging.' }
+        if (-not (Test-Path -LiteralPath (Join-Path $dataRoot 'Engine\assets\shaders\pbr.vert') -PathType Leaf)) { throw 'Required engine shaders were not staged.' }
+        if (-not (Test-Path -LiteralPath (Join-Path $dataRoot 'ProjectScripts.dll') -PathType Leaf)) { throw 'Compiled gameplay scripts are missing from package staging.' }
 
-        Set-BuildProgress 97 'Configuration written; replacing the final package folder'
-        if (Test-Path -LiteralPath $finalPackage) {
-            Remove-Item -LiteralPath $finalPackage -Recurse -Force
-        }
+        Set-BuildProgress 98 'Replacing the previous game package atomically'
+        if (Test-Path -LiteralPath $finalPackage) { Remove-Item -LiteralPath $finalPackage -Recurse -Force }
         Move-Item -LiteralPath $staging -Destination $finalPackage
     }
     catch {
@@ -215,9 +347,11 @@ try {
         throw
     }
 
-    Write-Host "Build package ready: $finalPackage"
-    Write-Host "Startup scene:      $($sceneListInPackage[0])"
-    Write-Host "Included scenes:    $($sceneListInPackage.Count)"
+    Write-Host "Game package ready:  $finalPackage"
+    Write-Host "Executable:         $safeName.exe"
+    Write-Host "Startup scene:      $($sceneDestinations[0])"
+    Write-Host "Included scenes:    $($sceneDestinations.Count)"
+    Write-Host "Cooked assets:      $($cookedAssets.Count)"
     Set-BuildProgress 100 'Build complete'
 }
 catch {

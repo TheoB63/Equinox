@@ -26,13 +26,18 @@ namespace Equinox
 		/// Phase 1: Register engine-internal assets (shaders, fonts). No project needed.
 		static void InitEngine(const std::filesystem::path& engineAssetsRoot);
 
-		/// Phase 2: Scan a project's assets directory. Can be called multiple times (project switching).
+		/// Phase 2: Scan an editor project's source assets directory.
 		static void LoadProject(const std::filesystem::path& projectAssetsRoot);
+
+		/// Load a packaged player's cooked UUID-to-artifact manifest without scanning
+		/// or requiring the project's original source assets.
+		static bool LoadCookedProject(const std::filesystem::path& manifestPath);
 
 		/// Clear project-specific assets (keeps engine assets). Used during project switching.
 		static void UnloadProject();
 
 		static void Shutdown();
+		static void SaveEngineCacheState();
 
 		// Queries
 		static const AssetMetadata& GetMetadata(UUID uuid);
@@ -74,6 +79,7 @@ namespace Equinox
 		static std::unordered_map<std::filesystem::path, UUID> s_PathToUuid;
 		static std::vector<UUID> s_DirtyAssets;
 		static std::unordered_map<UUID, u64, UUIDHash> s_ArtifactHashes;
+		static std::unordered_map<UUID, std::filesystem::path, UUIDHash> s_CookedArtifactPaths;
 		static std::mutex s_Mutex;
 
 		// File watcher state

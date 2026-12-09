@@ -76,10 +76,13 @@ namespace Equinox
         s_ScriptsDir = FileSystem::AssetsPath("scripts");
 
         std::error_code ec;
-        std::filesystem::create_directories(s_ScriptsDir, ec);
+        if (enableHotReload)
+            std::filesystem::create_directories(s_ScriptsDir, ec);
 
-        // Clean unlocked temporary DLL/PDB copies from previous editor runs
-        ScriptModuleLoader::CleanAssembliesDirectory(s_ProjectRoot / "Library" / "ScriptAssemblies");
+        // Editor hot reload uses shadow copies; a shipped game loads its immutable
+        // gameplay module directly from the package and never writes beside itself.
+        if (enableHotReload)
+            ScriptModuleLoader::CleanAssembliesDirectory(s_ProjectRoot / "Library" / "ScriptAssemblies");
 
         {
             std::lock_guard<std::mutex> lock(s_StatusMutex);
@@ -92,7 +95,7 @@ namespace Equinox
         // 1. Try loading an already-compiled DLL immediately so initial scene load
         //    can instantiate existing script classes right away.
         ++s_Epoch;
-        const bool loadedExisting = ScriptModuleLoader::LoadExistingBuild(s_ProjectRoot, s_Epoch);
+        const bool loadedExisting = ScriptModuleLoader::LoadExistingBuild(s_ProjectRoot, s_Epoch, enableHotReload);
 
         // Standalone packages are immutable, precompiled builds. Do not search
         // for Visual Studio/MSBuild or start a watcher on a player's machine.

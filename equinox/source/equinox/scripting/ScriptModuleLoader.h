@@ -14,10 +14,11 @@ namespace Equinox
         static bool LoadVersioned(
             const std::filesystem::path& sourceDllPath,
             const std::filesystem::path& assembliesDir,
-            u64 epoch);
+            u64 epoch,
+            bool shadowCopy = true);
 
         // Attempt to load an already-built ProjectScripts.dll for the project (cold start / Dist).
-        static bool LoadExistingBuild(const std::filesystem::path& projectRoot, u64 epoch);
+        static bool LoadExistingBuild(const std::filesystem::path& projectRoot, u64 epoch, bool shadowCopy = true);
 
         // Unbind engine context, clear ScriptRegistry, FreeLibrary, and remove temp DLL copy.
         static void Unload();

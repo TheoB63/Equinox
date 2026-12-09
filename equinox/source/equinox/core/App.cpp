@@ -48,6 +48,36 @@
 
 namespace Equinox
 {
+    static fs::path GetExecutableDirectory()
+    {
+#ifdef _WIN32
+        std::vector<wchar_t> pathBuffer(32768);
+        const DWORD length = GetModuleFileNameW(nullptr, pathBuffer.data(),
+                                                static_cast<DWORD>(pathBuffer.size()));
+        if (length > 0 && length < pathBuffer.size())
+            return fs::path(std::wstring(pathBuffer.data(), length)).parent_path();
+#endif
+        return fs::current_path();
+    }
+
+    static fs::path GetPackagedDataRoot()
+    {
+        const fs::path executableDir = GetExecutableDirectory();
+#ifdef _WIN32
+        std::vector<wchar_t> pathBuffer(32768);
+        const DWORD length = GetModuleFileNameW(nullptr, pathBuffer.data(),
+                                                static_cast<DWORD>(pathBuffer.size()));
+        if (length > 0 && length < pathBuffer.size())
+        {
+            const fs::path exe(pathBuffer.data());
+            const fs::path data = executableDir / (exe.stem().wstring() + L"_Data");
+            if (fs::is_directory(data))
+                return data;
+        }
+#endif
+        return {};
+    }
+
     // ================================================================
     // Engine Root Discovery
     // ================================================================
@@ -79,12 +109,12 @@ namespace Equinox
         {
             executableDir = fs::path(std::wstring(executablePath.data(), length)).parent_path();
 
-            // A packaged game must use the engine assets shipped beside it,
-            // even if it is launched from inside a source checkout.
-            const fs::path packagedAssets = executableDir / "equinox" / "assets";
-            if (fs::exists(executableDir / "GameConfig.json") &&
-                fs::is_regular_file(packagedAssets / "shaders" / "pbr.vert"))
-                return executableDir / "equinox";
+            // A packaged game must use its private engine data, never a nearby
+            // source checkout that happens to be the current working directory.
+            const fs::path packagedData = GetPackagedDataRoot();
+            const fs::path packagedEngine = packagedData / "Engine";
+            if (!packagedData.empty())
+                return packagedEngine;
 
             if (fs::path root = findDevelopmentRoot(executableDir); !root.empty())
                 return root;
@@ -96,7 +126,7 @@ namespace Equinox
 #ifdef _WIN32
         if (!executableDir.empty())
         {
-            fs::path packagedRoot = executableDir / "equinox";
+            const fs::path packagedRoot = GetPackagedDataRoot() / "Engine";
             if (fs::is_regular_file(packagedRoot / "assets" / "shaders" / "pbr.vert"))
                 return packagedRoot;
         }
@@ -117,12 +147,48 @@ namespace Equinox
         IOThread::Init();
         m_FrameData.Init();
 
+        // Read the package identity before creating the OS window. Runtime
+        // packages do not require an editor .eqnproj file.
+        m_PackageDataRoot = GetPackagedDataRoot();
+        m_RuntimeLaunch = !m_PackageDataRoot.empty();
+        if (m_RuntimeLaunch)
+        {
+            try
+            {
+                std::ifstream configFile(m_PackageDataRoot / "GameConfig.json");
+                const nlohmann::json config = nlohmann::json::parse(configFile);
+                m_GameName = config.value("name", std::string("Game"));
+                m_StartupScenePath = fs::u8path(config.value("scene", std::string{}));
+                m_RuntimeShowFPS = config.value("showFPS", false);
+                if (m_StartupScenePath.empty())
+                    throw std::runtime_error("startup scene is not configured");
+            }
+            catch (const std::exception& e)
+            {
+                EQN_CORE_CRITICAL("Invalid packaged game configuration: {}", e.what());
+                m_Running = false;
+            }
+        }
+
         // 2. Engine root + engine assets
         fs::path engineRoot = DiscoverEngineRoot();
         FileSystem::InitEngine(engineRoot);
+        if (m_RuntimeLaunch)
+        {
+#ifdef _WIN32
+            std::vector<wchar_t> localAppData(32768);
+            const DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", localAppData.data(),
+                                                          static_cast<DWORD>(localAppData.size()));
+            const fs::path cacheRoot = (length > 0 && length < localAppData.size())
+                ? fs::path(std::wstring(localAppData.data(), length)) / "Equinox" / "Games" / m_GameName / "Cache" / "Engine"
+                : fs::temp_directory_path() / "Equinox" / "Games" / m_GameName / "Cache" / "Engine";
+            FileSystem::SetEngineCacheRoot(cacheRoot);
+#endif
+        }
         AssetManager::Init();
         AssetDatabase::InitEngine(FileSystem::EngineAssetsPath());
         AssetManager::ImportDirty();
+        AssetDatabase::SaveEngineCacheState();
         AssetDatabase::ClearDirtyAssets();
 
         // 3. Window + Renderer
@@ -145,41 +211,14 @@ namespace Equinox
         {
             h->Init(m_Window.get());
             h->SetActiveScene(m_Scene);
+            if (m_RuntimeLaunch)
+                h->SetRuntimeShowFPS(m_RuntimeShowFPS);
         }
 
-        // 6. Runtime package defaults (GameConfig.json beside the executable),
-        //    then optional command-line overrides. Editor launches without this
-        //    file keep the existing project-launcher behaviour.
-        fs::path projectHint;
-        fs::path executableDir;
-#ifdef _WIN32
-        {
-            std::vector<wchar_t> pathBuffer(32768);
-            const DWORD length = GetModuleFileNameW(nullptr, pathBuffer.data(),
-                                                    static_cast<DWORD>(pathBuffer.size()));
-            if (length > 0 && length < pathBuffer.size())
-                executableDir = fs::path(std::wstring(pathBuffer.data(), length)).parent_path();
-        }
-#endif
-        const fs::path gameConfigPath = executableDir / "GameConfig.json";
-        if (fs::exists(gameConfigPath))
-        {
-            try
-            {
-                std::ifstream configFile(gameConfigPath);
-                const nlohmann::json config = nlohmann::json::parse(configFile);
-                const std::string projectFile = config.value("projectFile", std::string{});
-                m_StartupScenePath = fs::u8path(config.value("scene", std::string{}));
-                if (auto* hooks = EditorHooks::Get())
-                    hooks->SetRuntimeShowFPS(config.value("showFPS", false));
-                if (!projectFile.empty())
-                    projectHint = executableDir / fs::u8path(projectFile);
-            }
-            catch (const std::exception& e)
-            {
-                EQN_CORE_ERROR("Invalid GameConfig.json: {}", e.what());
-            }
-        }
+        // 6. Runtime packages use the sibling <Game>_Data directory. Editor
+        // launches without a package continue to use project arguments/launcher.
+        fs::path projectHint = m_RuntimeLaunch ? m_PackageDataRoot : fs::path{};
+        fs::path executableDir = GetExecutableDirectory();
 
         for (int i = 1; i < argc; ++i)
         {
@@ -204,18 +243,23 @@ namespace Equinox
                 }
             }
         }
-        m_RuntimeLaunch = !m_StartupScenePath.empty();
-
-        // Try to auto-discover project from CLI/config or CWD
-        if (!projectHint.empty())
+        // A packaged game initializes the project context directly from its
+        // data directory. No editor project descriptor is shipped or required.
+        if (m_RuntimeLaunch)
+        {
+            ProjectFile package;
+            package.Name = m_GameName;
+            package.ProjectRoot = m_PackageDataRoot;
+            package.AssetsRoot = m_PackageDataRoot / "assets";
+            LoadProject(package);
+        }
+        else if (!projectHint.empty())
         {
             if (projectHint.is_relative() && !executableDir.empty())
                 projectHint = executableDir / projectHint;
             ProjectFile project;
             if (project.Discover(projectHint))
-            {
                 LoadProject(project.FilePath);
-            }
             else
             {
                 EQN_CORE_WARN("Project hint not found: {}", projectHint.string());
@@ -481,9 +525,10 @@ namespace Equinox
     {
         Renderer::WaitForGPU();
 
-        // Persist the Vulkan pipeline cache to the active project before tearing
-        // down systems / the renderer. SaveToProject is a no-op if no project.
-        PipelineCache::SaveToProject();
+        // Persist editor pipeline cache only; installed games must not write into
+        // their read-only package directory.
+        if (!m_RuntimeLaunch)
+            PipelineCache::SaveToProject();
 
         // Destroy all script instances and unload ProjectScripts.dll BEFORE clearing scene / editor
         ScriptEngine::ShutdownProject(m_Scene.get());
@@ -523,14 +568,19 @@ namespace Equinox
             EQN_CORE_ERROR("Failed to load project: {}", eqnprojPath.string());
             return;
         }
+        LoadProject(project);
+    }
 
+    void App::LoadProject(const ProjectFile& project)
+    {
         EQN_CORE_INFO("Loading project '{}' at '{}'", project.Name, project.ProjectRoot.string());
 
         // If switching away from an existing project, clean up first
         if (m_ProjectLoaded)
         {
             if (auto* h = EditorHooks::Get()) h->SaveSettings();
-            PipelineCache::SaveToProject();
+            if (!m_RuntimeLaunch)
+                PipelineCache::SaveToProject();
             if (auto rs = SystemRegistry::GetSystem<RenderingSystem>())
                 rs->OnProjectUnloaded();
             ScriptEngine::ShutdownProject(m_Scene.get());
@@ -539,16 +589,29 @@ namespace Equinox
         }
 
         // Set the project root in FileSystem
-        FileSystem::SetProjectRoot(project.ProjectRoot);
+        FileSystem::SetProjectRoot(project.ProjectRoot, /*createStructure=*/!m_RuntimeLaunch);
 
-        // Load any persisted Vulkan pipeline cache for this project
-        PipelineCache::LoadFromProject();
+        // Load project pipeline cache only in the editor. The player uses the
+        // driver cache and does not mutate its installed data directory.
+        if (!m_RuntimeLaunch)
+            PipelineCache::LoadFromProject();
 
-        // Scan project assets
-        AssetDatabase::LoadProject(FileSystem::AssetsPath());
-
-        // Import dirty assets
-        AssetManager::ImportDirty();
+        // Editor projects scan source assets; shipped games resolve UUIDs from
+        // a manifest of pre-cooked binary artifacts.
+        if (m_RuntimeLaunch)
+        {
+            if (!AssetDatabase::LoadCookedProject(FileSystem::ProjectPath("AssetManifest.json")))
+            {
+                EQN_CORE_CRITICAL("Packaged game asset manifest could not be loaded.");
+                m_Running = false;
+                return;
+            }
+        }
+        else
+        {
+            AssetDatabase::LoadProject(FileSystem::AssetsPath());
+            AssetManager::ImportDirty();
+        }
 
         // The editor watches assets for hot reload; a packaged runtime is a
         // fixed build and should not start a project-folder watcher.
@@ -568,7 +631,8 @@ namespace Equinox
         // Track in recent projects and hide launcher
         if (auto* h = EditorHooks::Get())
         {
-            h->AddRecentProject(project.Name, project.FilePath);
+            if (!m_RuntimeLaunch)
+                h->AddRecentProject(project.Name, project.FilePath);
             h->HideProjectLauncher();
         }
 
@@ -634,10 +698,12 @@ namespace Equinox
 
     void App::SetAppTitle(WindowSpec& ws)
     {
-        std::string title = Equinox::GetFullTitleString();
+        std::string title = m_RuntimeLaunch && !m_GameName.empty()
+            ? m_GameName : Equinox::GetFullTitleString();
 
 #ifdef _WIN32
-        title += " - Windows";
+        if (!m_RuntimeLaunch)
+            title += " - Windows";
 #endif
 
         ws.Title = title;

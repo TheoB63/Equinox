@@ -43,7 +43,7 @@ project "EquinoxRuntime"
 
    filter "system:windows"
       links { "delayimp" }
-      linkoptions { "/DELAYLOAD:vulkan-1.dll" }
+      linkoptions { "/DELAYLOAD:vulkan-1.dll", "/DELAYLOAD:shaderc_shared.dll" }
    filter {}
 
    postbuildcommands

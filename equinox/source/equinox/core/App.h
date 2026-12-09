@@ -10,9 +10,12 @@
 
 #include <vector>
 #include <memory>
+#include <string>
 
 namespace Equinox
 {
+	struct ProjectFile;
+
 	class App
 	{
 	public:
@@ -40,6 +43,7 @@ namespace Equinox
 
 		/// Load or switch to a project. Handles FileSystem, AssetDatabase, import, editor refresh.
 		void LoadProject(const std::filesystem::path& eqnprojPath);
+		void LoadProject(const ProjectFile& project);
 
 		std::shared_ptr<Window> m_Window;
 		std::shared_ptr<Scene> m_Scene;
@@ -51,6 +55,9 @@ namespace Equinox
 		bool m_ProjectLoaded = false;
 		bool m_RuntimeLaunch = false;
 		std::filesystem::path m_StartupScenePath;
+		std::filesystem::path m_PackageDataRoot;
+		std::string m_GameName;
+		bool m_RuntimeShowFPS = false;
 	};
 
 	App* CreateApp(int argc, char** argv);

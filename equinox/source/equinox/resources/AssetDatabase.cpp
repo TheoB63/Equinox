@@ -22,6 +22,7 @@ namespace Equinox
 	std::unordered_set<UUID, UUIDHash> AssetDatabase::s_EngineUUIDs;
 
 	std::unordered_map<UUID, u64, UUIDHash> AssetDatabase::s_ArtifactHashes;
+	std::unordered_map<UUID, fs::path, UUIDHash> AssetDatabase::s_CookedArtifactPaths;
 
 	// ================================================================
 	// Phase 1: Engine-only init (register shaders, fonts)
@@ -35,7 +36,27 @@ namespace Equinox
 		s_Assets.clear();
 		s_PathToUuid.clear();
 		s_DirtyAssets.clear();
+		s_CookedArtifactPaths.clear();
 		s_EngineUUIDs.clear();
+		s_ArtifactHashes.clear();
+
+		const fs::path engineStatePath = FileSystem::EngineCachePath("State.json");
+		if (fs::exists(engineStatePath))
+		{
+			try
+			{
+				std::ifstream stateFile(engineStatePath);
+				nlohmann::json state;
+				stateFile >> state;
+				for (const auto& [key, value] : state.items())
+					s_ArtifactHashes[UUID::FromString(key)] = value.get<u64>();
+			}
+			catch (const std::exception& e)
+			{
+				EQN_CORE_WARN("Ignoring invalid engine artifact cache state '{}': {}", engineStatePath.string(), e.what());
+				s_ArtifactHashes.clear();
+			}
+		}
 
 		if (engineAssetsRoot.empty() || !fs::exists(engineAssetsRoot))
 		{
@@ -91,7 +112,7 @@ namespace Equinox
 		}
 
 		// Ensure engine artifact cache directory exists
-		fs::create_directories(FileSystem::EnginePath("Library/Artifacts"));
+		fs::create_directories(FileSystem::EngineCachePath("Artifacts"));
 
 		EQN_CORE_INFO("AssetDatabase: Registered {} engine assets", engineAssetCount);
 	}
@@ -103,6 +124,7 @@ namespace Equinox
 	void AssetDatabase::LoadProject(const std::filesystem::path& projectAssetsRoot)
 	{
 		std::lock_guard<std::mutex> lock(s_Mutex);
+		s_CookedArtifactPaths.clear();
 
 		s_ProjectRoot = fs::absolute(projectAssetsRoot).parent_path();
 		// projectAssetsRoot IS the <project>/assets/ path, but s_ProjectRoot should be <project>/
@@ -202,11 +224,79 @@ namespace Equinox
 	// Unload project assets (keeps engine assets intact)
 	// ================================================================
 
+	bool AssetDatabase::LoadCookedProject(const std::filesystem::path& manifestPath)
+	{
+		std::ifstream file(manifestPath);
+		if (!file.is_open())
+		{
+			EQN_CORE_ERROR("Cooked asset manifest not found: {}", manifestPath.string());
+			return false;
+		}
+
+		try
+		{
+			nlohmann::json manifest;
+			file >> manifest;
+			if (manifest.value("version", 0) != 1 || !manifest.contains("assets") || !manifest["assets"].is_array())
+				throw std::runtime_error("unsupported or malformed cooked asset manifest");
+
+			std::unordered_map<UUID, AssetMetadata, UUIDHash> assets;
+			std::unordered_map<UUID, fs::path, UUIDHash> artifacts;
+			const fs::path packageRoot = FileSystem::ProjectPath();
+			for (const auto& entry : manifest["assets"])
+			{
+				const UUID uuid = UUID::FromString(entry.at("uuid").get<std::string>());
+				const int typeValue = entry.at("type").get<int>();
+				const fs::path relativeArtifact = fs::u8path(entry.at("artifact").get<std::string>());
+				if (!uuid.IsValid() || typeValue <= static_cast<int>(AssetType::None) ||
+					typeValue > static_cast<int>(AssetType::Script) || relativeArtifact.is_absolute())
+					throw std::runtime_error("manifest contains an invalid asset entry");
+
+				const fs::path artifact = (packageRoot / relativeArtifact).lexically_normal();
+				const fs::path packageRelative = artifact.lexically_relative(packageRoot);
+				if (packageRelative.empty() || *packageRelative.begin() == "..")
+					throw std::runtime_error("manifest artifact path escapes the package root");
+				if (!fs::exists(artifact))
+					throw std::runtime_error("cooked artifact is missing: " + artifact.string());
+
+				const AssetType type = static_cast<AssetType>(typeValue);
+				assets[uuid] = { artifact, type };
+				artifacts[uuid] = artifact;
+			}
+
+			std::lock_guard<std::mutex> lock(s_Mutex);
+			for (auto it = s_Assets.begin(); it != s_Assets.end(); )
+			{
+				if (!s_EngineUUIDs.count(it->first))
+				{
+					s_PathToUuid.erase(it->second.Path);
+					it = s_Assets.erase(it);
+				}
+				else ++it;
+			}
+			for (const auto& [uuid, metadata] : assets)
+			{
+				s_Assets[uuid] = metadata;
+				s_PathToUuid[metadata.Path] = uuid;
+			}
+			s_CookedArtifactPaths = std::move(artifacts);
+			s_DirtyAssets.clear();
+			EQN_CORE_INFO("Loaded {} cooked project assets from {}", s_CookedArtifactPaths.size(), manifestPath.string());
+			return true;
+		}
+		catch (const std::exception& e)
+		{
+			EQN_CORE_ERROR("Failed to load cooked asset manifest '{}': {}", manifestPath.string(), e.what());
+			return false;
+		}
+	}
+
 	void AssetDatabase::UnloadProject()
 	{
 		StopWatching();
 
 		std::lock_guard<std::mutex> lock(s_Mutex);
+		s_CookedArtifactPaths.clear();
 
 		// Remove all non-engine assets from the registry
 		std::vector<UUID> toRemove;
@@ -232,6 +322,26 @@ namespace Equinox
 		EQN_CORE_INFO("AssetDatabase: Project unloaded, {} engine assets remain", s_Assets.size());
 	}
 
+	void AssetDatabase::SaveEngineCacheState()
+	{
+		std::lock_guard<std::mutex> lock(s_Mutex);
+		if (s_EngineUUIDs.empty()) return;
+
+		nlohmann::json state;
+		for (const UUID& uuid : s_EngineUUIDs)
+		{
+			if (auto it = s_ArtifactHashes.find(uuid); it != s_ArtifactHashes.end())
+				state[uuid.ToString()] = it->second;
+		}
+
+		const fs::path path = FileSystem::EngineCachePath("State.json");
+		std::error_code ec;
+		fs::create_directories(path.parent_path(), ec);
+		if (ec) return;
+		std::ofstream file(path);
+		if (file.is_open()) file << state.dump(4);
+	}
+
 	// ================================================================
 	// Shutdown
 	// ================================================================
@@ -245,6 +355,7 @@ namespace Equinox
 		s_PathToUuid.clear();
 		s_DirtyAssets.clear();
 		s_ArtifactHashes.clear();
+		s_CookedArtifactPaths.clear();
 		s_ChangeCallbacks.clear();
 		s_EngineUUIDs.clear();
 	}
@@ -281,8 +392,10 @@ namespace Equinox
 
 	std::filesystem::path AssetDatabase::GetArtifactPath(UUID uuid)
 	{
+		if (auto cooked = s_CookedArtifactPaths.find(uuid); cooked != s_CookedArtifactPaths.end())
+			return cooked->second;
 		if (s_EngineUUIDs.count(uuid))
-			return FileSystem::EnginePath("Library/Artifacts") / (uuid.ToString() + ".equinox");
+			return FileSystem::EngineCachePath("Artifacts") / (uuid.ToString() + ".equinox");
 		return FileSystem::ProjectPath("Library/Artifacts") / (uuid.ToString() + ".equinox");
 	}
 

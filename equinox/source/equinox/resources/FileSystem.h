@@ -25,7 +25,10 @@ namespace Equinox
 		static void InitEngine(const fs::path& engineRoot);
 
 		/// Phase 2: Set the project root. Called when a project is selected.
-		static void SetProjectRoot(const fs::path& projectRoot);
+		static void SetProjectRoot(const fs::path& projectRoot, bool createStructure = true);
+
+		/// Override the writable engine cache location (used by installed players).
+		static void SetEngineCacheRoot(const fs::path& cacheRoot);
 
 		/// Clear project root (when switching away from a project before loading a new one).
 		static void ClearProject();
@@ -36,6 +39,7 @@ namespace Equinox
 		// Path operations
 		static fs::path GetPath(AssetType type, const fs::path& name, bool addExtension = true);
 		static fs::path EnginePath(const fs::path& relative = "");
+		static fs::path EngineCachePath(const fs::path& relative = "");
 		static fs::path ProjectPath(const fs::path& relative = "");
 		static fs::path AssetsPath(const fs::path& relative = "");
 
@@ -63,6 +67,7 @@ namespace Equinox
 
 	private:
 		static fs::path s_EngineRoot;        // equinox/ engine directory
+		static fs::path s_EngineCacheRoot;   // writable engine artifact cache
 		static fs::path s_EngineAssetsRoot;   // equinox/assets/
 		static fs::path s_ProjectRoot;        // User project directory
 		static fs::path s_AssetsRoot;         // <project>/assets/
