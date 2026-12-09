@@ -397,8 +397,7 @@ namespace Equinox
             // already in SceneColor, so its background (sky included) must be drawn first.
             // See the comment on AddSkyboxPass.
             RG::ResourceHandle skyboxColor = AddSkyboxPass(rg, prepassDepth);
-            auto geoOutput = AddGeometryPass(rg, registry, shadowHandles, hIndirectBuf, skyboxColor, prepassDepth,
-                                             gtaoFinalAO);
+            auto geoOutput = AddGeometryPass(rg, registry, shadowHandles, hIndirectBuf, prepassDepth, gtaoFinalAO);
             SelectionMaskOutput maskOutput = view.drawSelectionOutline
                                                  ? AddSelectionMaskPass(rg, registry)
                                                  : SelectionMaskOutput{};
