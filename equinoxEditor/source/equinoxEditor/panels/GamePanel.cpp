@@ -42,8 +42,7 @@ namespace Equinox
     {
     }
 
-    // Build CameraParams from the first <Camera, WorldTransform> entity. Lifted
-    // from the v2.8.0 EditorHooks scene-camera override path removed in C1.
+    // Build CameraParams from the first <Camera, WorldTransform> entity
     static bool BuildCameraFromScene(entt::registry& reg, CameraParams& out)
     {
         auto view = reg.view<Camera, WorldTransform>();
@@ -73,7 +72,6 @@ namespace Equinox
             out.nearZ = cam.OrthographicNear;
             out.farZ = cam.OrthographicFar;
         }
-        out.projection[1][1] *= -1.0f; // Vulkan Y-flip
         out.position = Vec3(xf.Matrix[3][0], xf.Matrix[3][1], xf.Matrix[3][2]);
         return true;
     }
@@ -90,16 +88,30 @@ namespace Equinox
             m_Viewport->BeginViewport();
 
             auto scene = Editor::GetActiveScene();
-            
-            // GamePanel rendering is wired up in a follow-up commit — the
-            // current branch is mid-refactor for per-view descriptor sets.
-            // Until that lands, show a placeholder rather than triggering
-            // the unsafe two-Execute-per-frame path.
-            const bool haveCamera = false;
+            const bool haveBackend = Renderer::GetBackend() && Renderer::GetBackend()->GetAPI() ==
+                RenderBackend::API::Vulkan;
+
+            CameraParams camera;
+            const bool haveCamera = scene && haveBackend && m_TargetsAllocated
+                && BuildCameraFromScene(scene->Registry(), camera);
 
             if (haveCamera)
             {
-                
+                // Queue this view for rendering in RS::Update. The scene
+                // view's ImGui pass (which finalizes the frame after every
+                // view's subgraph has recorded into the same primary cmd
+                // buffer) will sample this LDR via ImGui::Image below.
+                RenderView gameView;
+                gameView.targets = &m_Targets;
+                gameView.camera = camera;
+                gameView.viewIndex = 1;
+                gameView.drawGrid = false;
+                gameView.drawSelectionOutline = false;
+                gameView.emitImGuiPass = false;
+                m_RenderingSystem->QueueView(gameView);
+
+                const auto& ldr = m_Targets.GetLDROutput();
+                m_Viewport->DrawSceneTexture(ldr ? ldr : m_Targets.GetSceneColor());
             }
             else
             {
