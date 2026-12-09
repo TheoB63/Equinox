@@ -57,6 +57,7 @@
                 {
                     "properties": {
                         "DegreesPerSecond": 45.0,
+                        "JustTest": 32.0,
                         "m_Reverse": false
                     },
                     "type": "RotateScript"
@@ -11366,9 +11367,9 @@
             "camera": {
                 "farClip": 1000.0,
                 "nearClip": 0.009999999776482582,
-                "orthographicFar": 1.0,
-                "orthographicNear": -1.0,
-                "orthographicSize": 10.0,
+                "orthographicFar": 1000.0,
+                "orthographicNear": 0.009999999776482582,
+                "orthographicSize": 100.0,
                 "projection": 0,
                 "verticalFOV": 45.0
             },

@@ -1,6 +1,7 @@
 ﻿#include "eqnepch.h"
 #include "equinoxEditor/panels/GamePanel.h"
 
+#include "equinoxEditor/EditorSettings.h"
 #include "equinoxEditor/widgets/Icons.h"
 #include "equinox/scene/Scene.h"
 #include "equinox/scene/Components.h"
@@ -43,7 +44,7 @@ namespace Equinox
     }
 
     // Build CameraParams from the first <Camera, WorldTransform> entity
-    static bool BuildCameraFromScene(entt::registry& reg, CameraParams& out)
+    static bool BuildCameraFromScene(entt::registry& reg, CameraParams& out, float& outAspect)
     {
         auto view = reg.view<Camera, WorldTransform>();
         auto it = view.begin();
@@ -72,7 +73,12 @@ namespace Equinox
             out.nearZ = cam.OrthographicNear;
             out.farZ = cam.OrthographicFar;
         }
+
         out.position = Vec3(xf.Matrix[3][0], xf.Matrix[3][1], xf.Matrix[3][2]);
+        out.iblIntensity = Editor::GetSettings().iblIntensity;
+        out.skyboxIntensity = Editor::GetSettings().skyboxIntensity;
+        outAspect = cam.AspectRatio;
+
         return true;
     }
 
@@ -85,17 +91,18 @@ namespace Equinox
         {
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
 
-            m_Viewport->BeginViewport();
-
             auto scene = Editor::GetActiveScene();
             const bool haveBackend = Renderer::GetBackend() && Renderer::GetBackend()->GetAPI() ==
                 RenderBackend::API::Vulkan;
 
             CameraParams camera;
-            const bool haveCamera = scene && haveBackend && m_TargetsAllocated
-                && BuildCameraFromScene(scene->Registry(), camera);
+            float camAspect = 0.0f;
+            const bool haveCamera = scene && haveBackend
+                && BuildCameraFromScene(scene->Registry(), camera, camAspect);
 
-            if (haveCamera)
+            m_Viewport->BeginViewport(camAspect);
+
+            if (haveCamera && m_TargetsAllocated)
             {
                 // Queue this view for rendering in RS::Update. The scene
                 // view's ImGui pass (which finalizes the frame after every
