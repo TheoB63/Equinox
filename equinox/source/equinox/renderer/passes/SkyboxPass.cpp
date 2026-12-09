@@ -48,11 +48,11 @@ namespace Equinox
 				// clear it (this import used to live in GeometryPass).
 				RG::TextureDesc desc;
 				desc.name   = "SceneColor";
-				desc.width  = m_System.m_Targets.GetSceneColor()->GetWidth();
-				desc.height = m_System.m_Targets.GetSceneColor()->GetHeight();
+				desc.width  = m_System.m_SceneTargets.GetSceneColor()->GetWidth();
+				desc.height = m_System.m_SceneTargets.GetSceneColor()->GetHeight();
 				desc.format = RG::TextureFormat::RGBA16_Float;
 
-				auto vkTex = std::static_pointer_cast<VKTexture>(m_System.m_Targets.GetSceneColor());
+				auto vkTex = std::static_pointer_cast<VKTexture>(m_System.m_SceneTargets.GetSceneColor());
 				RG::ResourceHandle sceneColor = rg.ImportResource(desc,
 					(void*)vkTex->GetImage(),
 					(void*)vkTex->GetImageView(),

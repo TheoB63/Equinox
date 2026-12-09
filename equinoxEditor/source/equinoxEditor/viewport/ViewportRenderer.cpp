@@ -2,8 +2,6 @@
 #include "equinoxEditor/viewport/ViewportRenderer.h"
 
 #include "equinoxEditor/widgets/ImGuiUtils.h"
-#include "equinox/events/RenderEvent.h"
-#include "equinox/events/EventBus.h"
 #include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/renderer/backend/vulkan/VulkanContext.h"
 #include "equinox/renderer/backend/vulkan/VulkanTexture.h"
@@ -25,7 +23,7 @@ namespace Equinox
 	void ViewportRenderer::BeginViewport()
 	{
 		// Viewport sizing — compare as integers to avoid an infinite resize
-		// loop caused by float → u32 truncation in the RenderResizeEvent path.
+		// loop caused by float → u32 truncation in the callback path.
 		const Vec2 avail = ToGlmVec2(ImGui::GetContentRegionAvail());
 		const u32 newW = (u32)avail.x;
 		const u32 newH = (u32)avail.y;
@@ -34,7 +32,7 @@ namespace Equinox
 		if ((newW != curW || newH != curH) && newW > 0 && newH > 0)
 		{
 			m_Size = { (float)newW, (float)newH };
-			EventBus::Enqueue<RenderResizeEvent>(BusType::MainThread, newW, newH);
+			if (m_OnResize) m_OnResize(newW, newH);
 		}
 
 		// Update viewport bounds for gizmos & mouse picking
@@ -45,7 +43,12 @@ namespace Equinox
 
 	void ViewportRenderer::DrawSceneTexture(RenderingSystem* renderingSystem)
 	{
-		if (auto texture = renderingSystem->GetSceneColor())
+		DrawSceneTexture(renderingSystem ? renderingSystem->GetSceneColor() : nullptr);
+	}
+
+	void ViewportRenderer::DrawSceneTexture(const std::shared_ptr<Texture>& texture)
+	{
+		if (texture)
 		{
 			if (texture != m_LastSceneTex)
 			{

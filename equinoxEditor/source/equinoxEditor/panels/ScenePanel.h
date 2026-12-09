@@ -7,8 +7,6 @@
 #include "equinoxEditor/viewport/ViewportOverlays.h"
 #include "equinox/scene/Entity.h"
 #include "equinox/scene/systems/RenderingSystem.h"
-#include "equinox/events/Event.h"
-#include "equinox/events/EventBus.h"
 
 #include <memory>
 
@@ -36,7 +34,6 @@ namespace Equinox
 		void SetShowControlsOverlay(bool show) { m_ShowControlsOverlay = show; }
 
 	private:
-		void HandleRenderResize(Event& e);
 
 		std::shared_ptr<Scene> m_Context;
 		RenderingSystem* m_RenderingSystem = nullptr;

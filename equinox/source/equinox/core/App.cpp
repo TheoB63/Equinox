@@ -256,7 +256,7 @@ namespace Equinox
                 EQN_PROFILE_SCOPE("Editor::BeginFrame");
                 h->BeginFrame();
             }
-            
+
             OnUpdate();
 
             // Only update project-dependent systems when a project is loaded
@@ -317,13 +317,6 @@ namespace Equinox
                         cp.nearZ = viewState.nearZ;
                         cp.farZ = viewState.farZ;
                     }
-                    // Play-mode scene camera wins over editor camera when present
-                    if (viewState.hasPlayCamera)
-                    {
-                        cp.view = viewState.playView;
-                        cp.projection = viewState.playProjection;
-                        cp.position = viewState.playPosition;
-                    }
                     cp.iblIntensity = viewState.iblIntensity;
                     cp.skyboxIntensity = viewState.skyboxIntensity;
                     cp.selectedEntities = std::move(viewState.selectedEntities);
@@ -365,7 +358,7 @@ namespace Equinox
             Renderer::EndFrame();
             m_FrameData.Advance();
             JobSystem::ResetFrameStats();
-            
+
             EQN_PROFILE_MARK_FRAME();
         }
 

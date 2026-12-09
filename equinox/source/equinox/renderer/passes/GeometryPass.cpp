@@ -43,21 +43,30 @@ namespace Equinox
         GeometryOutput output;
 
         rg.AddPass<GeometryPassData>("GeometryPass",
-                                     [&, sceneColor, sceneDepth, gtaoFinalAO](GeometryPassData& data, RG::RenderPassBuilder& builder)
+                                     [&, sceneDepth](GeometryPassData& data, RG::RenderPassBuilder& builder)
                                      {
-                                         // SceneColor is imported and cleared by the SkyboxPass, which now runs first:
-                                         // the sky is already there when the transparent bucket gets blended on top.
-                                         data.outputTex = sceneColor;
+                                         RG::TextureDesc desc;
+                                         desc.name = "SceneColor";
+                                         desc.width = m_CurrentView->targets->GetSceneColor()->GetWidth();
+                                         desc.height = m_CurrentView->targets->GetSceneColor()->GetHeight();
+                                         desc.format = RG::TextureFormat::RGBA16_Float;
+
+                                         auto vkTex = std::static_pointer_cast<VKTexture>(
+                                             m_CurrentView->targets->GetSceneColor());
+                                         data.outputTex = rg.ImportResource(desc,
+                                                                            (void*)vkTex->GetImage(),
+                                                                            (void*)vkTex->GetImageView(),
+                                                                            RG::ResourceState::ShaderResource);
 
                                          // Entity ID buffer (R32_UINT)
                                          RG::TextureDesc idDesc;
                                          idDesc.name = "EntityID";
-                                         idDesc.width = m_System.m_Targets.GetEntityIDBuffer()->GetWidth();
-                                         idDesc.height = m_System.m_Targets.GetEntityIDBuffer()->GetHeight();
+                                         idDesc.width = m_CurrentView->targets->GetEntityIDBuffer()->GetWidth();
+                                         idDesc.height = m_CurrentView->targets->GetEntityIDBuffer()->GetHeight();
                                          idDesc.format = RG::TextureFormat::R32_Uint;
 
                                          auto vkID = std::static_pointer_cast<VKTexture>(
-                                             m_System.m_Targets.GetEntityIDBuffer());
+                                             m_CurrentView->targets->GetEntityIDBuffer());
                                          data.entityIDTex = rg.ImportResource(idDesc,
                                                                               (void*)vkID->GetImage(),
                                                                               (void*)vkID->GetImageView(),
@@ -69,9 +78,7 @@ namespace Equinox
                                          data.depthTex = builder.WriteDepth(sceneDepth,
                                                                             VK_ATTACHMENT_LOAD_OP_LOAD,
                                                                             VK_ATTACHMENT_STORE_OP_STORE, {});
-                                         data.outputTex = builder.Write(data.outputTex,
-                                                                        VK_ATTACHMENT_LOAD_OP_LOAD,
-                                                                        VK_ATTACHMENT_STORE_OP_STORE);
+                                         data.outputTex = builder.Write(data.outputTex);
 
                                          VkClearValue idClear{};
                                          idClear.color.uint32[0] = 0;
@@ -88,9 +95,6 @@ namespace Equinox
                                                  data.shadowCascades[i] = builder.Read(shadowHandles[i]);
                                          }
 
-                                         if (gtaoFinalAO.IsValid())
-                                             data.gtaoAO = builder.Read(gtaoFinalAO);
-                                         
                                          // Declare indirect buffer read (triggers compute-write→indirect-read barrier)
                                          data.indirectBuf = builder.ReadIndirectBuffer(indirectBufferHandle);
 

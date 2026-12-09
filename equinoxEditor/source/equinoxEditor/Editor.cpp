@@ -1,40 +1,50 @@
 #include "eqnepch.h"
 #include "equinoxEditor/Editor.h"
+
+#include "equinox/core/Version.h"
+
 #include "equinox/platform/WinWindow.h"
 #include "equinox/platform/FileDialog.h"
+
 #include "equinox/scene/systems/SystemRegistry.h"
 #include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/scene/SceneSerializer.h"
 #include "equinox/scene/Components.h"
+
 #include "equinox/renderer/Renderer.h"
 #include "equinox/renderer/RenderBackend.h"
-#include "equinox/resources/FileSystem.h"
-#include "equinox/resources/MetaFile.h"
-#include "equinox/resources/AssetDatabase.h"
-#include "equinox/resources/AssetManager.h"
 #include "equinox/renderer/material/Material.h"
 #include "equinox/renderer/backend/vulkan/VulkanContext.h"
 #include "equinox/renderer/backend/vulkan/VulkanBackend.h"
 
+#include "equinox/resources/FileSystem.h"
+#include "equinox/resources/MetaFile.h"
+#include "equinox/resources/AssetDatabase.h"
+#include "equinox/resources/AssetManager.h"
+#include "equinox/resources/importers/ModelImporter.h"
+
 #include "equinoxEditor/CommandHistory.h"
 #include "equinoxEditor/inspectors/ComponentDrawerRegistry.h"
 #include "equinoxEditor/inspectors/component_drawers/RegisterComponentDrawers.h"
+#include "equinoxEditor/widgets/Widgets.h"
+#include "equinoxEditor/widgets/Icons.h"
+#include "equinoxEditor/widgets/ScriptReloadOverlay.h"
+#include "equinoxEditor/EditorStyle.h"
+#include "equinoxEditor/EditorSettings.h"
+
 #include "equinoxEditor/panels/HierarchyPanel.h"
 #include "equinoxEditor/panels/InspectorPanel.h"
 #include "equinoxEditor/panels/ProjectPanel.h"
 #include "equinoxEditor/panels/ResourcePanel.h"
 #include "equinoxEditor/panels/ScenePanel.h"
+#include "equinoxEditor/panels/GamePanel.h"
 #include "equinoxEditor/panels/RenderPanel.h"
 #include "equinoxEditor/panels/ProfilerPanel.h"
 #include "equinoxEditor/panels/FrameDebuggerPanel.h"
 #include "equinoxEditor/panels/HistoryPanel.h"
 #include "equinoxEditor/panels/TextureRemapDialog.h"
-#include "equinox/resources/importers/ModelImporter.h"
-#include "equinoxEditor/widgets/Widgets.h"
-#include "equinoxEditor/EditorStyle.h"
-#include "equinox/core/Version.h"
-#include "equinoxEditor/EditorSettings.h"
-#include "equinoxEditor/widgets/Icons.h"
+
+#include "equinox/scripting/ScriptEngine.h"
 
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
@@ -42,8 +52,6 @@
 #include <GLFW/glfw3.h>
 
 #include "equinox/core/ProjectFile.h"
-#include "equinox/scripting/ScriptEngine.h"
-#include "equinoxEditor/widgets/ScriptReloadOverlay.h"
 
 namespace Equinox
 {
@@ -162,6 +170,7 @@ namespace Equinox
         AddPanel(new ProjectPanel());
         AddPanel(new ResourcePanel());
         AddPanel(new ScenePanel(rs));
+        AddPanel(new GamePanel(rs));
         AddPanel(new RenderPanel());
         AddPanel(new ProfilerPanel());
         AddPanel(new FrameDebuggerPanel());
