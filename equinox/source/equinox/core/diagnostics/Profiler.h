@@ -9,6 +9,7 @@
 	#define EQN_PROFILE_FUNCTION()           ZoneScoped
 	#define EQN_PROFILE_SCOPE(name)          ZoneScopedN(name)
 	#define EQN_PROFILE_SCOPE_DYNAMIC(name)  ZoneScoped; ZoneName(name.c_str(), name.size())
+	#define LH_PROFILE_SCOPE_DYNAMIC_CSTR(n) ZoneScoped; ZoneName(n, strlen(n))
 	#define EQN_PROFILE_TAG(key, val)        ZoneText(val, strlen(val))
 	#define EQN_PROFILE_ALLOC(ptr, size)     TracyAlloc(ptr, size)
 	#define EQN_PROFILE_FREE(ptr)            TracyFree(ptr)
@@ -21,6 +22,7 @@
 	#define EQN_PROFILE_FUNCTION()
 	#define EQN_PROFILE_SCOPE(name)
 	#define EQN_PROFILE_SCOPE_DYNAMIC(name)
+	#define LH_PROFILE_SCOPE_DYNAMIC_CSTR(n)
 	#define EQN_PROFILE_TAG(key, val)
 	#define EQN_PROFILE_ALLOC(ptr, size)
 	#define EQN_PROFILE_FREE(ptr)

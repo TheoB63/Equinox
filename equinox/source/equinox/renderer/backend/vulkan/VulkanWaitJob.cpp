@@ -7,40 +7,42 @@
 
 namespace Equinox
 {
-	struct WaitJobData
-	{
-		TimelineSemaphore* semaphore;
-		u64 targetValue;
-		JobSystem::Counter* counter;
-	};
+    struct WaitJobData
+    {
+        TimelineSemaphore* semaphore;
+        u64 targetValue;
+        JobSystem::Counter* counter;
+    };
 
-	static void WaitJobFunction(JobSystem::JobArgs args)
-	{
-		WaitJobData* data = (WaitJobData*)args.data;
+    static void WaitJobFunction(JobSystem::JobArgs args)
+    {
+        EQN_PROFILE_FUNCTION();
 
-		u64 currentValue = data->semaphore->GetValue();
+        WaitJobData* data = (WaitJobData*)args.data;
 
-		if (currentValue >= data->targetValue)
-		{
-			// Condition met!
-			delete data;
-		}
-		else
-		{
-			// Condition NOT met.
-			// Yield to avoid hammering the JobSystem lock and starving other threads
-			std::this_thread::yield();
+        u64 currentValue = data->semaphore->GetValue();
 
-			// Re-queue the job to run again later.
-			JobSystem::Execute(WaitJobFunction, data, data->counter);
-		}
-	}
+        if (currentValue >= data->targetValue)
+        {
+            // Condition met!
+            delete data;
+        }
+        else
+        {
+            // Condition NOT met.
+            // Yield to avoid hammering the JobSystem lock and starving other threads
+            std::this_thread::yield();
 
-	void VulkanWaitJob::Dispatch(TimelineSemaphore& semaphore, u64 targetValue, JobSystem::Counter* counter)
-	{
-		WaitJobData* data = new WaitJobData{ &semaphore, targetValue, counter };
+            // Re-queue the job to run again later.
+            JobSystem::Execute(WaitJobFunction, data, data->counter, "VkWait");
+        }
+    }
 
-		// Standard dispatch. Execute increments the counter.
-		JobSystem::Execute(WaitJobFunction, data, counter);
-	}
+    void VulkanWaitJob::Dispatch(TimelineSemaphore& semaphore, u64 targetValue, JobSystem::Counter* counter)
+    {
+        WaitJobData* data = new WaitJobData{&semaphore, targetValue, counter};
+
+        // Standard dispatch. Execute increments the counter.
+        JobSystem::Execute(WaitJobFunction, data, counter, "VkWait");
+    }
 }

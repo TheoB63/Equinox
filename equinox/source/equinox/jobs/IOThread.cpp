@@ -101,6 +101,8 @@ namespace Equinox
 
 	static void IOCallbackJob(JobSystem::JobArgs args)
 	{
+		EQN_PROFILE_FUNCTION();
+		
 		IOCallbackSlot* slot = (IOCallbackSlot*)args.data;
 		slot->Callback(std::move(slot->Data));
 		slot->Callback = nullptr;
@@ -179,7 +181,7 @@ namespace Equinox
 					EQN_CORE_ERROR("IOThread: Failed to open file: {0}", req.Path);
 					slot->Callback = req.Callback;
 					slot->Data.clear();
-					JobSystem::Execute(IOCallbackJob, slot);
+					JobSystem::Execute(IOCallbackJob, slot, nullptr, "IOCallback");
 					continue;
 				}
 
@@ -190,7 +192,7 @@ namespace Equinox
 				file.close();
 
 				slot->Callback = req.Callback;
-				JobSystem::Execute(IOCallbackJob, slot);
+				JobSystem::Execute(IOCallbackJob, slot, nullptr, "IOCallback");
 			}
 		}
 	}

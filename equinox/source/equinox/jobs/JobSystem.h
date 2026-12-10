@@ -7,149 +7,156 @@
 
 namespace Equinox
 {
-	struct FrameParams;
-	class CommandAllocatorPool;
-	namespace Memory { class TaggedPageAllocator; }
+    struct FrameParams;
+    class CommandAllocatorPool;
+
+    namespace Memory
+    {
+        class TaggedPageAllocator;
+    }
 }
 
 namespace Equinox::JobSystem
 {
-	// ── Job Descriptor ──
-	
-	struct JobArgs
-	{
-		u32 jobIndex;
-		u32 groupIndex;
-		void* data;
-	};
+    // ── Job Descriptor ──
 
-	using JobFunction = void(*)(JobArgs);
-	using Counter = AtomicCounter;
+    struct JobArgs
+    {
+        u32 jobIndex;
+        u32 groupIndex;
+        void* data;
+    };
 
-	// ── Job Priority ──
-	
-	enum class Priority : u8
-	{
-		High,   // Critical path: render recording, physics, audio
-		Normal, // General gameplay, entity logic (per-thread Chase-Lev deque)
-		Low     // Asset loading, background tasks
-	};
+    using JobFunction = void(*)(JobArgs);
+    using Counter = AtomicCounter;
 
-	// ── Worker State (per-thread, profiler viz) ──
-	
-	enum class WorkerState : u8
-	{
-		Idle,
-		Running,
-		Stealing,
-		Sleeping
-	};
+    // ── Job Priority ──
 
-	// ── Runtime Stats ──
-	
-	static constexpr u32 MAX_WORKER_THREADS = 64;
+    enum class Priority : u8
+    {
+        High, // Critical path: render recording, physics, audio
+        Normal, // General gameplay, entity logic (per-thread Chase-Lev deque)
+        Low // Asset loading, background tasks
+    };
 
-	struct Stats
-	{
-		u32 ThreadCount;
-		u32 TotalFibers;
-		u32 FreeFibers;
-		u32 PeakFibers;
-		u32 HighQueueSize;
-		WorkerState PerThreadState[MAX_WORKER_THREADS];
+    // ── Worker State (per-thread, profiler viz) ──
 
-		// Per-frame aggregated counters (reset each frame)
-		u32 JobsExecuted;
-		u32 StealAttempts;
-		u32 StealSuccesses;
-		u32 FiberYields;
-		u32 ReadyFiberCount;
-	};
+    enum class WorkerState : u8
+    {
+        Idle,
+        Running,
+        Stealing,
+        Sleeping
+    };
 
-	// ── Job Context — Fiber Local Storage (carried per-fiber, accessed via GetCurrentJobContext, stored in Win32 FLS) ──
+    // ── Runtime Stats ──
 
-	struct JobContext
-	{
-		// Memory
-		Memory::TaggedPageAllocator* Allocator = nullptr;
+    static constexpr u32 MAX_WORKER_THREADS = 64;
 
-		// Frame Data
-		const FrameParams* Params = nullptr; // Read-only params for the current frame
+    struct Stats
+    {
+        u32 ThreadCount;
+        u32 TotalFibers;
+        u32 FreeFibers;
+        u32 PeakFibers;
+        u32 HighQueueSize;
+        WorkerState PerThreadState[MAX_WORKER_THREADS];
 
-		// Command Recording
-		CommandAllocatorPool* CommandPool = nullptr;
-		void* CurrentCommandAllocator = nullptr;
+        // Per-frame aggregated counters (reset each frame)
+        u32 JobsExecuted;
+        u32 StealAttempts;
+        u32 StealSuccesses;
+        u32 FiberYields;
+        u32 ReadyFiberCount;
+    };
 
-		// Prevents yield while recording VkCommandBuffer
-		bool IsRecording = false;
+    // ── Job Context — Fiber Local Storage (carried per-fiber, accessed via GetCurrentJobContext, stored in Win32 FLS) ──
 
-		// Inline Execution Depth Tracking
-		u32 InlineDepth = 0;
+    struct JobContext
+    {
+        // Memory
+        Memory::TaggedPageAllocator* Allocator = nullptr;
 
-		// Metadata
-		u32 ThreadIndex = 0;
-		u32 FiberID = 0;
-	};
+        // Frame Data
+        const FrameParams* Params = nullptr; // Read-only params for the current frame
 
-	// ── RAII Recording Scope ──
-	// Sets IsRecording = true for the scope duration. Fiber::Yield() asserts on
-	// IsRecording, catching VkCommandBuffer thread-affinity violations at the call site.
+        // Command Recording
+        CommandAllocatorPool* CommandPool = nullptr;
+        void* CurrentCommandAllocator = nullptr;
 
-	struct RecordingScope
-	{
-		explicit RecordingScope(JobContext* ctx) : m_Ctx(ctx)
-		{
-			assert(ctx && "RecordingScope: null JobContext");
-			assert(!ctx->IsRecording && "RecordingScope: nested recording not allowed");
-			ctx->IsRecording = true;
-		}
+        // Prevents yield while recording VkCommandBuffer
+        bool IsRecording = false;
 
-		~RecordingScope()
-		{
-			m_Ctx->IsRecording = false;
-		}
+        // Inline Execution Depth Tracking
+        u32 InlineDepth = 0;
 
-		RecordingScope(const RecordingScope&) = delete;
-		RecordingScope& operator=(const RecordingScope&) = delete;
+        // Metadata
+        u32 ThreadIndex = 0;
+        u32 FiberID = 0;
+    };
 
-	private:
-		JobContext* m_Ctx;
-	};
+    // ── RAII Recording Scope ──
+    // Sets IsRecording = true for the scope duration. Fiber::Yield() asserts on
+    // IsRecording, catching VkCommandBuffer thread-affinity violations at the call site.
 
-	// ── API ──
-	
-	// Lifecycle
-	void Init(u32 numThreads = 0);
-	void Shutdown();
-	void ResetFrameStats();
+    struct RecordingScope
+    {
+        explicit RecordingScope(JobContext* ctx) : m_Ctx(ctx)
+        {
+            assert(ctx && "RecordingScope: null JobContext");
+            assert(!ctx->IsRecording && "RecordingScope: nested recording not allowed");
+            ctx->IsRecording = true;
+        }
 
-	// Run a single task (defaults to High priority for backward compat)
-	void Execute(JobFunction function, void* data = nullptr,
-				 Counter* counter = nullptr, Priority priority = Priority::High);
+        ~RecordingScope()
+        {
+            m_Ctx->IsRecording = false;
+        }
 
-	// Run multiple tasks (data parallelism)
-	void Dispatch(u32 jobCount, u32 groupSize, JobFunction function,
-				  void* data = nullptr, Counter* counter = nullptr,
-				  Priority priority = Priority::Normal);
+        RecordingScope(const RecordingScope&) = delete;
+        RecordingScope& operator=(const RecordingScope&) = delete;
 
-	// Fiber-aware wait. Depth-limited inline execution before fiber switch.
-	// Main thread: busy-spins (isolated, no stealing).
-	void WaitForCounter(Counter* counter, u32 targetValue = 0);
+    private:
+        JobContext* m_Ctx;
+    };
 
-	// Yield current fiber to scheduler. Asserts IsRecording == false.
-	void YieldFiber();
+    // ── API ──
 
-	// Returns true if the counter has not reached the target value
-	bool IsBusy(const Counter* counter);
+    // Lifecycle
+    void Init(u32 numThreads = 0);
+    void Shutdown();
+    void ResetFrameStats();
 
-	Stats GetStats();
+    // Run a single task (defaults to High priority for backward compat).
+    // name is a Tracy zone label for the dispatched job's outer fiber zone — pass a
+    // string literal at the call site (e.g. "AssetLoad"). Defaults to "Job" if omitted.
+    void Execute(JobFunction function, void* data = nullptr,
+                 Counter* counter = nullptr, const char* name = "Job",
+                 Priority priority = Priority::High);
 
-	// Returns the index of the current worker thread (0 to N-1)
-	u32 GetWorkerThreadId();
+    // Run multiple tasks (data parallelism). See Execute for the name contract.
+    void Dispatch(u32 jobCount, u32 groupSize, JobFunction function,
+                  void* data = nullptr, Counter* counter = nullptr,
+                  const char* name = "Job", Priority priority = Priority::Normal);
 
-	// Access the current Fiber's context (via FLS)
-	JobContext* GetCurrentJobContext();
+    // Fiber-aware wait. Depth-limited inline execution before fiber switch.
+    // Main thread: busy-spins (isolated, no stealing).
+    void WaitForCounter(Counter* counter, u32 targetValue = 0);
 
-	// Set the global command pool for the current frame (used by Renderer at frame boundary)
-	void SetGlobalCommandPool(CommandAllocatorPool* pool);
+    // Yield current fiber to scheduler. Asserts IsRecording == false.
+    void YieldFiber();
+
+    // Returns true if the counter has not reached the target value
+    bool IsBusy(const Counter* counter);
+
+    Stats GetStats();
+
+    // Returns the index of the current worker thread (0 to N-1)
+    u32 GetWorkerThreadId();
+
+    // Access the current Fiber's context (via FLS)
+    JobContext* GetCurrentJobContext();
+
+    // Set the global command pool for the current frame (used by Renderer at frame boundary)
+    void SetGlobalCommandPool(CommandAllocatorPool* pool);
 }

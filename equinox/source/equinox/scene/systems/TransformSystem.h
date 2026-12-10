@@ -7,128 +7,134 @@
 
 namespace Equinox
 {
-	class TransformSystem : public ISystem
-	{
-	public:
-		TransformSystem() {}
+    class TransformSystem : public ISystem
+    {
+    public:
+        TransformSystem()
+        {
+        }
 
-		struct TransformJobData
-		{
-			entt::registry* registry;
-			std::vector<entt::entity>* entities;
-			u32 totalCount;
-			u32 groupSize;
-		};
+        struct TransformJobData
+        {
+            entt::registry* registry;
+            std::vector<entt::entity>* entities;
+            u32 totalCount;
+            u32 groupSize;
+        };
 
-		static void UpdateTransformsJob(JobSystem::JobArgs args)
-		{
-			TransformJobData* data = (TransformJobData*)args.data;
-			entt::registry& reg = *data->registry;
+        static void UpdateTransformsJob(JobSystem::JobArgs args)
+        {
+            EQN_PROFILE_FUNCTION();
+            TransformJobData* data = (TransformJobData*)args.data;
+            entt::registry& reg = *data->registry;
 
-			// Dispatch creates one job per group. Each job processes a range of entities.
-			u32 start = args.jobIndex;
-			u32 end = std::min(start + data->groupSize, data->totalCount);
+            // Dispatch creates one job per group. Each job processes a range of entities.
+            u32 start = args.jobIndex;
+            u32 end = std::min(start + data->groupSize, data->totalCount);
 
-			for (u32 i = start; i < end; i++)
-			{
-				entt::entity entity = (*data->entities)[i];
+            for (u32 i = start; i < end; i++)
+            {
+                entt::entity entity = (*data->entities)[i];
 
-				// Safety check: Ensure entity is valid and has required components
-				if (!reg.valid(entity) || !reg.all_of<Component::Transform, Component::WorldTransform>(entity)) continue;
+                // Safety check: Ensure entity is valid and has required components
+                if (!reg.valid(entity) || !reg.all_of<Component::Transform, Component::WorldTransform>(entity)) continue
+                    ;
 
-				auto& transform = reg.get<Component::Transform>(entity);
-				auto& world = reg.get<Component::WorldTransform>(entity);
+                auto& transform = reg.get<Component::Transform>(entity);
+                auto& world = reg.get<Component::WorldTransform>(entity);
 
-				// 1. Update Local
-				//if (transform.IsDirty)
-				{
-					Mat4 rotation = Math::ToMat4(Quat(Math::Radians(transform.Rotation)));
-					transform.LocalMatrix = Math::Translate(Mat4(1.0f), transform.Position)
-						* rotation
-						* Math::Scale(Mat4(1.0f), transform.Scale);
-				}
+                // 1. Update Local
+                //if (transform.IsDirty)
+                {
+                    Mat4 rotation = Math::ToMat4(Quat(Math::Radians(transform.Rotation)));
+                    transform.LocalMatrix = Math::Translate(Mat4(1.0f), transform.Position)
+                        * rotation
+                        * Math::Scale(Mat4(1.0f), transform.Scale);
+                }
 
-				// 2. Update World
-				// Parent is guaranteed to be updated because we process by levels
-				if (reg.any_of<Component::Parent>(entity))
-				{
-					entt::entity parent = reg.get<Component::Parent>(entity).Value;
-					const auto& parentWorld = reg.get<Component::WorldTransform>(parent);
-					world.Matrix = parentWorld.Matrix * transform.LocalMatrix;
-				}
-				else
-				{
-					world.Matrix = transform.LocalMatrix;
-				}
+                // 2. Update World
+                // Parent is guaranteed to be updated because we process by levels
+                if (reg.any_of<Component::Parent>(entity))
+                {
+                    entt::entity parent = reg.get<Component::Parent>(entity).Value;
+                    const auto& parentWorld = reg.get<Component::WorldTransform>(parent);
+                    world.Matrix = parentWorld.Matrix * transform.LocalMatrix;
+                }
+                else
+                {
+                    world.Matrix = transform.LocalMatrix;
+                }
 
-				transform.IsDirty = false;
-			}
-		}
+                transform.IsDirty = false;
+            }
+        }
 
-		void Update(Scene* scene) override
-		{
-			EQN_PROFILE_FUNCTION();
-			
-			// Rebuild if version changed OR if we have roots but no levels (first frame init)
-			if (scene->GetHierarchyVersion() != m_LastHierarchyVersion || (m_Levels.empty() && !scene->GetRootEntities().empty()))
-			{
-				RebuildHierarchy(scene);
-				m_LastHierarchyVersion = scene->GetHierarchyVersion();
-			}
+        void Update(Scene* scene) override
+        {
+            EQN_PROFILE_FUNCTION();
 
-			JobSystem::Counter counter;
-			TransformJobData jobData;
-			jobData.registry = &scene->Registry();
-			jobData.groupSize = 64;
+            // Rebuild if version changed OR if we have roots but no levels (first frame init)
+            if (scene->GetHierarchyVersion() != m_LastHierarchyVersion || (m_Levels.empty() && !scene->GetRootEntities()
+                .empty()))
+            {
+                RebuildHierarchy(scene);
+                m_LastHierarchyVersion = scene->GetHierarchyVersion();
+            }
 
-			for (auto& level : m_Levels)
-			{
-				if (level.empty()) continue;
+            JobSystem::Counter counter;
+            TransformJobData jobData;
+            jobData.registry = &scene->Registry();
+            jobData.groupSize = 64;
 
-				jobData.entities = &level;
-				jobData.totalCount = (u32)level.size();
-				JobSystem::Dispatch(jobData.totalCount, jobData.groupSize, UpdateTransformsJob, &jobData, &counter);
-				JobSystem::WaitForCounter(&counter);
-			}
-		}
+            for (auto& level : m_Levels)
+            {
+                if (level.empty()) continue;
 
-	private:
-		void RebuildHierarchy(Scene* scene)
-		{
-			EQN_PROFILE_FUNCTION();
-			m_Levels.clear();
+                jobData.entities = &level;
+                jobData.totalCount = (u32)level.size();
+                JobSystem::Dispatch(jobData.totalCount, jobData.groupSize, UpdateTransformsJob, &jobData, &counter,
+                                    "TransformUpdate");
+                JobSystem::WaitForCounter(&counter);
+            }
+        }
 
-			// Level 0: Roots
-			m_Levels.push_back({});
-			for (auto entity : scene->GetRootEntities())
-				m_Levels[0].push_back((entt::entity)entity);
+    private:
+        void RebuildHierarchy(Scene* scene)
+        {
+            EQN_PROFILE_FUNCTION();
+            m_Levels.clear();
 
-			// BFS
-			size_t currentLevel = 0;
-			entt::registry& reg = scene->Registry();
+            // Level 0: Roots
+            m_Levels.push_back({});
+            for (auto entity : scene->GetRootEntities())
+                m_Levels[0].push_back((entt::entity)entity);
 
-			while (true)
-			{
-				std::vector<entt::entity> nextLevel;
-				// Reserve optimization?
+            // BFS
+            size_t currentLevel = 0;
+            entt::registry& reg = scene->Registry();
 
-				for (auto parent : m_Levels[currentLevel])
-				{
-					if (reg.any_of<Component::Children>(parent))
-					{
-						const auto& children = reg.get<Component::Children>(parent).Value;
-						for (auto child : children)
-							nextLevel.push_back((entt::entity)child);
-					}
-				}
+            while (true)
+            {
+                std::vector<entt::entity> nextLevel;
+                // Reserve optimization?
 
-				if (nextLevel.empty()) break;
-				m_Levels.push_back(std::move(nextLevel));
-				currentLevel++;
-			}
-		}
+                for (auto parent : m_Levels[currentLevel])
+                {
+                    if (reg.any_of<Component::Children>(parent))
+                    {
+                        const auto& children = reg.get<Component::Children>(parent).Value;
+                        for (auto child : children)
+                            nextLevel.push_back((entt::entity)child);
+                    }
+                }
 
-		std::vector<std::vector<entt::entity>> m_Levels;
-		u32 m_LastHierarchyVersion = 0;
-	};
+                if (nextLevel.empty()) break;
+                m_Levels.push_back(std::move(nextLevel));
+                currentLevel++;
+            }
+        }
+
+        std::vector<std::vector<entt::entity>> m_Levels;
+        u32 m_LastHierarchyVersion = 0;
+    };
 }

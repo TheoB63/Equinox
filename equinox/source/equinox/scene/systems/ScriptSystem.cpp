@@ -23,6 +23,8 @@ namespace Equinox
         
         static void UpdateScriptsJob(JobSystem::JobArgs args)
         {
+            EQN_PROFILE_FUNCTION();
+            
             auto* data = static_cast<ScriptJobData*>(args.data);
             if (!data || args.jobIndex >= data->Entities->size())
                 return;
@@ -105,6 +107,7 @@ namespace Equinox
             UpdateScriptsJob,
             &jobData,
             &counter,
+            "UpdateScriptsJob",
             JobSystem::Priority::Normal);
 
         JobSystem::WaitForCounter(&counter);
