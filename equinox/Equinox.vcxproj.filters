@@ -533,6 +533,9 @@
     <ClCompile Include="source\equinox\jobs\JobSystem.cpp">
       <Filter>equinox\jobs</Filter>
     </ClCompile>
+    <ClCompile Include="source\equinox\memory\GlobalNewDelete.cpp">
+      <Filter>equinox\memory</Filter>
+    </ClCompile>
     <ClCompile Include="source\equinox\memory\MemoryTracker.cpp">
       <Filter>equinox\memory</Filter>
     </ClCompile>
