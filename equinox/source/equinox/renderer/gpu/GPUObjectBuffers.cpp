@@ -197,7 +197,7 @@ namespace Equinox
             obj.model = meshSnap.worldMatrix;
 
             // Bounding sphere from BindPoseAABB (local space)
-            const auto& aabb = meshesData[mr.MeshIndex].BindPoseAABB;
+            const auto& aabb = meshesData[meshSnap.meshIndex].BindPoseAABB;
             obj.boundingSphere = Vec4(aabb.Center(), Math::Length(aabb.Extents()));
 
             // Material slot

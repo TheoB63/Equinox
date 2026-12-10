@@ -35,7 +35,7 @@ namespace Equinox
             dc.modelMatrix = meshSnap.worldMatrix;
             dc.materialSlot = 0;
             dc.model = model;
-            dc.meshIndex = meshSnap.MeshIndex;
+            dc.meshIndex = meshSnap.meshIndex;
             dc.entity = entity;
             dc.gpuObjectIndex = ssboIt->second;
             dc.entityIndex = ssboIt->second + 1;

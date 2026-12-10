@@ -61,8 +61,8 @@
     <Filter Include="equinox\renderer\postprocess">
       <UniqueIdentifier>{08A618E4-F460-0890-9D18-81DA89B25220}</UniqueIdentifier>
     </Filter>
-    <Filter Include="equinox\renderer\renderGraph">
-      <UniqueIdentifier>{F599506A-E154-4016-8A0C-B96076A68AA6}</UniqueIdentifier>
+    <Filter Include="equinox\renderer\rendergraph">
+      <UniqueIdentifier>{15AA936C-0165-8318-AA1C-FC6296B6CDA8}</UniqueIdentifier>
     </Filter>
     <Filter Include="equinox\renderer\resources">
       <UniqueIdentifier>{1E0C37FF-0A1C-E3CF-73D5-47EE5F04D268}</UniqueIdentifier>
@@ -108,6 +108,9 @@
       <Filter>equinox\core</Filter>
     </ClInclude>
     <ClInclude Include="source\equinox\core\ProjectFile.h">
+      <Filter>equinox\core</Filter>
+    </ClInclude>
+    <ClInclude Include="source\equinox\core\RenderSnapshot.h">
       <Filter>equinox\core</Filter>
     </ClInclude>
     <ClInclude Include="source\equinox\core\UUID.h">
@@ -317,29 +320,29 @@
     <ClInclude Include="source\equinox\renderer\pipeline\PipelineManager.h">
       <Filter>equinox\renderer\pipeline</Filter>
     </ClInclude>
-    <ClInclude Include="source\equinox\renderer\renderGraph\ArchivedImage.h">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClInclude Include="source\equinox\renderer\rendergraph\ArchivedImage.h">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClInclude>
-    <ClInclude Include="source\equinox\renderer\renderGraph\FrameCapture.h">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClInclude Include="source\equinox\renderer\rendergraph\FrameCapture.h">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClInclude>
-    <ClInclude Include="source\equinox\renderer\renderGraph\FrameEventTree.h">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClInclude Include="source\equinox\renderer\rendergraph\FrameEventTree.h">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClInclude>
-    <ClInclude Include="source\equinox\renderer\renderGraph\IArchiveSink.h">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClInclude Include="source\equinox\renderer\rendergraph\IArchiveSink.h">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClInclude>
-    <ClInclude Include="source\equinox\renderer\renderGraph\RenderGraph.h">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClInclude Include="source\equinox\renderer\rendergraph\RenderGraph.h">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClInclude>
-    <ClInclude Include="source\equinox\renderer\renderGraph\RenderGraphResources.h">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClInclude Include="source\equinox\renderer\rendergraph\RenderGraphResources.h">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClInclude>
-    <ClInclude Include="source\equinox\renderer\renderGraph\RenderGraphSnapshot.h">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClInclude Include="source\equinox\renderer\rendergraph\RenderGraphSnapshot.h">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClInclude>
-    <ClInclude Include="source\equinox\renderer\renderGraph\RenderResourceCache.h">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClInclude Include="source\equinox\renderer\rendergraph\RenderResourceCache.h">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClInclude>
     <ClInclude Include="source\equinox\renderer\resources\AnimationClip.h">
       <Filter>equinox\renderer\resources</Filter>
@@ -516,6 +519,9 @@
       <Filter>equinox\core</Filter>
     </ClCompile>
     <ClCompile Include="source\equinox\core\ProjectFile.cpp">
+      <Filter>equinox\core</Filter>
+    </ClCompile>
+    <ClCompile Include="source\equinox\core\RenderSnapshot.cpp">
       <Filter>equinox\core</Filter>
     </ClCompile>
     <ClCompile Include="source\equinox\core\UUID.cpp">
@@ -701,17 +707,17 @@
     <ClCompile Include="source\equinox\renderer\postprocess\PostProcessInit.cpp">
       <Filter>equinox\renderer\postprocess</Filter>
     </ClCompile>
-    <ClCompile Include="source\equinox\renderer\renderGraph\ArchivedImage.cpp">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClCompile Include="source\equinox\renderer\rendergraph\ArchivedImage.cpp">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClCompile>
-    <ClCompile Include="source\equinox\renderer\renderGraph\FrameEventTree.cpp">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClCompile Include="source\equinox\renderer\rendergraph\FrameEventTree.cpp">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClCompile>
-    <ClCompile Include="source\equinox\renderer\renderGraph\RenderGraph.cpp">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClCompile Include="source\equinox\renderer\rendergraph\RenderGraph.cpp">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClCompile>
-    <ClCompile Include="source\equinox\renderer\renderGraph\RenderResourceCache.cpp">
-      <Filter>equinox\renderer\renderGraph</Filter>
+    <ClCompile Include="source\equinox\renderer\rendergraph\RenderResourceCache.cpp">
+      <Filter>equinox\renderer\rendergraph</Filter>
     </ClCompile>
     <ClCompile Include="source\equinox\renderer\resources\BoneMatrixBuffer.cpp">
       <Filter>equinox\renderer\resources</Filter>

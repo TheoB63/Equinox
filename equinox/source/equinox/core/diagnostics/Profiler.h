@@ -14,8 +14,14 @@
 	#define EQN_PROFILE_ALLOC(ptr, size)     TracyAlloc(ptr, size)
 	#define EQN_PROFILE_FREE(ptr)            TracyFree(ptr)
 	#define EQN_PROFILE_THREAD(name)         tracy::SetThreadName(name)
-	#define EQN_PROFILE_FIBER_ENTER(name)    TracyFiberEnter(name)
-	#define EQN_PROFILE_FIBER_LEAVE          TracyFiberLeave
+// No-op when TRACY_FIBERS is not defined, so call sites stay clean.
+	#if defined(TRACY_FIBERS)
+		#define EQN_PROFILE_FIBER_ENTER(name)    TracyFiberEnter(name)
+		#define EQN_PROFILE_FIBER_LEAVE          TracyFiberLeave
+	#else
+		#define EQN_PROFILE_FIBER_ENTER(name)    ((void)0)
+		#define EQN_PROFILE_FIBER_LEAVE          ((void)0)
+	#endif
 #else
 	#define EQN_PROFILE_MARK_FRAME()
 	#define EQN_PROFILE_FRAME(name)

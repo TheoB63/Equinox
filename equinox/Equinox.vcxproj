@@ -75,7 +75,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>eqnpch.h</PrecompiledHeaderFile>
       <WarningLevel>Level3</WarningLevel>
-      <PreprocessorDefinitions>GLFW_INCLUDE_NONE;FMT_HEADER_ONLY=1;EQUINOX_SPIRV_CROSS_ENABLED=1;SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS;DEBUG;TRACY_ENABLE;TRACY_FIBERS;TRACY_ON_DEMAND;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>GLFW_INCLUDE_NONE;FMT_HEADER_ONLY=1;EQUINOX_SPIRV_CROSS_ENABLED=1;SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS;DEBUG;TRACY_ENABLE;TRACY_ON_DEMAND;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>source;extern\source;extern\config-headers;extern\source\assimp\include;extern\source\glad\include;extern\source\glfw\include;extern\source\glm;extern\source\imgui;extern\source\imguizmo;extern\source\spdlog\include;extern\source\vulkan\include;extern\source\tracy\public;extern\source\spirv-cross;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <Optimization>Disabled</Optimization>
@@ -92,7 +92,7 @@
     </Link>
     <Lib>
       <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;ws2_32.lib;dbghelp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.357.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.363.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Lib>
     <ProjectReference>
     </ProjectReference>
@@ -102,7 +102,7 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>eqnpch.h</PrecompiledHeaderFile>
       <WarningLevel>Level3</WarningLevel>
-      <PreprocessorDefinitions>GLFW_INCLUDE_NONE;FMT_HEADER_ONLY=1;EQUINOX_SPIRV_CROSS_ENABLED=1;SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS;RELEASE;TRACY_ENABLE;TRACY_FIBERS;TRACY_ON_DEMAND;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>GLFW_INCLUDE_NONE;FMT_HEADER_ONLY=1;EQUINOX_SPIRV_CROSS_ENABLED=1;SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS;RELEASE;TRACY_ENABLE;TRACY_ON_DEMAND;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>source;extern\source;extern\config-headers;extern\source\assimp\include;extern\source\glad\include;extern\source\glfw\include;extern\source\glm;extern\source\imgui;extern\source\imguizmo;extern\source\spdlog\include;extern\source\vulkan\include;extern\source\tracy\public;extern\source\spirv-cross;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <Optimization>Full</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
@@ -122,7 +122,7 @@
     </Link>
     <Lib>
       <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;ws2_32.lib;dbghelp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.357.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.363.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Lib>
     <ProjectReference>
     </ProjectReference>
@@ -152,7 +152,7 @@
     </Link>
     <Lib>
       <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;ws2_32.lib;dbghelp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.357.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.363.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Lib>
     <ProjectReference>
     </ProjectReference>
@@ -235,14 +235,14 @@
     <ClInclude Include="source\equinox\renderer\material\MaterialSystem.h" />
     <ClInclude Include="source\equinox\renderer\passes\CullPass.h" />
     <ClInclude Include="source\equinox\renderer\pipeline\PipelineManager.h" />
-    <ClInclude Include="source\equinox\renderer\renderGraph\ArchivedImage.h" />
-    <ClInclude Include="source\equinox\renderer\renderGraph\FrameCapture.h" />
-    <ClInclude Include="source\equinox\renderer\renderGraph\FrameEventTree.h" />
-    <ClInclude Include="source\equinox\renderer\renderGraph\IArchiveSink.h" />
-    <ClInclude Include="source\equinox\renderer\renderGraph\RenderGraph.h" />
-    <ClInclude Include="source\equinox\renderer\renderGraph\RenderGraphResources.h" />
-    <ClInclude Include="source\equinox\renderer\renderGraph\RenderGraphSnapshot.h" />
-    <ClInclude Include="source\equinox\renderer\renderGraph\RenderResourceCache.h" />
+    <ClInclude Include="source\equinox\renderer\rendergraph\ArchivedImage.h" />
+    <ClInclude Include="source\equinox\renderer\rendergraph\FrameCapture.h" />
+    <ClInclude Include="source\equinox\renderer\rendergraph\FrameEventTree.h" />
+    <ClInclude Include="source\equinox\renderer\rendergraph\IArchiveSink.h" />
+    <ClInclude Include="source\equinox\renderer\rendergraph\RenderGraph.h" />
+    <ClInclude Include="source\equinox\renderer\rendergraph\RenderGraphResources.h" />
+    <ClInclude Include="source\equinox\renderer\rendergraph\RenderGraphSnapshot.h" />
+    <ClInclude Include="source\equinox\renderer\rendergraph\RenderResourceCache.h" />
     <ClInclude Include="source\equinox\renderer\resources\AnimationClip.h" />
     <ClInclude Include="source\equinox\renderer\resources\BoneMatrixBuffer.h" />
     <ClInclude Include="source\equinox\renderer\resources\Buffer.h" />
@@ -368,10 +368,10 @@
     <ClCompile Include="source\equinox\renderer\pipeline\PipelineFactory.cpp" />
     <ClCompile Include="source\equinox\renderer\pipeline\PipelineManager.cpp" />
     <ClCompile Include="source\equinox\renderer\postprocess\PostProcessInit.cpp" />
-    <ClCompile Include="source\equinox\renderer\renderGraph\ArchivedImage.cpp" />
-    <ClCompile Include="source\equinox\renderer\renderGraph\FrameEventTree.cpp" />
-    <ClCompile Include="source\equinox\renderer\renderGraph\RenderGraph.cpp" />
-    <ClCompile Include="source\equinox\renderer\renderGraph\RenderResourceCache.cpp" />
+    <ClCompile Include="source\equinox\renderer\rendergraph\ArchivedImage.cpp" />
+    <ClCompile Include="source\equinox\renderer\rendergraph\FrameEventTree.cpp" />
+    <ClCompile Include="source\equinox\renderer\rendergraph\RenderGraph.cpp" />
+    <ClCompile Include="source\equinox\renderer\rendergraph\RenderResourceCache.cpp" />
     <ClCompile Include="source\equinox\renderer\resources\BoneMatrixBuffer.cpp" />
     <ClCompile Include="source\equinox\renderer\resources\Buffer.cpp" />
     <ClCompile Include="source\equinox\renderer\resources\GlobalUniforms.cpp" />

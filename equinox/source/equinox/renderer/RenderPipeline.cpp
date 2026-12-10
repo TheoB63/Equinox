@@ -1,7 +1,6 @@
 #include "eqnpch.h"
 #include "equinox/renderer/RenderPipeline.h"
 #include "equinox/renderer/debug/FrameDebuggerContext.h"
-#include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/renderer/Renderer.h"
 #include "equinox/renderer/material/MaterialSystem.h"
 #include "equinox/renderer/resources/BoneMatrixBuffer.h"
@@ -19,12 +18,16 @@
 #include "equinox/renderer/passes/CullPass.h"
 #include "equinox/renderer/draw/DrawCommand.h"
 #include "equinox/renderer/shader/ShaderLibrary.h"
+
 #include "equinox/resources/AssetManager.h"
 #include "equinox/resources/AssetDatabase.h"
 #include "equinox/resources/FileSystem.h"
+
 #include "equinox/core/types/EquinoxMath.h"
 #include "equinox/core/time/Time.h"
 #include "equinox/core/diagnostics/Profiler.h"
+
+#include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/scene/Components.h"
 #include "equinox/scene/Scene.h"
 
