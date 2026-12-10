@@ -4,50 +4,57 @@
 
 #include <vector>
 #include <memory>
+#include <typeinfo>
 
 namespace Equinox
 {
-	class Scene;
+    class Scene;
 
-	class SystemRegistry
-	{
-	public:
-		static void Init();
-		static void Shutdown();
+    class SystemRegistry
+    {
+    public:
+        static void Init();
+        static void Shutdown();
 
-		static void Update();
+        static void Update();
 
-		template<typename T, typename... Args>
-		static void AddSystem(Args&&... args)
-		{
-			s_Systems.emplace_back(std::make_unique<T>(std::forward<Args>(args)...));
-		}
+        template <typename T, typename... Args>
+        static void AddSystem(Args&&... args)
+        {
+            auto sys = std::make_unique<T>(std::forward<Args>(args)...);
+            T* raw = sys.get();
+            s_Slots.emplace_back(typeid(T).hash_code(), raw);
+            s_Systems.emplace_back(std::move(sys));
+        }
 
-		template<typename T>
-		static T* GetSystem()
-		{
-			for (auto& system : s_Systems)
-			{
-				if (auto* found = dynamic_cast<T*>(system.get()))
-					return found;
-			}
-			return nullptr;
-		}
+        // O(1) typed lookup — typeid hash keyed, no dynamic_cast.
+        template <typename T>
+        static T* GetSystem()
+        {
+            const size_t h = typeid(T).hash_code();
+            for (size_t i = 0; i < s_Slots.size(); ++i)
+            {
+                if (s_Slots[i].first == h)
+                    return static_cast<T*>(s_Slots[i].second);
+            }
+            return nullptr;
+        }
 
-		template<typename T>
-		static void Update()
-		{
-			if (auto* system = GetSystem<T>())
-			{
-				system->Update(s_Scene);
-			}
-		}
+        template <typename T>
+        static void Update()
+        {
+            if (auto* system = GetSystem<T>())
+            {
+                system->Update(s_Scene);
+            }
+        }
 
-		static void SetScene(Scene* scene) { s_Scene = scene; }
-		static Scene* GetScene() { return s_Scene; }
+        static void SetScene(Scene* scene) { s_Scene = scene; }
+        static Scene* GetScene() { return s_Scene; }
 
-	private:
-		static std::vector<std::unique_ptr<ISystem>> s_Systems;
-		static Scene* s_Scene;
-	};
+    private:
+        static std::vector<std::unique_ptr<ISystem>> s_Systems;
+        static std::vector<std::pair<size_t, ISystem*>> s_Slots;
+        static Scene* s_Scene;
+    };
 }

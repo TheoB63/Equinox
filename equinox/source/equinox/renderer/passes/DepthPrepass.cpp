@@ -1,9 +1,13 @@
 #include "eqnpch.h"
-#include "equinox/scene/systems/RenderingSystem.h"
-#include "equinox/renderer/RenderPipeline.h"
+
 #include "equinox/core/diagnostics/Profiler.h"
+#include "equinox/core/RenderSnapshot.h"
+
+#include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/scene/Scene.h"
 #include "equinox/scene/Components.h"
+
+#include "equinox/renderer/RenderPipeline.h"
 #include "equinox/renderer/Renderer.h"
 #include "equinox/renderer/material/MaterialSystem.h"
 #include "equinox/renderer/resources/BoneMatrixBuffer.h"
@@ -13,7 +17,9 @@
 #include "equinox/renderer/backend/vulkan/VulkanBuffer.h"
 #include "equinox/renderer/material/Material.h"
 #include "equinox/renderer/resources/Model.h"
+
 #include "equinox/resources/AssetManager.h"
+
 #include <vma/vk_mem_alloc.h>
 
 namespace Equinox
@@ -26,7 +32,7 @@ namespace Equinox
     // opaque depth written here wins). Reuses indirect region 0 (the camera
     // frustum cull region), same as GeometryPass's opaque draws.
     RG::ResourceHandle RenderPipeline::AddDepthPrepass(
-        RG::RenderGraph& rg, entt::registry& registry,
+        RG::RenderGraph& rg,
         RG::BufferHandle indirectBufferHandle)
     {
         struct DepthPrepassData
@@ -63,7 +69,7 @@ namespace Equinox
 
                                          depthHandle = data.depthTex;
                                      },
-                                     [this, &registry](DepthPrepassData& data, RG::RenderPassContext& ctx)
+                                     [this](DepthPrepassData& data, RG::RenderPassContext& ctx)
                                      {
                                          VkCommandBuffer cmd = ctx.commandBuffer;
 
@@ -156,9 +162,10 @@ namespace Equinox
                                              if (m_System.m_FrameDebugger.state == DebuggerState::CaptureRequested)
                                              {
                                                  std::string entName = "Entity";
-                                                 if (dc.entity != entt::null && registry.valid(dc.entity) && registry.
-                                                     any_of<Component::Tag>(dc.entity))
-                                                     entName = registry.get<Component::Tag>(dc.entity).Value;
+                                                 const auto& tags = m_System.GetActiveSnapshot().tagsByEntity;
+                                                 u32 idx = entt::to_entity(dc.entity);
+                                                 if (idx < tags.size() && tags[idx])
+                                                     entName = tags[idx];
                                                  m_System.m_FrameDebugger.CaptureIndirectDraw("DepthPrepass",
                                                      dc.model->GetName() + "[" + std::to_string(dc.meshIndex) + "]",
                                                      entName, dc.entityIndex, ib->GetCount(), dc.gpuObjectIndex,

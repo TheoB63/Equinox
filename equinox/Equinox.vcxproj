@@ -165,6 +165,7 @@
     <ClInclude Include="source\equinox\core\EntryPoint.h" />
     <ClInclude Include="source\equinox\core\FrameData.h" />
     <ClInclude Include="source\equinox\core\ProjectFile.h" />
+    <ClInclude Include="source\equinox\core\RenderSnapshot.h" />
     <ClInclude Include="source\equinox\core\UUID.h" />
     <ClInclude Include="source\equinox\core\Version.h" />
     <ClInclude Include="source\equinox\core\diagnostics\Log.h" />
@@ -305,6 +306,7 @@
     <ClCompile Include="source\equinox\core\App.cpp" />
     <ClCompile Include="source\equinox\core\EditorHooks.cpp" />
     <ClCompile Include="source\equinox\core\ProjectFile.cpp" />
+    <ClCompile Include="source\equinox\core\RenderSnapshot.cpp" />
     <ClCompile Include="source\equinox\core\UUID.cpp" />
     <ClCompile Include="source\equinox\core\Version.cpp" />
     <ClCompile Include="source\equinox\core\diagnostics\Log.cpp" />

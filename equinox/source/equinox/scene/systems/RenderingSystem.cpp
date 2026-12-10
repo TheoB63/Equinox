@@ -2,22 +2,16 @@
 #include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/scene/systems/LightingSystem.h"
 #include "equinox/scene/systems/SystemRegistry.h"
+#include "equinox/core/RenderSnapshot.h"
 #include "equinox/renderer/RenderPipeline.h"
 #include "equinox/renderer/Renderer.h"
 #include "equinox/renderer/backend/vulkan/VulkanBackend.h"
-#include "equinox/renderer/material/MaterialSystem.h"
-#include "equinox/renderer/material/Material.h"
-#include "equinox/renderer/resources/Model.h"
-#include "equinox/resources/AssetManager.h"
 #include "equinox/resources/FileSystem.h"
 #include "equinox/scene/Scene.h"
-#include "equinox/scene/Components.h"
 #include "equinox/core/diagnostics/Profiler.h"
 
 namespace Equinox
 {
-    using namespace Component;
-
     // =========================================================================
     // Construction / Destruction
     // =========================================================================
@@ -100,13 +94,11 @@ namespace Equinox
     void RenderingSystem::Update(Scene* scene)
     {
         EQN_PROFILE_FUNCTION();
-        auto& registry = scene->Registry();
+        (void)scene; // Render path reads the snapshot, not the registry.
 
         m_FrameAllocator->Reset();
 
         // --- Frame Debugger: Frozen state ---
-        // Phase 14C — strict snapshot model with auto-recapture on camera move.
-        //
         // While Frozen, the live render graph is NOT rebuilt or re-executed.
         // The LDR output target retains the LAST CAPTURED image (no other code
         // writes it in this state), so the editor's ScenePanel — which samples
@@ -153,47 +145,22 @@ namespace Equinox
         if (Renderer::GetBackend()->GetAPI() != RenderBackend::API::Vulkan)
             return;
 
-        // Camera-independent per-frame prep. These outputs are shared across
-        // every view rendered this frame (scene + game panels).
-        //
-        // Register materials and hold assets for all visible entities
-        {
-            EQN_PROFILE_SCOPE("Material Registration");
-            auto matView = registry.view<WorldTransform, MeshRenderer>();
-            for (auto [entity, wt, mr] : matView.each())
-            {
-                if (mr.ModelUUID.IsValid())
-                {
-                    auto model = AssetManager::GetAsset<Model>(mr.ModelUUID);
-                    if (model)
-                        scene->HoldAsset(mr.ModelUUID, model);
-                }
-
-                if (!mr.MaterialUUID.IsValid()) continue;
-                auto material = AssetManager::GetAsset<Material>(mr.MaterialUUID);
-                if (material)
-                {
-                    scene->HoldAsset(mr.MaterialUUID, material);
-                    m_Pipeline->EnsureMaterialRegistered(material);
-                }
-            }
-        }
-
-        // Upload dirty materials
-        MaterialSystem::Update(VK_NULL_HANDLE);
+        // Snapshot is captured at end of game stage; render stage only reads.
+        const RenderSnapshot& snapshot = Renderer::GetFrameData()->RenderFrame().Snapshot;
+        m_ActiveSnapshot = &snapshot;
 
         // Build GPU object buffer (after materials are registered)
         {
             EQN_PROFILE_SCOPE("BuildGPUObjectBuffer");
-            m_Pipeline->BuildGPUObjectBuffer(registry);
+            m_Pipeline->BuildGPUObjectBuffer(snapshot);
         }
 
-        // Partition entities into opaque/cutout/transparent draw buckets.
+        // Partition snapshot mesh rows into opaque/cutout/transparent buckets.
         // Must follow BuildGPUObjectBuffer so gpuObjectIndex/entityIndex
         // reference the freshly populated indirect buffer.
         {
             EQN_PROFILE_SCOPE("DrawListBuilder::Build");
-            m_DrawListBuilder.Build(registry, m_Pipeline->GetMaterialSlotMap(), m_Pipeline->GetEntityToSSBOIndex(),
+            m_DrawListBuilder.Build(snapshot, m_Pipeline->GetMaterialSlotMap(), m_Pipeline->GetEntityToSSBOIndex(),
                                     m_DrawList);
         }
 
@@ -213,10 +180,10 @@ namespace Equinox
         void* primaryCmd = Renderer::BeginPrimaryCmd(frameIndex);
 
         for (const RenderView& v : m_QueuedViews)
-            RecordView(v, registry, primaryCmd);
+            RecordView(v, primaryCmd);
         m_QueuedViews.clear();
 
-        RecordView(sceneView, registry, primaryCmd);
+        RecordView(sceneView, primaryCmd);
 
         Renderer::EndPrimaryCmdAndSubmit(primaryCmd, frameIndex);
     }
@@ -225,7 +192,7 @@ namespace Equinox
     // Per-view record
     // =========================================================================
 
-    void RenderingSystem::RecordView(const RenderView& view, entt::registry& registry, void* primaryCmd)
+    void RenderingSystem::RecordView(const RenderView& view, void* primaryCmd)
     {
         EQN_PROFILE_FUNCTION();
 
@@ -237,7 +204,7 @@ namespace Equinox
         auto* lighting = SystemRegistry::GetSystem<LightingSystem>();
         {
             EQN_PROFILE_SCOPE("Lighting & Uniforms");
-            lighting->UpdateFor(registry, view.camera);
+            lighting->UpdateFor(Renderer::GetFrameData()->RenderFrame().Snapshot, view.camera);
         }
 
         // Must precede the per-view UBO writes below — they read
@@ -249,7 +216,7 @@ namespace Equinox
         m_Pipeline->UpdatePostProcessUBO();
         m_Pipeline->UpdateGTAOUBO();
 
-        m_Pipeline->Execute(registry, view, primaryCmd);
+        m_Pipeline->Execute(view, primaryCmd);
     }
 
     // =========================================================================
@@ -261,6 +228,11 @@ namespace Equinox
         // Guard against unsigned underflow from negative float→u32 casts at startup
         if (m_SceneTargets.IsAllocated() && width > 0 && height > 0 && width <= 16384 && height <= 16384)
         {
+            // Drain GPU + drop ViewResources before swapping textures —
+            // see GamePanel::SetOnResize for the same hazard description.
+            Renderer::WaitForGPU();
+            m_Pipeline->ReleaseViewResources(m_SceneTargets);
+            
             m_SceneTargets.Resize(width, height);
             m_Pipeline->OnResize(width, height);
         }

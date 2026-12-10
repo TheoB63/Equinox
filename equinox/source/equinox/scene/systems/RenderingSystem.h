@@ -24,6 +24,7 @@
 namespace Equinox
 {
     class Texture;
+    struct RenderSnapshot;
 
     // Per-frame global shader inputs (Set 0 UBO). Layout mirrors GLSL binding.
     struct GlobalUniforms
@@ -133,6 +134,11 @@ namespace Equinox
         // Camera / editor state (set by App each frame before Update)
         void SetCameraParams(const CameraParams& params) { m_CameraParams = params; }
 
+        // Snapshot the renderer reads this frame. Set by Update before passes
+        // record; consumed by passes (Frame Debugger tag lookups, etc.) via the
+        // RenderPipeline friend access. Lifetime is one frame.
+        const RenderSnapshot& GetActiveSnapshot() const { return *m_ActiveSnapshot; }
+
         // Frame debugger capture
         void RequestCapture()
         {
@@ -161,7 +167,7 @@ namespace Equinox
     private:
         // Run the per-view prep chain (lighting fit, PrepareForTargets, UBO
         // uploads) and record the subgraph into primaryCmd.
-        void RecordView(const RenderView& view, entt::registry& registry, void* primaryCmd);
+        void RecordView(const RenderView& view, void* primaryCmd);
 
         // Camera / editor state set each frame by App.
         CameraParams m_CameraParams;
@@ -192,5 +198,8 @@ namespace Equinox
 
         // Frame debugger runtime state (capture state machine + archives).
         FrameDebugger m_FrameDebugger;
+
+        // Snapshot consumed by passes this frame (set in Update; non-owning).
+        const RenderSnapshot* m_ActiveSnapshot = nullptr;
     };
 }

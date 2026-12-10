@@ -36,7 +36,7 @@ namespace Equinox
         }
     }
 
-    SelectionMaskOutput RenderPipeline::AddSelectionMaskPass(RG::RenderGraph& rg, entt::registry& registry)
+    SelectionMaskOutput RenderPipeline::AddSelectionMaskPass(RG::RenderGraph& rg)
     {
         struct SelectionMaskPassData
         {
@@ -92,7 +92,7 @@ namespace Equinox
                                               output.mask = data.maskTex;
                                               output.depth = data.depthTex;
                                           },
-                                          [this, &registry](SelectionMaskPassData& data, RG::RenderPassContext& ctx)
+                                          [this](SelectionMaskPassData& data, RG::RenderPassContext& ctx)
                                           {
                                               m_System.m_FrameDebugger.BeginCapturePass(
                                                   "SelectionMaskPass", "SelectionMask", false,

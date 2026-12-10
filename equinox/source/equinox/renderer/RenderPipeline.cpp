@@ -319,7 +319,7 @@ namespace Equinox
         Renderer::ExecuteGraph(rg, Renderer::GetFrameData()->GetFrameIndex(), nullptr);
     }
 
-    void RenderPipeline::Execute(entt::registry& registry, const RenderView& view, void* primaryCmd)
+    void RenderPipeline::Execute(const RenderView& view, void* primaryCmd)
     {
         auto& s = m_System;
         m_CurrentView = &view;
@@ -372,11 +372,11 @@ namespace Equinox
 
             RG::ResourceHandle shadowHandles[k_ShadowCascadeCount];
             for (u32 i = 0; i < k_ShadowCascadeCount; ++i)
-                shadowHandles[i] = AddShadowPass(rg, registry, hIndirectBuf, i);
+                shadowHandles[i] = AddShadowPass(rg, hIndirectBuf, i);
 
             // Z-prepass produces SceneDepth before forward shading. The render
             // graph can schedule it in parallel with the shadow cascades.
-            RG::ResourceHandle prepassDepth = AddDepthPrepass(rg, registry, hIndirectBuf);
+            RG::ResourceHandle prepassDepth = AddDepthPrepass(rg, hIndirectBuf);
 
             // GTAO chain runs every frame so the Set 0 binding-4 sampler sees
             // a valid SHADER_READ_ONLY layout (the `gtao.enabled` flag in the
@@ -391,9 +391,9 @@ namespace Equinox
             // already in SceneColor, so its background (sky included) must be drawn first.
             // See the comment on AddSkyboxPass.
             RG::ResourceHandle skyboxColor = AddSkyboxPass(rg, prepassDepth);
-            auto geoOutput = AddGeometryPass(rg, registry, shadowHandles, hIndirectBuf, prepassDepth, gtaoFinalAO);
+            auto geoOutput = AddGeometryPass(rg, shadowHandles, hIndirectBuf, prepassDepth, gtaoFinalAO);
             SelectionMaskOutput maskOutput = view.drawSelectionOutline
-                                                 ? AddSelectionMaskPass(rg, registry)
+                                                 ? AddSelectionMaskPass(rg)
                                                  : SelectionMaskOutput{};
             RG::ResourceHandle bloomResult = AddBloomPasses(rg, geoOutput.color);
             // bloom reads PRE-grid color so grid lines don't bloom
@@ -459,7 +459,7 @@ namespace Equinox
                                                   VulkanContext::Get().GetAllocator());
             m_System.m_FrameDebugger.RegisterTrackedRT("SceneColor");
             m_System.m_FrameDebugger.RegisterTrackedRT("SceneDepth");
-            // Phase 13 ShadowPass imports per-cascade resources named
+            // ShadowPass imports per-cascade resources named
             // "ShadowMap.C<i>" (one per cascade, single-layer view onto
             // the shared 4-layer array). Track each variant so the sink
             // archives them — without this, cascade nodes have no
@@ -474,6 +474,11 @@ namespace Equinox
             m_System.m_FrameDebugger.RegisterTrackedRT("GTAOFinal");
             rg.SetArchiveSink(&m_System.m_FrameDebugger);
         }
+
+        // FrameDebugger writes from every view's pass lambdas — serialize
+        // every view's RG, not just the one carrying the sink.
+        if (m_System.m_FrameDebugger.state == DebuggerState::CaptureRequested)
+            rg.SetSerialize(true);
 
         Renderer::RecordGraph(primaryCmd, rg, &m_GPUTimers);
 
