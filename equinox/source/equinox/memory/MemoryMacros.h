@@ -3,65 +3,62 @@
 #include "equinox/memory/MemoryTracker.h"
 #include "equinox/core/diagnostics/Profiler.h"
 
-// ===================================================================================
-// Tracked allocation macros — opt-in, per call-site category tagging
-// ===================================================================================
+// Tracked allocation macros — opt-in, per call-site category tagging.
 // Usage:
 //   auto* ctx = EQN_NEW(Memory::Category::Rendering, VulkanContext);
 //   EQN_DELETE(Memory::Category::Rendering, ctx);
+//
+// Tracy memory profiling: the global operator new/delete overrides in
+// GlobalNewDelete.cpp call TracyAlloc/TracyFree, so the underlying `new`/`delete`
+// here is already visible in Tracy's Memory tab. These macros only add the
+// engine-side MemoryTracker category counter on top.
 
 // Single object new/delete
 #define EQN_NEW(Category, Type, ...)                                                     \
-	[&]() -> Type* {                                                                    \
+	[&]() -> Type* {                                                                     \
 		Type* _eqn_ptr = new Type(__VA_ARGS__);                                          \
-		::Equinox::Memory::MemoryTracker::RecordAlloc(Category, sizeof(Type));             \
-		EQN_PROFILE_ALLOC(_eqn_ptr, sizeof(Type));                                        \
+		::Equinox::Memory::MemoryTracker::RecordAlloc(Category, sizeof(Type));           \
 		return _eqn_ptr;                                                                 \
 	}()
 
-#define EQN_DELETE(Category, ptr)                                                        \
+#define EQN_DELETE(Category, ptr)                                                       \
 	do {                                                                                \
 		if (ptr) {                                                                      \
-			::Equinox::Memory::MemoryTracker::RecordFree(Category, sizeof(*(ptr)));        \
-			EQN_PROFILE_FREE(ptr);                                                       \
+			::Equinox::Memory::MemoryTracker::RecordFree(Category, sizeof(*(ptr)));     \
 			delete (ptr);                                                               \
 			(ptr) = nullptr;                                                            \
 		}                                                                               \
 	} while(0)
 
 // Raw byte allocation (operator new / operator delete)
-#define EQN_ALLOC(Category, size)                                                        \
+#define EQN_ALLOC(Category, size)                                                       \
 	[&]() -> void* {                                                                    \
-		void* _eqn_ptr = ::operator new(size);                                           \
-		::Equinox::Memory::MemoryTracker::RecordAlloc(Category, size);                     \
-		EQN_PROFILE_ALLOC(_eqn_ptr, size);                                                \
-		return _eqn_ptr;                                                                 \
+		void* _eqn_ptr = ::operator new(size);                                          \
+		::Equinox::Memory::MemoryTracker::RecordAlloc(Category, size);                  \
+		return _eqn_ptr;                                                                \
 	}()
 
-#define EQN_FREE(Category, ptr, size)                                                    \
+#define EQN_FREE(Category, ptr, size)                                                   \
 	do {                                                                                \
 		if (ptr) {                                                                      \
-			::Equinox::Memory::MemoryTracker::RecordFree(Category, size);                  \
-			EQN_PROFILE_FREE(ptr);                                                       \
+			::Equinox::Memory::MemoryTracker::RecordFree(Category, size);               \
 			::operator delete(ptr);                                                     \
 			(ptr) = nullptr;                                                            \
 		}                                                                               \
 	} while(0)
 
 // Array new/delete
-#define EQN_NEW_ARRAY(Category, Type, count)                                             \
+#define EQN_NEW_ARRAY(Category, Type, count)                                            \
 	[&]() -> Type* {                                                                    \
-		Type* _eqn_ptr = new Type[count];                                                \
-		::Equinox::Memory::MemoryTracker::RecordAlloc(Category, sizeof(Type) * (count));   \
-		EQN_PROFILE_ALLOC(_eqn_ptr, sizeof(Type) * (count));                              \
-		return _eqn_ptr;                                                                 \
+		Type* _eqn_ptr = new Type[count];                                               \
+		::Equinox::Memory::MemoryTracker::RecordAlloc(Category, sizeof(Type) * (count));\
+		return _eqn_ptr;                                                                \
 	}()
 
-#define EQN_DELETE_ARRAY(Category, ptr, count)                                           \
+#define EQN_DELETE_ARRAY(Category, ptr, count)                                          \
 	do {                                                                                \
 		if (ptr) {                                                                      \
 			::Equinox::Memory::MemoryTracker::RecordFree(Category, sizeof(*(ptr)) * (count)); \
-			EQN_PROFILE_FREE(ptr);                                                       \
 			delete[] (ptr);                                                             \
 			(ptr) = nullptr;                                                            \
 		}                                                                               \

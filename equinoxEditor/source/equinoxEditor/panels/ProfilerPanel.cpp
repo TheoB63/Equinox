@@ -71,6 +71,7 @@ namespace Equinox
 
 	void ProfilerPanel::OnRender()
 	{
+		EQN_PROFILE_FUNCTION();
 		ImGui::PushFont(Editor::GetFASolid());
 		std::string title = ICON_FA_CHART_LINE + std::string("  Profiler");
 

@@ -11,14 +11,10 @@
 
 namespace Equinox
 {
-	// ===================================================================================
-	// MPMCQueue — Lock-Free Bounded Multi-Producer Multi-Consumer Queue
-	// ===================================================================================
+	// MPMCQueue — Lock-Free Bounded Multi-Producer Multi-Consumer Queue.
 	// Used for the Global High-Priority Job Queue.
-	// V4 Compliant: All insertions pair with WakeByAddressSingle to prevent lost wakeups.
-	//
-	// Based on Dmitry Vyukov's bounded MPMC queue.
-	// Capacity MUST be a power of 2.
+	// all insertions pair with WakeByAddressSingle to prevent lost wakeups.
+	// Based on Dmitry Vyukov's bounded MPMC queue. Capacity MUST be a power of 2.
 
 	template<typename T, u32 Capacity>
 	class MPMCQueue

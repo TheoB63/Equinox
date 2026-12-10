@@ -28,6 +28,7 @@ namespace Equinox
 	void PickingSystem::Update(Scene*)
 	{
 		if (!m_Pending) return;
+		EQN_PROFILE_FUNCTION();
 		m_Pending = false;
 
 		auto* rs = SystemRegistry::GetSystem<RenderingSystem>();

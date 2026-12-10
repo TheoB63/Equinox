@@ -92,7 +92,7 @@
     </Link>
     <Lib>
       <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;ws2_32.lib;dbghelp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.363.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.357.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Lib>
     <ProjectReference>
     </ProjectReference>
@@ -122,7 +122,7 @@
     </Link>
     <Lib>
       <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;ws2_32.lib;dbghelp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.363.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.357.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Lib>
     <ProjectReference>
     </ProjectReference>
@@ -152,7 +152,7 @@
     </Link>
     <Lib>
       <AdditionalDependencies>vulkan-1.lib;shaderc_shared.lib;ws2_32.lib;dbghelp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.363.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>extern\source\vulkan\lib;C:\VulkanSDK\1.4.357.0\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Lib>
     <ProjectReference>
     </ProjectReference>
@@ -234,14 +234,14 @@
     <ClInclude Include="source\equinox\renderer\material\MaterialSystem.h" />
     <ClInclude Include="source\equinox\renderer\passes\CullPass.h" />
     <ClInclude Include="source\equinox\renderer\pipeline\PipelineManager.h" />
-    <ClInclude Include="source\equinox\renderer\rendergraph\ArchivedImage.h" />
-    <ClInclude Include="source\equinox\renderer\rendergraph\FrameCapture.h" />
-    <ClInclude Include="source\equinox\renderer\rendergraph\FrameEventTree.h" />
-    <ClInclude Include="source\equinox\renderer\rendergraph\IArchiveSink.h" />
-    <ClInclude Include="source\equinox\renderer\rendergraph\RenderGraph.h" />
-    <ClInclude Include="source\equinox\renderer\rendergraph\RenderGraphResources.h" />
-    <ClInclude Include="source\equinox\renderer\rendergraph\RenderGraphSnapshot.h" />
-    <ClInclude Include="source\equinox\renderer\rendergraph\RenderResourceCache.h" />
+    <ClInclude Include="source\equinox\renderer\renderGraph\ArchivedImage.h" />
+    <ClInclude Include="source\equinox\renderer\renderGraph\FrameCapture.h" />
+    <ClInclude Include="source\equinox\renderer\renderGraph\FrameEventTree.h" />
+    <ClInclude Include="source\equinox\renderer\renderGraph\IArchiveSink.h" />
+    <ClInclude Include="source\equinox\renderer\renderGraph\RenderGraph.h" />
+    <ClInclude Include="source\equinox\renderer\renderGraph\RenderGraphResources.h" />
+    <ClInclude Include="source\equinox\renderer\renderGraph\RenderGraphSnapshot.h" />
+    <ClInclude Include="source\equinox\renderer\renderGraph\RenderResourceCache.h" />
     <ClInclude Include="source\equinox\renderer\resources\AnimationClip.h" />
     <ClInclude Include="source\equinox\renderer\resources\BoneMatrixBuffer.h" />
     <ClInclude Include="source\equinox\renderer\resources\Buffer.h" />
@@ -310,6 +310,7 @@
     <ClCompile Include="source\equinox\core\diagnostics\Log.cpp" />
     <ClCompile Include="source\equinox\jobs\IOThread.cpp" />
     <ClCompile Include="source\equinox\jobs\JobSystem.cpp" />
+    <ClCompile Include="source\equinox\memory\GlobalNewDelete.cpp" />
     <ClCompile Include="source\equinox\memory\MemoryTracker.cpp" />
     <ClCompile Include="source\equinox\memory\TaggedPageAllocator.cpp" />
     <ClCompile Include="source\equinox\platform\FileDialog.cpp" />
@@ -322,6 +323,7 @@
     <ClCompile Include="source\equinox\renderer\RenderBackend.cpp" />
     <ClCompile Include="source\equinox\renderer\RenderPipeline.cpp" />
     <ClCompile Include="source\equinox\renderer\Renderer.cpp" />
+    <ClCompile Include="source\equinox\renderer\ViewResources.cpp" />
     <ClCompile Include="source\equinox\renderer\backend\vulkan\CommandAllocator.cpp" />
     <ClCompile Include="source\equinox\renderer\backend\vulkan\CommandAllocatorPool.cpp" />
     <ClCompile Include="source\equinox\renderer\backend\vulkan\GPUTimerPool.cpp" />
@@ -364,10 +366,10 @@
     <ClCompile Include="source\equinox\renderer\pipeline\PipelineFactory.cpp" />
     <ClCompile Include="source\equinox\renderer\pipeline\PipelineManager.cpp" />
     <ClCompile Include="source\equinox\renderer\postprocess\PostProcessInit.cpp" />
-    <ClCompile Include="source\equinox\renderer\rendergraph\ArchivedImage.cpp" />
-    <ClCompile Include="source\equinox\renderer\rendergraph\FrameEventTree.cpp" />
-    <ClCompile Include="source\equinox\renderer\rendergraph\RenderGraph.cpp" />
-    <ClCompile Include="source\equinox\renderer\rendergraph\RenderResourceCache.cpp" />
+    <ClCompile Include="source\equinox\renderer\renderGraph\ArchivedImage.cpp" />
+    <ClCompile Include="source\equinox\renderer\renderGraph\FrameEventTree.cpp" />
+    <ClCompile Include="source\equinox\renderer\renderGraph\RenderGraph.cpp" />
+    <ClCompile Include="source\equinox\renderer\renderGraph\RenderResourceCache.cpp" />
     <ClCompile Include="source\equinox\renderer\resources\BoneMatrixBuffer.cpp" />
     <ClCompile Include="source\equinox\renderer\resources\Buffer.cpp" />
     <ClCompile Include="source\equinox\renderer\resources\GlobalUniforms.cpp" />
@@ -378,7 +380,6 @@
     <ClCompile Include="source\equinox\renderer\shader\ShaderCompiler.cpp" />
     <ClCompile Include="source\equinox\renderer\shader\ShaderLibrary.cpp" />
     <ClCompile Include="source\equinox\renderer\shader\ShaderWatcher.cpp" />
-    <ClCompile Include="source\equinox\renderer\ViewResources.cpp" />
     <ClCompile Include="source\equinox\resources\Asset.cpp" />
     <ClCompile Include="source\equinox\resources\AssetDatabase.cpp" />
     <ClCompile Include="source\equinox\resources\AssetManager.cpp" />

@@ -8,10 +8,8 @@
 
 namespace Equinox
 {
-	// ===================================================================================
-	// Descriptor Allocator
-	// ===================================================================================
-
+	// ── Descriptor Allocator ──
+	
 	void DescriptorAllocator::Init(VkDevice device)
 	{
 		m_Device = device;
@@ -95,10 +93,8 @@ namespace Equinox
 		return pool;
 	}
 
-	// ===================================================================================
-	// Bindless Descriptor Set
-	// ===================================================================================
-
+	// ── Bindless Descriptor Set ──
+	
 	void BindlessDescriptorSet::Init(VkDevice device)
 	{
 		m_Device = device;

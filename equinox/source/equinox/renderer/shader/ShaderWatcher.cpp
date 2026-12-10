@@ -52,6 +52,8 @@ namespace Equinox
 	void ShaderWatcher::Poll()
 	{
 		std::lock_guard lock(m_Mutex);
+		if (m_Pending.empty()) return;
+		EQN_PROFILE_FUNCTION();
 		for (const auto& name : m_Pending)
 		{
 			EQN_CORE_INFO("Shader file changed — reloading '{}'", name);

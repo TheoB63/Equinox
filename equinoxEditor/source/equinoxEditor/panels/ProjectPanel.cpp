@@ -77,6 +77,7 @@ namespace Equinox
 
 	void ProjectPanel::OnRender()
 	{
+		EQN_PROFILE_FUNCTION();
 		ImGui::PushFont(Editor::GetFASolid());
 		std::string project = ICON_FA_FOLDER + std::string("  Project");
 

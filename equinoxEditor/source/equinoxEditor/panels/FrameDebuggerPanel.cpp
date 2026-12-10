@@ -88,6 +88,7 @@ namespace Equinox
 
 	void FrameDebuggerPanel::OnRender()
 	{
+		EQN_PROFILE_FUNCTION();
 		if (!m_RS) return;
 
 		ImGui::PushFont(Editor::GetFASolid());

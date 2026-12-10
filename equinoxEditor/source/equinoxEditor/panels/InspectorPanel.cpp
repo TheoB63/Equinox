@@ -29,6 +29,7 @@ namespace Equinox
 
 	void InspectorPanel::OnRender()
 	{
+		EQN_PROFILE_FUNCTION();
 		ImGui::PushFont(Editor::GetFASolid());
 		std::string inspector = ICON_FA_CIRCLE_INFO + std::string("  Inspector");
 

@@ -70,6 +70,7 @@ namespace Equinox
 
 	bool ShaderLibrary::Reload(const std::string& name)
 	{
+		EQN_PROFILE_FUNCTION();
 		auto it = s_Shaders.find(name);
 		if (it == s_Shaders.end())
 		{

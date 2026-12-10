@@ -53,6 +53,7 @@ namespace Equinox
 
     void ScenePanel::OnRender()
     {
+        EQN_PROFILE_FUNCTION();        
         m_Gizmo->ResetFrameState();
 
         // Sync selection (primary = last-added for gizmos/camera)

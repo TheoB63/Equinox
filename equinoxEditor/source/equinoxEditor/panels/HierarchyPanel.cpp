@@ -29,6 +29,7 @@ namespace Equinox
 
 	void HierarchyPanel::OnRender()
 	{
+		EQN_PROFILE_FUNCTION();
 		ImGui::PushFont(Editor::GetFASolid());
 		if (ImGui::Begin(ICON_FA_LIST "  Hierarchy") && m_Context)
 		{

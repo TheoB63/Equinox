@@ -84,6 +84,7 @@ namespace Equinox
 
     void GamePanel::OnRender()
     {
+        EQN_PROFILE_FUNCTION();
         ImGui::PushFont(Editor::GetFASolid());
         std::string title = ICON_FA_GAMEPAD + std::string("  Game");
 
