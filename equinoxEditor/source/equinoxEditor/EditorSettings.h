@@ -8,7 +8,7 @@ namespace Equinox
     struct EditorSettings
     {
         // Style
-        std::string activeStyle = "Custom "; // Built-in name (Custom/Bubblegum/Matrix/Rider)
+        std::string activeStyle = "Custom"; // Built-in name (Custom/Bubblegum/Matrix/Rider)
         std::string activeStylePath = ""; // Optional: user-loaded style file; takes precedence
 
         // Layout

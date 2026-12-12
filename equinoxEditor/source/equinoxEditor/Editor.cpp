@@ -848,6 +848,33 @@ namespace Equinox
                     if (!names.empty())
                         ImGui::Separator();
 
+                    if (ImGui::MenuItem("Load From File..."))
+                    {
+                        auto picked = FileDialog::OpenFile("ImGui Layout (*.ini)\0*.ini\0All Files (*.*)\0*.*\0");
+                        if (picked.has_value())
+                        {
+                            std::ifstream file(picked.value(), std::ios::binary | std::ios::ate);
+                            if (file.is_open() && file.tellg() > 0)
+                            {
+                                auto size = file.tellg();
+                                file.seekg(0);
+                                std::string data(static_cast<size_t>(size), '\0');
+                                if (file.read(data.data(), size))
+                                {
+                                    ImGui::LoadIniSettingsFromMemory(data.c_str(), data.size());
+                                    // An arbitrary file is not necessarily one of the named layouts.
+                                    s_Settings.activeLayout.clear();
+                                    EQN_CORE_INFO("Loaded layout from '{}'", picked.value().string());
+                                }
+                                else
+                                    EQN_CORE_WARN("Failed to read layout '{}'", picked.value().string());
+                            }
+                            else
+                                EQN_CORE_WARN("Could not open layout or layout is empty: '{}'",
+                                          picked.value().string());
+                        }
+                    }
+
                     if (ImGui::MenuItem("Save Layout..."))
                         s_ShowSaveLayoutPopup = true;
 
