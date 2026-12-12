@@ -5,6 +5,8 @@
 #include <functional>
 #include <cassert>
 
+// V<n> markers in this file refer to JobSystem hazards — see docs/development/arch/version-glossary.md
+
 namespace Equinox
 {
     struct FrameParams;
@@ -81,7 +83,7 @@ namespace Equinox::JobSystem
         u32 StealSuccesses;
         u32 FiberYields;
         u32 ReadyFiberCount;
-        
+
         // Per-stage CPU body time of the last completed frame. Game and
         // render run concurrently in steady state so these can overlap.
         f32 GameStageMs;
@@ -102,20 +104,20 @@ namespace Equinox::JobSystem
         CommandAllocatorPool* CommandPool = nullptr;
         void* CurrentCommandAllocator = nullptr;
 
-        // Prevents yield while recording VkCommandBuffer
+        // V3: prevents yield while recording VkCommandBuffer
         bool IsRecording = false;
 
-        // Inline Execution Depth Tracking
+        // Inline execution depth tracking
         u32 InlineDepth = 0;
 
         Stage CurrentStage = Stage::Main;
-        
+
         // Metadata
         u32 ThreadIndex = 0;
         u32 FiberID = 0;
     };
 
-    // ── RAII Recording Scope ──
+    // ── V3: RAII Recording Scope ──
     // Sets IsRecording = true for the scope duration. Fiber::Yield() asserts on
     // IsRecording, catching VkCommandBuffer thread-affinity violations at the call site.
 
@@ -154,13 +156,13 @@ namespace Equinox::JobSystem
                  Counter* counter = nullptr, const char* name = "Job",
                  Priority priority = Priority::High);
 
-    // Run multiple tasks (data parallelism). See Execute for the name contract.
+    // Run multiple tasks (data parallelism). See Execute for the `name` contract.
     void Dispatch(u32 jobCount, u32 groupSize, JobFunction function,
                   void* data = nullptr, Counter* counter = nullptr,
                   const char* name = "Job", Priority priority = Priority::Normal);
 
     // Fiber-aware wait. Depth-limited inline execution before fiber switch.
-    // Main thread: busy-spins (isolated, no stealing).
+    // Main thread: busy-spins (Isolated, no stealing).
     void WaitForCounter(Counter* counter, u32 targetValue = 0);
 
     // Yield current fiber to scheduler. Asserts IsRecording == false.
@@ -179,11 +181,11 @@ namespace Equinox::JobSystem
 
     // Set the global command pool for the current frame (used by Renderer at frame boundary)
     void SetGlobalCommandPool(CommandAllocatorPool* pool);
-    
+
     // Stage tag accessors. GetCurrentStage on the main thread (no
     // JobContext) returns Stage::Main.
     Stage GetCurrentStage();
-    void  SetCurrentStage(Stage stage);
+    void SetCurrentStage(Stage stage);
 
     // Records the outer stage body's wall time for ProfilerPanel.
     void RecordStageTime(Stage stage, f32 ms);

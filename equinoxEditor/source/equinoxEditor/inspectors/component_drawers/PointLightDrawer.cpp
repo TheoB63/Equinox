@@ -8,36 +8,37 @@
 
 namespace Equinox::ComponentDrawers
 {
-	using namespace Component;
+    using namespace Component;
 
-	void RegisterPointLight()
-	{
-		ComponentDrawerRegistry::RegisterSimple<PointLight>(
-			"Point Light",
-			[](Entity entity, PointLight& pointLight)
-			{
-				if (UI::BeginProperties())
-				{
-					Scene* scene = entity.GetScene();
-					entt::entity ent = (entt::entity)entity;
+    void RegisterPointLight()
+    {
+        ComponentDrawerRegistry::RegisterSimple<PointLight>(
+            "Point Light",
+            [](Entity entity, PointLight& pointLight)
+            {
+                if (UI::BeginProperties())
+                {
+                    Scene* scene = entity.GetScene();
+                    entt::entity ent = (entt::entity)entity;
 
-					auto oldColor = pointLight.Color;
-					if (UI::PropertyColor("Color", pointLight.Color))
-						CommandHistory::Execute(std::make_unique<ComponentPropertyCommand<PointLight, Vec3>>(
-							"Change Light Color", scene, ent, &PointLight::Color, oldColor, pointLight.Color));
+                    auto oldColor = pointLight.Color;
+                    if (UI::PropertyColor("Color", pointLight.Color))
+                        CommandHistory::Execute(std::make_unique<ComponentPropertyCommand<PointLight, Vec3>>(
+                            "Change Light Color", scene, ent, &PointLight::Color, oldColor, pointLight.Color));
 
-					auto oldIntensity = pointLight.Intensity;
-					if (UI::Property("Intensity", pointLight.Intensity, 0.1f, 0.0f, 1000.0f))
-						CommandHistory::Execute(std::make_unique<ComponentPropertyCommand<PointLight, float>>(
-							"Change Light Intensity", scene, ent, &PointLight::Intensity, oldIntensity, pointLight.Intensity));
+                    auto oldIntensity = pointLight.Intensity;
+                    if (UI::Property("Intensity", pointLight.Intensity, 0.1f, 0.0f, 1000.0f))
+                        CommandHistory::Execute(std::make_unique<ComponentPropertyCommand<PointLight, float>>(
+                            "Change Light Intensity", scene, ent, &PointLight::Intensity, oldIntensity,
+                            pointLight.Intensity));
 
-					auto oldRange = pointLight.Range;
-					if (UI::Property("Range", pointLight.Range, 0.1f, 0.0f, 10000.0f))
-						CommandHistory::Execute(std::make_unique<ComponentPropertyCommand<PointLight, float>>(
-							"Change Light Range", scene, ent, &PointLight::Range, oldRange, pointLight.Range));
+                    auto oldRange = pointLight.Range;
+                    if (UI::Property("Range", pointLight.Range, 0.1f, 0.0f, 10000.0f))
+                        CommandHistory::Execute(std::make_unique<ComponentPropertyCommand<PointLight, float>>(
+                            "Change Light Range", scene, ent, &PointLight::Range, oldRange, pointLight.Range));
 
-					UI::EndProperties();
-				}
-			});
-	}
+                    UI::EndProperties();
+                }
+            });
+    }
 }

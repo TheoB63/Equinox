@@ -1,6 +1,7 @@
 #include "eqnpch.h"
 #include "equinox/renderer/RenderPipeline.h"
 #include "equinox/renderer/debug/FrameDebuggerContext.h"
+#include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/renderer/Renderer.h"
 #include "equinox/renderer/material/MaterialSystem.h"
 #include "equinox/renderer/resources/BoneMatrixBuffer.h"
@@ -18,16 +19,12 @@
 #include "equinox/renderer/passes/CullPass.h"
 #include "equinox/renderer/draw/DrawCommand.h"
 #include "equinox/renderer/shader/ShaderLibrary.h"
-
 #include "equinox/resources/AssetManager.h"
 #include "equinox/resources/AssetDatabase.h"
 #include "equinox/resources/FileSystem.h"
-
 #include "equinox/core/types/EquinoxMath.h"
 #include "equinox/core/time/Time.h"
 #include "equinox/core/diagnostics/Profiler.h"
-
-#include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/scene/Components.h"
 #include "equinox/scene/Scene.h"
 
@@ -43,7 +40,7 @@ namespace Equinox
 
     RenderPipeline::RenderPipeline(RenderingSystem& system)
         : m_System(system)
-          , m_Debugger(std::make_unique<FrameDebuggerContext>(*this))
+        , m_Debugger(std::make_unique<FrameDebuggerContext>(*this))
     {
     }
 
@@ -73,23 +70,23 @@ namespace Equinox
             return sh ? sh->GetSpirV() : std::vector<u32>{};
         };
 
-        m_PBRVertSpv = loadSpv("shaders/pbr.vert");
-        m_PBRFragSpv = loadSpv("shaders/pbr.frag");
-        m_ShadowVertSpv = loadSpv("shaders/shadowDepth.vert");
-        m_ShadowFragSpv = loadSpv("shaders/shadowDepth.frag");
-        m_PBRSkinnedVertSpv = loadSpv("shaders/pbr_skinned.vert");
-        m_ShadowSkinnedVertSpv = loadSpv("shaders/shadowDepth_skinned.vert");
-        m_SelectionMaskVertSpv = loadSpv("shaders/selectionMask.vert");
-        m_SelectionMaskFragSpv = loadSpv("shaders/selectionMask.frag");
+        m_PBRVertSpv                  = loadSpv("shaders/pbr.vert");
+        m_PBRFragSpv                  = loadSpv("shaders/pbr.frag");
+        m_ShadowVertSpv               = loadSpv("shaders/shadowDepth.vert");
+        m_ShadowFragSpv               = loadSpv("shaders/shadowDepth.frag");
+        m_PBRSkinnedVertSpv           = loadSpv("shaders/pbr_skinned.vert");
+        m_ShadowSkinnedVertSpv        = loadSpv("shaders/shadowDepth_skinned.vert");
+        m_SelectionMaskVertSpv        = loadSpv("shaders/selectionMask.vert");
+        m_SelectionMaskFragSpv        = loadSpv("shaders/selectionMask.frag");
         m_SelectionMaskSkinnedVertSpv = loadSpv("shaders/selectionMask_skinned.vert");
-        m_DepthPrepassVertSpv = loadSpv("shaders/depthPrepass.vert");
-        m_DepthPrepassSkinnedVertSpv = loadSpv("shaders/depthPrepass_skinned.vert");
-        m_FullscreenVertSpv = loadSpv("shaders/fullscreen.vert");
-        m_BloomExtractFragSpv = loadSpv("shaders/bloomExtract.frag");
-        m_BloomBlurFragSpv = loadSpv("shaders/bloomBlur.frag");
-        m_PostProcessFragSpv = loadSpv("shaders/postprocess.frag");
-        m_OutlineFragSpv = loadSpv("shaders/outline.frag");
-        m_GridFragSpv = loadSpv("shaders/grid.frag");
+        m_DepthPrepassVertSpv         = loadSpv("shaders/depthPrepass.vert");
+        m_DepthPrepassSkinnedVertSpv  = loadSpv("shaders/depthPrepass_skinned.vert");
+        m_FullscreenVertSpv           = loadSpv("shaders/fullscreen.vert");
+        m_BloomExtractFragSpv         = loadSpv("shaders/bloomExtract.frag");
+        m_BloomBlurFragSpv            = loadSpv("shaders/bloomBlur.frag");
+        m_PostProcessFragSpv          = loadSpv("shaders/postprocess.frag");
+        m_OutlineFragSpv              = loadSpv("shaders/outline.frag");
+        m_GridFragSpv                 = loadSpv("shaders/grid.frag");
 
         if (m_PBRVertSpv.empty() || m_PBRFragSpv.empty() ||
             m_ShadowVertSpv.empty() || m_ShadowFragSpv.empty() ||
@@ -117,8 +114,7 @@ namespace Equinox
         // and rebuilds pipelines that use it. Fires after ShaderLibrary::Reload
         // has already recompiled and re-reflected the single-stage shader.
         // Library keys are the shader filename (e.g. "pbr.vert", "gtao_main.comp").
-        ShaderLibrary::SetReloadCallback([this](const std::string& name)
-        {
+        ShaderLibrary::SetReloadCallback([this](const std::string& name) {
             vkDeviceWaitIdle(VulkanContext::Get().GetDevice());
 
             auto vk = std::static_pointer_cast<VulkanShader>(ShaderLibrary::Get(name));
@@ -130,30 +126,30 @@ namespace Equinox
             const auto& spv = vk->GetSpirV();
 
             // Pull fresh SPIR-V into the cached blob used by pipeline builders.
-            if (name == "pbr.vert") m_PBRVertSpv = spv;
-            else if (name == "pbr.frag") m_PBRFragSpv = spv;
-            else if (name == "pbr_skinned.vert") m_PBRSkinnedVertSpv = spv;
-            else if (name == "shadowDepth.vert") m_ShadowVertSpv = spv;
-            else if (name == "shadowDepth.frag") m_ShadowFragSpv = spv;
-            else if (name == "shadowDepth_skinned.vert") m_ShadowSkinnedVertSpv = spv;
-            else if (name == "selectionMask.vert") m_SelectionMaskVertSpv = spv;
-            else if (name == "selectionMask.frag") m_SelectionMaskFragSpv = spv;
+            if      (name == "pbr.vert")                   m_PBRVertSpv                  = spv;
+            else if (name == "pbr.frag")                   m_PBRFragSpv                  = spv;
+            else if (name == "pbr_skinned.vert")           m_PBRSkinnedVertSpv           = spv;
+            else if (name == "shadowDepth.vert")           m_ShadowVertSpv               = spv;
+            else if (name == "shadowDepth.frag")           m_ShadowFragSpv               = spv;
+            else if (name == "shadowDepth_skinned.vert")   m_ShadowSkinnedVertSpv        = spv;
+            else if (name == "selectionMask.vert")         m_SelectionMaskVertSpv        = spv;
+            else if (name == "selectionMask.frag")         m_SelectionMaskFragSpv        = spv;
             else if (name == "selectionMask_skinned.vert") m_SelectionMaskSkinnedVertSpv = spv;
-            else if (name == "depthPrepass.vert") m_DepthPrepassVertSpv = spv;
-            else if (name == "depthPrepass_skinned.vert") m_DepthPrepassSkinnedVertSpv = spv;
-            else if (name == "fullscreen.vert") m_FullscreenVertSpv = spv;
-            else if (name == "bloomExtract.frag") m_BloomExtractFragSpv = spv;
-            else if (name == "bloomBlur.frag") m_BloomBlurFragSpv = spv;
-            else if (name == "postprocess.frag") m_PostProcessFragSpv = spv;
-            else if (name == "outline.frag") m_OutlineFragSpv = spv;
-            else if (name == "grid.frag") m_GridFragSpv = spv;
-            else if (name == "skybox.vert") m_SkyboxVertSpv = spv;
-            else if (name == "skybox.frag") m_SkyboxFragSpv = spv;
-            else if (name == "gtao_depth_prefilter.comp") m_GTAOPrefilterSpv = spv;
-            else if (name == "gtao_main.comp") m_GTAOMainSpv = spv;
-            else if (name == "gtao_denoise.comp") m_GTAODenoiseSpv = spv;
-            else if (name == "debugBlit.frag") m_System.m_FrameDebugger.blitFragSpv = spv;
-            else if (name == "debugDepth.frag") m_System.m_FrameDebugger.depthFragSpv = spv;
+            else if (name == "depthPrepass.vert")          m_DepthPrepassVertSpv         = spv;
+            else if (name == "depthPrepass_skinned.vert")  m_DepthPrepassSkinnedVertSpv  = spv;
+            else if (name == "fullscreen.vert")            m_FullscreenVertSpv           = spv;
+            else if (name == "bloomExtract.frag")          m_BloomExtractFragSpv         = spv;
+            else if (name == "bloomBlur.frag")             m_BloomBlurFragSpv            = spv;
+            else if (name == "postprocess.frag")           m_PostProcessFragSpv          = spv;
+            else if (name == "outline.frag")               m_OutlineFragSpv              = spv;
+            else if (name == "grid.frag")                  m_GridFragSpv                 = spv;
+            else if (name == "skybox.vert")                m_SkyboxVertSpv               = spv;
+            else if (name == "skybox.frag")                m_SkyboxFragSpv               = spv;
+            else if (name == "gtao_depth_prefilter.comp")  m_GTAOPrefilterSpv            = spv;
+            else if (name == "gtao_main.comp")             m_GTAOMainSpv                 = spv;
+            else if (name == "gtao_denoise.comp")          m_GTAODenoiseSpv              = spv;
+            else if (name == "debugBlit.frag")             m_System.m_FrameDebugger.blitFragSpv  = spv;
+            else if (name == "debugDepth.frag")            m_System.m_FrameDebugger.depthFragSpv = spv;
             // gpu_cull.comp: pipeline rebuilt below using `spv` directly
             // IBL precompute shaders (equirect/irradiance/prefilter/brdf_lut):
             // library entries refresh, but the precomputed results don't
@@ -161,14 +157,11 @@ namespace Equinox
 
             // Rebuild graphics pipelines (invalidate PBR cache by its canonical key).
             const bool isPBR = (name == "pbr.vert" || name == "pbr.frag");
-            if (isPBR)
-            {
+            if (isPBR) {
                 UUID pbrKey = ShaderLibrary::Get("pbr.vert")->Handle;
                 m_GeoPipelineManager.InvalidateShader(pbrKey);
                 m_GeoSkinnedPipelineManager.InvalidateShader(pbrKey);
-            }
-            else
-            {
+            } else {
                 m_GeoPipelineManager.Clear();
                 m_GeoSkinnedPipelineManager.Clear();
             }
@@ -189,38 +182,30 @@ namespace Equinox
             // Rebuild the matching compute pipeline (descriptor layouts untouched).
             if (name == "gpu_cull.comp" && m_CullDescLayout)
             {
-                VkPushConstantRange pc{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Vec4) * 6 + sizeof(u32) * 2};
+                VkPushConstantRange pc{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Vec4) * 6 + sizeof(u32) * 2 };
                 m_CullPipeline = std::make_unique<VKComputePipeline>(spv,
-                                                                     std::vector<VkDescriptorSetLayout>{
-                                                                         m_CullDescLayout
-                                                                     },
-                                                                     std::vector<VkPushConstantRange>{pc});
+                    std::vector<VkDescriptorSetLayout>{ m_CullDescLayout },
+                    std::vector<VkPushConstantRange>{ pc });
             }
             else if (name == "gtao_depth_prefilter.comp" && m_GTAOPrefilterDescLayout)
             {
-                VkPushConstantRange pc{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(i32) * 2 + sizeof(float) * 6};
+                VkPushConstantRange pc{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(i32) * 2 + sizeof(float) * 6 };
                 m_GTAOPrefilterPipeline = std::make_unique<VKComputePipeline>(m_GTAOPrefilterSpv,
-                                                                              std::vector<VkDescriptorSetLayout>{
-                                                                                  m_GTAOPrefilterDescLayout
-                                                                              },
-                                                                              std::vector<VkPushConstantRange>{pc});
+                    std::vector<VkDescriptorSetLayout>{ m_GTAOPrefilterDescLayout },
+                    std::vector<VkPushConstantRange>{ pc });
             }
             else if (name == "gtao_main.comp" && m_GTAOMainDescLayout)
             {
-                VkPushConstantRange pc{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(float) * 4 + sizeof(u32) * 4};
+                VkPushConstantRange pc{ VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(float) * 4 + sizeof(u32) * 4 };
                 m_GTAOMainPipeline = std::make_unique<VKComputePipeline>(m_GTAOMainSpv,
-                                                                         std::vector<VkDescriptorSetLayout>{
-                                                                             m_GTAOMainDescLayout
-                                                                         },
-                                                                         std::vector<VkPushConstantRange>{pc});
+                    std::vector<VkDescriptorSetLayout>{ m_GTAOMainDescLayout },
+                    std::vector<VkPushConstantRange>{ pc });
             }
             else if (name == "gtao_denoise.comp" && m_GTAODenoiseDescLayout)
             {
                 m_GTAODenoisePipeline = std::make_unique<VKComputePipeline>(m_GTAODenoiseSpv,
-                                                                            std::vector<VkDescriptorSetLayout>{
-                                                                                m_GTAODenoiseDescLayout
-                                                                            },
-                                                                            std::vector<VkPushConstantRange>{});
+                    std::vector<VkDescriptorSetLayout>{ m_GTAODenoiseDescLayout },
+                    std::vector<VkPushConstantRange>{});
             }
 
             EQN_CORE_INFO("Pipelines rebuilt after shader reload: {}", name);
@@ -258,45 +243,42 @@ namespace Equinox
         m_Debugger->Shutdown();
         m_System.m_FrameDebugger.Shutdown(device);
 
-        if (m_OutlineSampler) vkDestroySampler(device, m_OutlineSampler, nullptr);
+        if (m_OutlineSampler)       vkDestroySampler(device, m_OutlineSampler, nullptr);
         if (m_OutlineDescSetLayout) vkDestroyDescriptorSetLayout(device, m_OutlineDescSetLayout, nullptr);
-        if (m_GridDepthSampler) vkDestroySampler(device, m_GridDepthSampler, nullptr);
-        if (m_GridDescSetLayout) vkDestroyDescriptorSetLayout(device, m_GridDescSetLayout, nullptr);
-        if (m_PPSampler) vkDestroySampler(device, m_PPSampler, nullptr);
-        if (m_PPDescSetLayout) vkDestroyDescriptorSetLayout(device, m_PPDescSetLayout, nullptr);
-        if (m_IBLSampler) vkDestroySampler(device, m_IBLSampler, nullptr);
-        if (m_ShadowSampler) vkDestroySampler(device, m_ShadowSampler, nullptr);
-        for (u32 i = 0; i < k_ShadowCascadeCount; ++i)
-        {
+        if (m_GridDepthSampler)     vkDestroySampler(device, m_GridDepthSampler, nullptr);
+        if (m_GridDescSetLayout)    vkDestroyDescriptorSetLayout(device, m_GridDescSetLayout, nullptr);
+        if (m_PPSampler)            vkDestroySampler(device, m_PPSampler, nullptr);
+        if (m_PPDescSetLayout)      vkDestroyDescriptorSetLayout(device, m_PPDescSetLayout, nullptr);
+        if (m_IBLSampler)           vkDestroySampler(device, m_IBLSampler, nullptr);
+        if (m_ShadowSampler)        vkDestroySampler(device, m_ShadowSampler, nullptr);
+        for (u32 i = 0; i < k_ShadowCascadeCount; ++i) {
             if (m_ShadowLayerViews[i]) vkDestroyImageView(device, m_ShadowLayerViews[i], nullptr);
         }
-        if (m_LightSetLayout) vkDestroyDescriptorSetLayout(device, m_LightSetLayout, nullptr);
-        if (m_LightDescPool) vkDestroyDescriptorPool(device, m_LightDescPool, nullptr);
+        if (m_LightSetLayout)  vkDestroyDescriptorSetLayout(device, m_LightSetLayout, nullptr);
+        if (m_LightDescPool)   vkDestroyDescriptorPool(device, m_LightDescPool, nullptr);
         if (m_GlobalSetLayout) vkDestroyDescriptorSetLayout(device, m_GlobalSetLayout, nullptr);
 
-        if (m_ObjectSSBO)
-        {
+        if (m_ObjectSSBO) {
             VulkanAllocator::Unmap(m_ObjectSSBOAlloc);
             VulkanAllocator::FreeBuffer(m_ObjectSSBO, m_ObjectSSBOAlloc);
         }
-        if (m_IndirectBuffer)
-        {
+        if (m_IndirectBuffer) {
             VulkanAllocator::Unmap(m_IndirectBufferAlloc);
             VulkanAllocator::FreeBuffer(m_IndirectBuffer, m_IndirectBufferAlloc);
         }
-        if (m_ObjectSSBODescPool) vkDestroyDescriptorPool(device, m_ObjectSSBODescPool, nullptr);
+        if (m_ObjectSSBODescPool)   vkDestroyDescriptorPool(device, m_ObjectSSBODescPool, nullptr);
         if (m_ObjectSSBODescLayout) vkDestroyDescriptorSetLayout(device, m_ObjectSSBODescLayout, nullptr);
-        if (m_CullDescLayout) vkDestroyDescriptorSetLayout(device, m_CullDescLayout, nullptr);
+        if (m_CullDescLayout)       vkDestroyDescriptorSetLayout(device, m_CullDescLayout, nullptr);
         m_CullPipeline.reset();
 
-        // GTAO resources — shared.
+        // GTAO resources (epic #58) — shared.
         m_GTAOPrefilterPipeline.reset();
         m_GTAOMainPipeline.reset();
         m_GTAODenoisePipeline.reset();
-        if (m_GTAOSampler) vkDestroySampler(device, m_GTAOSampler, nullptr);
+        if (m_GTAOSampler)             vkDestroySampler(device, m_GTAOSampler, nullptr);
         if (m_GTAOPrefilterDescLayout) vkDestroyDescriptorSetLayout(device, m_GTAOPrefilterDescLayout, nullptr);
-        if (m_GTAOMainDescLayout) vkDestroyDescriptorSetLayout(device, m_GTAOMainDescLayout, nullptr);
-        if (m_GTAODenoiseDescLayout) vkDestroyDescriptorSetLayout(device, m_GTAODenoiseDescLayout, nullptr);
+        if (m_GTAOMainDescLayout)      vkDestroyDescriptorSetLayout(device, m_GTAOMainDescLayout, nullptr);
+        if (m_GTAODenoiseDescLayout)   vkDestroyDescriptorSetLayout(device, m_GTAODenoiseDescLayout, nullptr);
     }
 
     void RenderPipeline::OnResize(u32 width, u32 height)
@@ -325,7 +307,7 @@ namespace Equinox
     void RenderPipeline::Execute(const RenderView& view, void* primaryCmd)
     {
         auto& s = m_System;
-        m_CurrentView = &view;
+        m_CurrentView          = &view;
         m_CurrentViewResources = view.targets ? &EnsureViewResources(*view.targets) : nullptr;
 
         // Drain pending shader reloads (queued by FileWatcher on bg thread)
@@ -336,110 +318,97 @@ namespace Equinox
         RG::RenderGraph rg(*m_System.m_FrameAllocator);
 
         // Import persistent buffers into the render graph for barrier tracking.
-        RG::BufferDesc objDesc{
+        RG::BufferDesc objDesc {
             "ObjectSSBO",
             RenderPipeline::k_MaxGPUObjects * sizeof(GPUObjectData),
             VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
         };
-        RG::BufferDesc indDesc{
+        RG::BufferDesc indDesc {
             "IndirectBuffer",
-            RenderPipeline::k_IndirectRegionCount * RenderPipeline::k_IndirectRegionStride * sizeof(
-                VkDrawIndexedIndirectCommand),
+            RenderPipeline::k_IndirectRegionCount * RenderPipeline::k_IndirectRegionStride * sizeof(VkDrawIndexedIndirectCommand),
             VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT
         };
-        RG::BufferHandle hObjectBuf = rg.ImportBuffer(objDesc, (void*)m_ObjectSSBO, RG::ResourceState::Undefined);
+        RG::BufferHandle hObjectBuf   = rg.ImportBuffer(objDesc, (void*)m_ObjectSSBO,    RG::ResourceState::Undefined);
         RG::BufferHandle hIndirectBuf = rg.ImportBuffer(indDesc, (void*)m_IndirectBuffer, RG::ResourceState::Undefined);
 
+        // Frustum cull — 5 dispatches per view (camera + 4 cascades).
+        // Each view owns a disjoint range in the shared indirect buffer.
         {
-            EQN_PROFILE_SCOPE("RenderGraph::SetupPasses");
+            const u32 baseRegion = view.viewIndex * k_IndirectRegionsPerView;
+            Frustum camFrustum = CreateFrustumFromCamera(m_CachedViewProj);
+            AddCullComputePass(rg, hObjectBuf, hIndirectBuf,
+                m_CullPipeline.get(), m_CullDescSet, camFrustum.planes, m_GPUObjectCount,
+                baseRegion * k_IndirectRegionStride, "FrustumCull.Cam", &m_System.m_FrameDebugger);
 
-            // Frustum cull — 5 dispatches per view (camera + 4 cascades).
-            // Each view owns a disjoint range in the shared indirect buffer.
-            {
-                const u32 baseRegion = view.viewIndex * k_IndirectRegionsPerView;
-                Frustum camFrustum = CreateFrustumFromCamera(m_CachedViewProj);
-                AddCullComputePass(rg, hObjectBuf, hIndirectBuf,
-                                   m_CullPipeline.get(), m_CullDescSet, camFrustum.planes, m_GPUObjectCount,
-                                   baseRegion * k_IndirectRegionStride, "FrustumCull.Cam", &m_System.m_FrameDebugger);
-
-                for (u32 i = 0; i < k_ShadowCascadeCount; ++i)
-                {
-                    Frustum cascadeFrustum = CreateFrustumFromCamera(m_FrameCascades.lightSpaceMatrix[i]);
-                    const u32 destOffset = (baseRegion + 1 + i) * k_IndirectRegionStride;
-                    const std::string name = "FrustumCull.C" + std::to_string(i);
-                    AddCullComputePass(rg, hObjectBuf, hIndirectBuf,
-                                       m_CullPipeline.get(), m_CullDescSet, cascadeFrustum.planes, m_GPUObjectCount,
-                                       destOffset, name.c_str(), &m_System.m_FrameDebugger);
-                }
-            }
-
-            RG::ResourceHandle shadowHandles[k_ShadowCascadeCount];
             for (u32 i = 0; i < k_ShadowCascadeCount; ++i)
-                shadowHandles[i] = AddShadowPass(rg, hIndirectBuf, i);
-
-            // Z-prepass produces SceneDepth before forward shading. The render
-            // graph can schedule it in parallel with the shadow cascades.
-            RG::ResourceHandle prepassDepth = AddDepthPrepass(rg, hIndirectBuf);
-
-            // GTAO chain runs every frame so the Set 0 binding-4 sampler sees
-            // a valid SHADER_READ_ONLY layout (the `gtao.enabled` flag in the
-            // UBO is what disables the modulation inside pbr.frag). ~0.3-1 ms
-            // on a mid-range GPU at 1080p; can be gated later if a cheaper
-            // bypass path is worth the complexity.
-            RG::ResourceHandle gtaoLinearDepth = AddGTAODepthPrefilterPass(rg, prepassDepth);
-            RG::ResourceHandle gtaoRawAO = AddGTAOMainPass(rg, gtaoLinearDepth);
-            RG::ResourceHandle gtaoFinalAO = AddGTAODenoisePass(rg, gtaoRawAO, gtaoLinearDepth);
-
-            // Sky BEFORE the forward pass: a transparent surface is blended over what is
-            // already in SceneColor, so its background (sky included) must be drawn first.
-            // See the comment on AddSkyboxPass.
-            RG::ResourceHandle skyboxColor = AddSkyboxPass(rg, prepassDepth);
-            auto geoOutput = AddGeometryPass(rg, shadowHandles, hIndirectBuf, prepassDepth, gtaoFinalAO);
-            SelectionMaskOutput maskOutput = view.drawSelectionOutline
-                                                 ? AddSelectionMaskPass(rg)
-                                                 : SelectionMaskOutput{};
-            RG::ResourceHandle bloomResult = AddBloomPasses(rg, geoOutput.color);
-            // bloom reads PRE-grid color so grid lines don't bloom
-            RG::ResourceHandle gridColor = view.drawGrid
-                                               ? AddGridPass(rg, geoOutput.color, geoOutput.depth)
-                                               : geoOutput.color;
-            RG::ResourceHandle ldrOutput = AddPostProcessPass(rg, gridColor, bloomResult);
-            RG::ResourceHandle finalOutput = view.drawSelectionOutline
-                                                 ? AddOutlinePass(rg, ldrOutput, maskOutput, geoOutput.depth)
-                                                 : ldrOutput;
-
-            if (view.emitImGuiPass)
-                AddImGuiPass(rg, finalOutput);
-
-            rg.Compile();
+            {
+                Frustum cascadeFrustum = CreateFrustumFromCamera(m_FrameCascades.lightSpaceMatrix[i]);
+                const u32 destOffset = (baseRegion + 1 + i) * k_IndirectRegionStride;
+                const std::string name = "FrustumCull.C" + std::to_string(i);
+                AddCullComputePass(rg, hObjectBuf, hIndirectBuf,
+                    m_CullPipeline.get(), m_CullDescSet, cascadeFrustum.planes, m_GPUObjectCount,
+                    destOffset, name.c_str(), &m_System.m_FrameDebugger);
+            }
         }
+
+        RG::ResourceHandle shadowHandles[k_ShadowCascadeCount];
+        for (u32 i = 0; i < k_ShadowCascadeCount; ++i)
+            shadowHandles[i] = AddShadowPass(rg, hIndirectBuf, i);
+
+        // Z-prepass produces SceneDepth before forward shading. The render
+        // graph can schedule it in parallel with the shadow cascades.
+        RG::ResourceHandle prepassDepth = AddDepthPrepass(rg, hIndirectBuf);
+
+        // GTAO chain runs every frame so the Set 0 binding-4 sampler sees
+        // a valid SHADER_READ_ONLY layout (the `gtao.enabled` flag in the
+        // UBO is what disables the modulation inside pbr.frag). ~0.3-1 ms
+        // on a mid-range GPU at 1080p; can be gated later if a cheaper
+        // bypass path is worth the complexity.
+        RG::ResourceHandle gtaoLinearDepth = AddGTAODepthPrefilterPass(rg, prepassDepth);
+        RG::ResourceHandle gtaoRawAO       = AddGTAOMainPass(rg, gtaoLinearDepth);
+        RG::ResourceHandle gtaoFinalAO     = AddGTAODenoisePass(rg, gtaoRawAO, gtaoLinearDepth);
+
+        auto geoOutput                 = AddGeometryPass(rg, shadowHandles, hIndirectBuf, prepassDepth, gtaoFinalAO);
+        SelectionMaskOutput maskOutput = view.drawSelectionOutline
+                                         ? AddSelectionMaskPass(rg)
+                                         : SelectionMaskOutput{};
+        RG::ResourceHandle skyboxColor = AddSkyboxPass(rg, geoOutput.color, geoOutput.depth);
+        RG::ResourceHandle bloomResult = AddBloomPasses(rg, skyboxColor); // bloom reads PRE-grid color so grid lines don't bloom
+        RG::ResourceHandle gridColor   = view.drawGrid
+                                         ? AddGridPass(rg, skyboxColor, geoOutput.depth)
+                                         : skyboxColor;
+        RG::ResourceHandle ldrOutput   = AddPostProcessPass(rg, gridColor, bloomResult);
+        RG::ResourceHandle finalOutput = view.drawSelectionOutline
+                                         ? AddOutlinePass(rg, ldrOutput, maskOutput, geoOutput.depth)
+                                         : ldrOutput;
+        if (view.emitImGuiPass)
+            AddImGuiPass(rg, finalOutput);
+
+        rg.Compile();
 
         // Capture render graph snapshot for Frame Debugger panel
+        m_GraphSnapshot = CaptureSnapshot(rg);
+
+        // Read GPU timing from completed frames and fill snapshot
+        std::vector<float> gpuTimes;
+        u32 nonCulledCount = 0;
+        for (auto& p : m_GraphSnapshot.passes)
+            if (!p.culled) nonCulledCount++;
+
+        m_GPUTimers.ReadResults(nonCulledCount, gpuTimes);
+        float totalMs = 0.0f;
+        u32 timerIdx = 0;
+        for (auto& p : m_GraphSnapshot.passes)
         {
-            EQN_PROFILE_SCOPE("Snapshot & GPUTimers");
-            m_GraphSnapshot = CaptureSnapshot(rg);
-
-            // Read GPU timing from completed frames and fill snapshot
-            std::vector<float> gpuTimes;
-            u32 nonCulledCount = 0;
-            for (auto& p : m_GraphSnapshot.passes)
-                if (!p.culled) nonCulledCount++;
-
-            m_GPUTimers.ReadResults(nonCulledCount, gpuTimes);
-            float totalMs = 0.0f;
-            u32 timerIdx = 0;
-            for (auto& p : m_GraphSnapshot.passes)
+            if (p.culled) continue;
+            if (timerIdx < (u32)gpuTimes.size())
             {
-                if (p.culled) continue;
-                if (timerIdx < (u32)gpuTimes.size())
-                {
-                    p.gpuTimeMs = gpuTimes[timerIdx];
-                    if (gpuTimes[timerIdx] > 0.0f) totalMs += gpuTimes[timerIdx];
-                }
-                timerIdx++;
+                p.gpuTimeMs = gpuTimes[timerIdx];
+                if (gpuTimes[timerIdx] > 0.0f) totalMs += gpuTimes[timerIdx];
             }
-            m_GraphSnapshot.totalGpuTimeMs = totalMs;
+            timerIdx++;
         }
+        m_GraphSnapshot.totalGpuTimeMs = totalMs;
 
         // Wire the archive sink for this capture. The sink copies each
         // tracked RT after the pass that writes it. Gate on emitImGuiPass
@@ -459,10 +428,10 @@ namespace Equinox
             m_Debugger->ResetPreviewCacheKeys();
 
             m_System.m_FrameDebugger.BeginCapture(VulkanContext::Get().GetDevice(),
-                                                  VulkanContext::Get().GetAllocator());
+                                            VulkanContext::Get().GetAllocator());
             m_System.m_FrameDebugger.RegisterTrackedRT("SceneColor");
             m_System.m_FrameDebugger.RegisterTrackedRT("SceneDepth");
-            // ShadowPass imports per-cascade resources named
+            // Phase 13 ShadowPass imports per-cascade resources named
             // "ShadowMap.C<i>" (one per cascade, single-layer view onto
             // the shared 4-layer array). Track each variant so the sink
             // archives them — without this, cascade nodes have no
@@ -485,26 +454,26 @@ namespace Equinox
 
         Renderer::RecordGraph(primaryCmd, rg, &m_GPUTimers);
 
-        // Wire the archive sink for this capture. The sink copies each
-        // tracked RT after the pass that writes it. Gate on emitImGuiPass
-        // so extra views don't double-register tracked RTs.
+        // Non-primary views: transition LDR → SHADER_READ so the scene
+        // view's ImGui pass can sample it. (The scene view's RG already
+        // does this via ImGuiPass's builder.Read(sceneColor).)
         if (!view.emitImGuiPass && view.targets && view.targets->GetLDROutput())
         {
             auto vkLdr = std::static_pointer_cast<VKTexture>(view.targets->GetLDROutput());
-            VkImageMemoryBarrier barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+            VkImageMemoryBarrier barrier{ VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER };
             barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
             barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-            barrier.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-            barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            barrier.oldLayout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            barrier.newLayout     = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
             barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
             barrier.image = vkLdr->GetImage();
-            barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+            barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
 
             vkCmdPipelineBarrier((VkCommandBuffer)primaryCmd,
-                                 VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-                                 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                                 0, 0, nullptr, 0, nullptr, 1, &barrier);
+                VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                0, 0, nullptr, 0, nullptr, 1, &barrier);
         }
 
         // Finalize capture (primary view only — matches the sink gate above).
@@ -515,7 +484,7 @@ namespace Equinox
             // CapturedDrawCall records + frozen indirect/object SSBOs.
 
             // Copy resource and timing info from the graph snapshot
-            m_System.m_FrameDebugger.capturedFrame.resources = m_GraphSnapshot.resources;
+            m_System.m_FrameDebugger.capturedFrame.resources      = m_GraphSnapshot.resources;
             m_System.m_FrameDebugger.capturedFrame.totalGpuTimeMs = m_GraphSnapshot.totalGpuTimeMs;
 
             // Copy per-pass GPU times into captured passes
@@ -538,14 +507,14 @@ namespace Equinox
             // cascade detail panel can show GPU-true values from the moment
             // of capture, even if the user later twiddles light settings.
             m_System.m_FrameDebugger.capturedFrame.cascadeSplitsViewZ = m_FrameCascades.splitsViewZ;
-            m_System.m_FrameDebugger.capturedFrame.shadowBias = m_FrameShadowParams.shadowBias;
-            m_System.m_FrameDebugger.capturedFrame.shadowNormalBias = m_FrameShadowParams.shadowNormalBias;
-            m_System.m_FrameDebugger.capturedFrame.cascadeTexelSize = m_FrameCascades.texelSize;
+            m_System.m_FrameDebugger.capturedFrame.shadowBias         = m_FrameShadowParams.shadowBias;
+            m_System.m_FrameDebugger.capturedFrame.shadowNormalBias   = m_FrameShadowParams.shadowNormalBias;
+            m_System.m_FrameDebugger.capturedFrame.cascadeTexelSize   = m_FrameCascades.texelSize;
             for (u32 i = 0; i < k_ShadowCascadeCount; ++i)
                 m_System.m_FrameDebugger.capturedFrame.lightSpaceMatrix[i] = m_FrameCascades.lightSpaceMatrix[i];
 
             m_System.m_FrameDebugger.capturedFrame.valid = true;
-            m_System.m_FrameDebugger.state = DebuggerState::Frozen;
+            m_System.m_FrameDebugger.state               = DebuggerState::Frozen;
         }
     }
 
@@ -561,11 +530,11 @@ namespace Equinox
         for (auto& res : resources)
         {
             RG::ResourceSnapshot rs;
-            rs.name = res.desc.name;
-            rs.width = res.desc.width;
-            rs.height = res.desc.height;
-            rs.format = res.desc.format;
-            rs.isExternal = res.external;
+            rs.name        = res.desc.name;
+            rs.width       = res.desc.width;
+            rs.height      = res.desc.height;
+            rs.format      = res.desc.format;
+            rs.isExternal  = res.external;
             rs.isTransient = res.isTransient;
             snapshot.resources.push_back(std::move(rs));
         }
@@ -576,16 +545,16 @@ namespace Equinox
         for (auto& pass : passes)
         {
             RG::PassSnapshot ps;
-            ps.name = pass.name;
-            ps.culled = pass.culled;
+            ps.name                = pass.name;
+            ps.culled              = pass.culled;
             ps.numColorAttachments = (u32)pass.colorAttachments.size();
-            ps.hasDepth = pass.hasDepth;
+            ps.hasDepth            = pass.hasDepth;
 
             for (auto& r : pass.reads)
             {
                 RG::PassSnapshotResource sr;
                 sr.index = r.index;
-                sr.name = (r.index > 0 && r.index <= resources.size()) ? resources[r.index - 1].desc.name : "?";
+                sr.name  = (r.index > 0 && r.index <= resources.size()) ? resources[r.index - 1].desc.name : "?";
                 ps.reads.push_back(std::move(sr));
             }
 
@@ -593,7 +562,7 @@ namespace Equinox
             {
                 RG::PassSnapshotResource sw;
                 sw.index = w.index;
-                sw.name = (w.index > 0 && w.index <= resources.size()) ? resources[w.index - 1].desc.name : "?";
+                sw.name  = (w.index > 0 && w.index <= resources.size()) ? resources[w.index - 1].desc.name : "?";
                 ps.writes.push_back(std::move(sw));
             }
 
@@ -615,11 +584,9 @@ namespace Equinox
         }
 
         // Compute geometry stats from the current DrawList (built before pass dispatch)
-        u32 totalDraws = (u32)(m_System.m_DrawList.opaque.size() + m_System.m_DrawList.cutout.size() + m_System.
-            m_DrawList.transparent.size());
+        u32 totalDraws = (u32)(m_System.m_DrawList.opaque.size() + m_System.m_DrawList.cutout.size() + m_System.m_DrawList.transparent.size());
         u32 totalIndices = 0;
-        auto sumIndices = [&](const std::vector<DrawCommand>& draws)
-        {
+        auto sumIndices = [&](const std::vector<DrawCommand>& draws) {
             for (auto& dc : draws)
             {
                 if (!dc.model) continue;
@@ -639,8 +606,7 @@ namespace Equinox
 
             if (ps.name == "ShadowPass")
             {
-                ps.depthTest = true;
-                ps.depthWrite = true;
+                ps.depthTest = true; ps.depthWrite = true;
                 ps.blendEnabled = false;
                 ps.cullMode = VK_CULL_MODE_FRONT_BIT;
                 ps.shaderName = "shadowDepth";
@@ -649,8 +615,7 @@ namespace Equinox
             }
             else if (ps.name == "GeometryPass")
             {
-                ps.depthTest = true;
-                ps.depthWrite = true;
+                ps.depthTest = true; ps.depthWrite = true;
                 ps.blendEnabled = false;
                 ps.cullMode = VK_CULL_MODE_BACK_BIT;
                 ps.shaderName = "pbr";
@@ -659,80 +624,64 @@ namespace Equinox
             }
             else if (ps.name == "SkyboxPass")
             {
-                ps.depthTest = true;
-                ps.depthWrite = false;
+                ps.depthTest = true; ps.depthWrite = false;
                 ps.blendEnabled = false;
                 ps.cullMode = VK_CULL_MODE_BACK_BIT;
                 ps.shaderName = "skybox";
-                ps.drawCalls = 1;
-                ps.indices = 0;
+                ps.drawCalls = 1; ps.indices = 0;
             }
             else if (ps.name == "BloomExtract")
             {
-                ps.depthTest = false;
-                ps.depthWrite = false;
+                ps.depthTest = false; ps.depthWrite = false;
                 ps.blendEnabled = false;
                 ps.cullMode = VK_CULL_MODE_NONE;
                 ps.shaderName = "bloomExtract";
-                ps.drawCalls = 1;
-                ps.indices = 0;
+                ps.drawCalls = 1; ps.indices = 0;
             }
             else if (ps.name == "BloomBlurH" || ps.name == "BloomBlurV")
             {
-                ps.depthTest = false;
-                ps.depthWrite = false;
+                ps.depthTest = false; ps.depthWrite = false;
                 ps.blendEnabled = false;
                 ps.cullMode = VK_CULL_MODE_NONE;
                 ps.shaderName = "bloomBlur";
-                ps.drawCalls = 1;
-                ps.indices = 0;
+                ps.drawCalls = 1; ps.indices = 0;
             }
             else if (ps.name == "PostProcess")
             {
-                ps.depthTest = false;
-                ps.depthWrite = false;
+                ps.depthTest = false; ps.depthWrite = false;
                 ps.blendEnabled = false;
                 ps.cullMode = VK_CULL_MODE_NONE;
                 ps.shaderName = "postprocess";
-                ps.drawCalls = 1;
-                ps.indices = 0;
+                ps.drawCalls = 1; ps.indices = 0;
             }
             else if (ps.name == "ImGuiPass")
             {
-                ps.depthTest = false;
-                ps.depthWrite = false;
+                ps.depthTest = false; ps.depthWrite = false;
                 ps.blendEnabled = true;
                 ps.cullMode = VK_CULL_MODE_NONE;
                 ps.shaderName = "imgui";
-                ps.drawCalls = 0;
-                ps.indices = 0; // ImGui manages its own draws
+                ps.drawCalls = 0; ps.indices = 0; // ImGui manages its own draws
             }
         }
 
         return snapshot;
     }
-
     void RenderPipeline::RegisterNamedTextures()
     {
         m_NamedTextures.clear();
-        if (m_ShadowMap) m_NamedTextures["ShadowMap"] = m_ShadowMap;
-        if (m_System.m_SceneTargets.GetSceneColor())
-            m_NamedTextures["SceneColor"] = m_System.m_SceneTargets.GetSceneColor();
-        if (m_System.m_SceneTargets.GetSceneDepth())
-            m_NamedTextures["SceneDepth"] = m_System.m_SceneTargets.GetSceneDepth();
-        if (m_System.m_SceneTargets.GetLDROutput())
-            m_NamedTextures["LDROutput"] = m_System.m_SceneTargets.GetLDROutput();
-        if (m_System.m_SceneTargets.GetEntityIDBuffer())
-            m_NamedTextures["EntityID"] = m_System.m_SceneTargets.GetEntityIDBuffer();
-        // Scene-view bloom textures, Frame Debugger is scene-view-only.
-        if (auto it = m_ViewResources.find(&m_System.m_SceneTargets); it != m_ViewResources.end())
-        {
+        if (m_ShadowMap)      m_NamedTextures["ShadowMap"]      = m_ShadowMap;
+        if (m_System.m_SceneTargets.GetSceneColor())    m_NamedTextures["SceneColor"]    = m_System.m_SceneTargets.GetSceneColor();
+        if (m_System.m_SceneTargets.GetSceneDepth())    m_NamedTextures["SceneDepth"]    = m_System.m_SceneTargets.GetSceneDepth();
+        if (m_System.m_SceneTargets.GetLDROutput())     m_NamedTextures["LDROutput"]     = m_System.m_SceneTargets.GetLDROutput();
+        if (m_System.m_SceneTargets.GetEntityIDBuffer())m_NamedTextures["EntityID"]     = m_System.m_SceneTargets.GetEntityIDBuffer();
+        // Scene-view bloom textures — Frame Debugger is scene-view-only.
+        if (auto it = m_ViewResources.find(&m_System.m_SceneTargets); it != m_ViewResources.end()) {
             if (it->second.bloomA) m_NamedTextures["BloomA"] = it->second.bloomA;
             if (it->second.bloomB) m_NamedTextures["BloomB"] = it->second.bloomB;
         }
         if (m_IrradianceMap) m_NamedTextures["IrradianceMap"] = m_IrradianceMap;
-        if (m_PrefilteredMap)m_NamedTextures["PrefilteredMap"] = m_PrefilteredMap;
-        if (m_BRDFLut) m_NamedTextures["BRDF_LUT"] = m_BRDFLut;
+        if (m_PrefilteredMap)m_NamedTextures["PrefilteredMap"]= m_PrefilteredMap;
+        if (m_BRDFLut)       m_NamedTextures["BRDF_LUT"]     = m_BRDFLut;
     }
 
     // =========================================================================
@@ -749,14 +698,14 @@ namespace Equinox
     //  Frame debugger — forwarders into FrameDebuggerContext
     // =========================================================================
 
-    VkImageView RenderPipeline::GetPerDrawPreviewView() const { return m_Debugger->GetPerDrawPreviewView(); }
-    u64 RenderPipeline::GetPerDrawPreviewKey() const { return m_Debugger->GetPerDrawPreviewKey(); }
-    u32 RenderPipeline::GetPerDrawPreviewWidth() const { return m_Debugger->GetPerDrawPreviewWidth(); }
-    u32 RenderPipeline::GetPerDrawPreviewHeight() const { return m_Debugger->GetPerDrawPreviewHeight(); }
-    VkImageView RenderPipeline::GetDepthPreviewView() const { return m_Debugger->GetDepthPreviewView(); }
-    u32 RenderPipeline::GetDepthPreviewWidth() const { return m_Debugger->GetDepthPreviewWidth(); }
-    u32 RenderPipeline::GetDepthPreviewHeight() const { return m_Debugger->GetDepthPreviewHeight(); }
-    void RenderPipeline::ResetPreviewCacheKeys() { m_Debugger->ResetPreviewCacheKeys(); }
+    VkImageView RenderPipeline::GetPerDrawPreviewView()  const { return m_Debugger->GetPerDrawPreviewView(); }
+    u64         RenderPipeline::GetPerDrawPreviewKey()   const { return m_Debugger->GetPerDrawPreviewKey(); }
+    u32         RenderPipeline::GetPerDrawPreviewWidth() const { return m_Debugger->GetPerDrawPreviewWidth(); }
+    u32         RenderPipeline::GetPerDrawPreviewHeight()const { return m_Debugger->GetPerDrawPreviewHeight(); }
+    VkImageView RenderPipeline::GetDepthPreviewView()    const { return m_Debugger->GetDepthPreviewView(); }
+    u32         RenderPipeline::GetDepthPreviewWidth()   const { return m_Debugger->GetDepthPreviewWidth(); }
+    u32         RenderPipeline::GetDepthPreviewHeight()  const { return m_Debugger->GetDepthPreviewHeight(); }
+    void        RenderPipeline::ResetPreviewCacheKeys() { m_Debugger->ResetPreviewCacheKeys(); }
 
     void RenderPipeline::ReplayPassUpToDraw(u32 passIdx, u32 localDrawIdx)
     {

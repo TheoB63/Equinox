@@ -1,4 +1,4 @@
-﻿#include "eqnpch.h"
+#include "eqnpch.h"
 #include "equinox/core/RenderSnapshot.h"
 
 #include "equinox/core/diagnostics/Profiler.h"
@@ -35,9 +35,9 @@ namespace Equinox
             auto view = registry.view<Component::WorldTransform, Component::MeshRenderer>();
             const size_t maxMeshes = view.size_hint();
             auto* meshRows = maxMeshes > 0
-                                 ? static_cast<MeshDrawSnapshot*>(
-                                     mem.Allocate(maxMeshes * sizeof(MeshDrawSnapshot), alignof(MeshDrawSnapshot)))
-                                 : nullptr;
+                ? static_cast<MeshDrawSnapshot*>(
+                      mem.Allocate(maxMeshes * sizeof(MeshDrawSnapshot), alignof(MeshDrawSnapshot)))
+                : nullptr;
             size_t count = 0;
 
             for (auto [entity, wt, mr] : view.each())
@@ -48,13 +48,13 @@ namespace Equinox
                 const auto& meshesData = model->GetMeshesData();
                 if (mr.MeshIndex >= (u32)meshesData.size()) continue;
 
-                MeshDrawSnapshot* dst = new(meshRows + count) MeshDrawSnapshot();
-                dst->worldMatrix = wt.Matrix;
-                dst->modelUUID = mr.ModelUUID;
+                MeshDrawSnapshot* dst = new (meshRows + count) MeshDrawSnapshot();
+                dst->worldMatrix  = wt.Matrix;
+                dst->modelUUID    = mr.ModelUUID;
                 dst->materialUUID = mr.MaterialUUID;
-                dst->meshIndex = mr.MeshIndex;
-                dst->isSkinned = meshesData[mr.MeshIndex].IsSkinned;
-                dst->entity = static_cast<u32>(entity);
+                dst->meshIndex    = mr.MeshIndex;
+                dst->isSkinned    = meshesData[mr.MeshIndex].IsSkinned;
+                dst->entity       = static_cast<u32>(entity);
 
                 // Animation lives on this entity OR its direct parent. Without the parent
                 // fallback, child meshes read boneOffset=0 and render a frozen pose.
@@ -89,19 +89,19 @@ namespace Equinox
             auto view = registry.view<Component::WorldTransform, Component::DirectionalLight>();
             for (auto [entity, wt, dl] : view.each())
             {
-                out.directionalLight.present = true;
-                out.directionalLight.direction = Math::Normalize(-Vec3(wt.Matrix[2]));
-                out.directionalLight.color = dl.Color;
-                out.directionalLight.intensity = dl.Intensity;
-                out.directionalLight.castShadows = dl.CastShadows;
-                out.directionalLight.shadowBias = Vec4(dl.ShadowBias[0], dl.ShadowBias[1],
-                                                       dl.ShadowBias[2], dl.ShadowBias[3]);
-                out.directionalLight.shadowNormalBias = Vec4(dl.ShadowNormalBias[0], dl.ShadowNormalBias[1],
-                                                             dl.ShadowNormalBias[2], dl.ShadowNormalBias[3]);
-                out.directionalLight.splitLambda = Math::Clamp(dl.SplitLambda, 0.0f, 1.0f);
-                out.directionalLight.shadowDistance = dl.ShadowDistance;
-                out.directionalLight.stabilizeCascades = dl.StabilizeCascades;
-                out.directionalLight.cascadeBlendWidth = Math::Clamp(dl.CascadeBlendWidth, 0.0f, 1.0f);
+                out.directionalLight.present                 = true;
+                out.directionalLight.direction              = Math::Normalize(-Vec3(wt.Matrix[2]));
+                out.directionalLight.color                  = dl.Color;
+                out.directionalLight.intensity              = dl.Intensity;
+                out.directionalLight.castShadows            = dl.CastShadows;
+                out.directionalLight.shadowBias             = Vec4(dl.ShadowBias[0], dl.ShadowBias[1],
+                                                                   dl.ShadowBias[2], dl.ShadowBias[3]);
+                out.directionalLight.shadowNormalBias       = Vec4(dl.ShadowNormalBias[0], dl.ShadowNormalBias[1],
+                                                                   dl.ShadowNormalBias[2], dl.ShadowNormalBias[3]);
+                out.directionalLight.splitLambda            = Math::Clamp(dl.SplitLambda, 0.0f, 1.0f);
+                out.directionalLight.shadowDistance         = dl.ShadowDistance;
+                out.directionalLight.stabilizeCascades      = dl.StabilizeCascades;
+                out.directionalLight.cascadeBlendWidth      = Math::Clamp(dl.CascadeBlendWidth, 0.0f, 1.0f);
                 out.directionalLight.debugVisualizeCascades = dl.DebugVisualizeCascades;
                 break;
             }
@@ -113,19 +113,19 @@ namespace Equinox
             auto view = registry.view<Component::WorldTransform, Component::PointLight>();
             const size_t maxCount = std::min<size_t>(view.size_hint(), k_MaxPointLights);
             auto* lightRows = maxCount > 0
-                                  ? static_cast<PointLightSnapshot*>(
-                                      mem.Allocate(maxCount * sizeof(PointLightSnapshot), alignof(PointLightSnapshot)))
-                                  : nullptr;
+                ? static_cast<PointLightSnapshot*>(
+                      mem.Allocate(maxCount * sizeof(PointLightSnapshot), alignof(PointLightSnapshot)))
+                : nullptr;
             size_t count = 0;
 
             for (auto [entity, wt, pl] : view.each())
             {
                 if (count >= k_MaxPointLights) break;
-                PointLightSnapshot* dst = new(lightRows + count) PointLightSnapshot();
-                dst->position = Vec3(wt.Matrix[3]);
-                dst->color = pl.Color;
+                PointLightSnapshot* dst = new (lightRows + count) PointLightSnapshot();
+                dst->position  = Vec3(wt.Matrix[3]);
+                dst->color     = pl.Color;
                 dst->intensity = pl.Intensity;
-                dst->range = pl.Range;
+                dst->range     = pl.Range;
                 ++count;
             }
 
@@ -172,7 +172,7 @@ namespace Equinox
         // yet) still hold their material refs alive, matching prior behavior.
         // MaterialSystem::Update flushes any dirty material UBO writes; runs here
         // so its m_Lock stays stage-isolated to the game thread once stages
-        // overlap.
+        // overlap (asserted in S9).
         if (auto* rs = SystemRegistry::GetSystem<RenderingSystem>())
         {
             RenderPipeline& pipeline = rs->GetPipeline();

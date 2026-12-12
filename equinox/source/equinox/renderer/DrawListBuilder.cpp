@@ -19,6 +19,7 @@ namespace Equinox
         {
             // Entities absent from entityToSSBOIndex were skipped by
             // BuildGPUObjectBuffer (over k_MaxGPUObjects, no GetMesh, etc.)
+            // — drawing them via indirect would reference stale SSBO slots.
             entt::entity entity = static_cast<entt::entity>(meshSnap.entity);
             auto ssboIt = entityToSSBOIndex.find(entity);
             if (ssboIt == entityToSSBOIndex.end()) continue;
@@ -32,16 +33,16 @@ namespace Equinox
                 out.visibleTriCount += ib->GetCount() / 3;
 
             DrawCommand dc;
-            dc.modelMatrix = meshSnap.worldMatrix;
-            dc.materialSlot = 0;
-            dc.model = model;
-            dc.meshIndex = meshSnap.meshIndex;
-            dc.entity = entity;
+            dc.modelMatrix    = meshSnap.worldMatrix;
+            dc.materialSlot   = 0;
+            dc.model          = model;
+            dc.meshIndex      = meshSnap.meshIndex;
+            dc.entity         = entity;
             dc.gpuObjectIndex = ssboIt->second;
-            dc.entityIndex = ssboIt->second + 1;
+            dc.entityIndex    = ssboIt->second + 1;
 
             Material::RenderMode mode = Material::RenderMode::Opaque;
-            Material::CullMode cullMode = Material::CullMode::Back;
+            Material::CullMode   cullMode = Material::CullMode::Back;
             if (meshSnap.materialUUID.IsValid())
             {
                 auto material = AssetManager::GetAsset<Material>(meshSnap.materialUUID);
@@ -50,7 +51,7 @@ namespace Equinox
                     auto slotIt = materialSlotMap.find(material->Handle);
                     if (slotIt != materialSlotMap.end())
                         dc.materialSlot = slotIt->second;
-                    mode = material->GetRenderMode();
+                    mode     = material->GetRenderMode();
                     cullMode = material->GetCullMode();
                 }
             }
@@ -58,19 +59,16 @@ namespace Equinox
 
             if (meshSnap.isSkinned)
             {
-                dc.isSkinned = true;
+                dc.isSkinned  = true;
                 dc.boneOffset = meshSnap.boneOffset;
             }
 
             switch (mode)
             {
-            case Material::RenderMode::Cutout: out.cutout.push_back(dc);
-                break;
-            case Material::RenderMode::Transparent:
-            case Material::RenderMode::Fade: out.transparent.push_back(dc);
-                break;
-            default: out.opaque.push_back(dc);
-                break;
+                case Material::RenderMode::Cutout:      out.cutout.push_back(dc);      break;
+                case Material::RenderMode::Transparent:
+                case Material::RenderMode::Fade:        out.transparent.push_back(dc); break;
+                default:                                out.opaque.push_back(dc);      break;
             }
         }
     }

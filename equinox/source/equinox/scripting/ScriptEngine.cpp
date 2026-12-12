@@ -287,7 +287,11 @@ namespace Equinox
     void ScriptEngine::ResolvePendingScripts(Scene* scene)
     {
         if (!scene || !ScriptModuleLoader::IsLoaded())
+        {
+            // Module not ready yet: keep the flag set so the next frame retries.
+            s_PendingUnresolvedScripts.store(true, std::memory_order_relaxed);
             return;
+        }
 
         auto& registry = scene->Registry();
         auto view = registry.view<Component::ScriptContainer>();
@@ -313,6 +317,19 @@ namespace Equinox
     {
         if (!s_ProjectInitialized)
             return;
+
+        // 0. Retry hook for scripts that could not be bound when they were
+        //    deserialized. ResolvePendingScripts keeps the flag set when the
+        //    module is not loaded yet, so the test has to come AFTER the call:
+        //    clearing it here whenever s_ReloadGeneration did not move loses the
+        //    retry and the entities never run their scripts, not even in Play.
+        //    The flag is only cleared once the module is actually loaded.
+        if (s_PendingUnresolvedScripts.load(std::memory_order_relaxed))
+        {
+            ResolvePendingScripts(activeScene);
+            if (ScriptModuleLoader::IsLoaded())
+                s_PendingUnresolvedScripts.store(false, std::memory_order_relaxed);
+        }
 
         // 1. Check debounced filesystem events
         if (s_AutoReloadEnabled.load())

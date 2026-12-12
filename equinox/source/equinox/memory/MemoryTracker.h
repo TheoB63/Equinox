@@ -9,15 +9,15 @@ namespace Equinox::Memory
 
     enum class Category : u8
     {
-        General = 0, // Default / untagged
-        Rendering, // Vulkan wrappers, pipelines, buffers, textures (CPU side)
-        Scene, // ECS, entities, components
-        Jobs, // Fibers, deques, job data
-        Resources, // AssetManager, importers, loaded asset data
-        Editor, // ImGui, panels, editor-only
-        FrameLinear, // LinearAllocator page allocations
-        FrameTagged, // TaggedPageAllocator VirtualAlloc pages
-        GPU, // VMA allocations (GPU-resident)
+        General = 0,    // Default / untagged
+        Rendering,      // Vulkan wrappers, pipelines, buffers, textures (CPU side)
+        Scene,          // ECS, entities, components
+        Jobs,           // Fibers, deques, job data
+        Resources,      // AssetManager, importers, loaded asset data
+        Editor,         // ImGui, panels, editor-only
+        FrameLinear,    // LinearAllocator page allocations
+        FrameTagged,    // TaggedPageAllocator VirtualAlloc pages
+        GPU,            // VMA allocations (GPU-resident)
         Count
     };
 
@@ -25,11 +25,11 @@ namespace Equinox::Memory
 
     struct CategoryStats
     {
-        std::atomic<i64> CurrentBytes{0}; // Signed to detect underflow bugs
-        std::atomic<i64> PeakBytes{0};
-        std::atomic<u64> TotalAllocated{0};
-        std::atomic<u32> AllocCount{0};
-        std::atomic<u32> FreeCount{0};
+        std::atomic<i64> CurrentBytes{ 0 };   // Signed to detect underflow bugs
+        std::atomic<i64> PeakBytes{ 0 };
+        std::atomic<u64> TotalAllocated{ 0 };
+        std::atomic<u32> AllocCount{ 0 };
+        std::atomic<u32> FreeCount{ 0 };
     };
 
     // ── Memory Tracker — singleton with atomic counters ──
@@ -65,7 +65,7 @@ namespace Equinox::Memory
 
     private:
         static inline CategoryStats s_Stats[static_cast<u8>(Category::Count)]{};
-        static inline std::atomic<i64> s_TotalCurrent{0};
-        static inline std::atomic<i64> s_TotalPeak{0};
+        static inline std::atomic<i64> s_TotalCurrent{ 0 };
+        static inline std::atomic<i64> s_TotalPeak{ 0 };
     };
 }

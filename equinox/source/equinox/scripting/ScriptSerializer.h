@@ -2,6 +2,7 @@
 
 #include "equinox/scene/components/ScriptContainer.h"
 #include "equinox/scripting/ScriptReflection.h"
+#include "equinox/scripting/ScriptEngine.h"
 
 #include <nlohmann/json.hpp>
 
@@ -46,23 +47,23 @@ namespace Equinox
                         propsJson[prop.Name] = *static_cast<const std::string*>(ptr);
                         break;
                     case ScriptPropertyType::Vec2:
-                    {
-                        const auto& v = *static_cast<const Vec2*>(ptr);
-                        propsJson[prop.Name] = { v.x, v.y };
-                        break;
-                    }
+                        {
+                            const auto& v = *static_cast<const Vec2*>(ptr);
+                            propsJson[prop.Name] = {v.x, v.y};
+                            break;
+                        }
                     case ScriptPropertyType::Vec3:
-                    {
-                        const auto& v = *static_cast<const Vec3*>(ptr);
-                        propsJson[prop.Name] = { v.x, v.y, v.z };
-                        break;
-                    }
+                        {
+                            const auto& v = *static_cast<const Vec3*>(ptr);
+                            propsJson[prop.Name] = {v.x, v.y, v.z};
+                            break;
+                        }
                     case ScriptPropertyType::Vec4:
-                    {
-                        const auto& v = *static_cast<const Vec4*>(ptr);
-                        propsJson[prop.Name] = { v.x, v.y, v.z, v.w };
-                        break;
-                    }
+                        {
+                            const auto& v = *static_cast<const Vec4*>(ptr);
+                            propsJson[prop.Name] = {v.x, v.y, v.z, v.w};
+                            break;
+                        }
                     case ScriptPropertyType::UUID:
                         propsJson[prop.Name] = static_cast<const UUID*>(ptr)->ToString();
                         break;
@@ -102,6 +103,10 @@ namespace Equinox
             if (!script)
             {
                 container.UnresolvedScriptsJson.push_back(scriptJson.dump());
+                // Tell ScriptEngine::Update that a resolve pass is needed once the
+                // script module is loaded (previously ResolvePendingScripts was never
+                // called, so these scripts stayed unresolved for the whole session).
+                ScriptEngine::NotifyUnresolvedScriptsPending();
                 continue;
             }
 
@@ -141,7 +146,8 @@ namespace Equinox
                         break;
                     case ScriptPropertyType::Vec4:
                         if (val.is_array() && val.size() >= 4)
-                            *static_cast<Vec4*>(ptr) = Vec4(val[0].get<f32>(), val[1].get<f32>(), val[2].get<f32>(), val[3].get<f32>());
+                            *static_cast<Vec4*>(ptr) = Vec4(val[0].get<f32>(), val[1].get<f32>(), val[2].get<f32>(),
+                                                            val[3].get<f32>());
                         break;
                     case ScriptPropertyType::UUID:
                         if (val.is_string())

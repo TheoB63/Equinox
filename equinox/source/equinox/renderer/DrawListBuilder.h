@@ -1,7 +1,6 @@
 #pragma once
 
 #include "equinox/core/types/EquinoxTypes.h"
-#include "equinox/core/types/EquinoxMath.h"
 #include "equinox/core/UUID.h"
 
 #include <entt/entt.hpp>

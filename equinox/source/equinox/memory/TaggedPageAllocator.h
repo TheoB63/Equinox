@@ -46,7 +46,7 @@ namespace Equinox::Memory
         void FreeTag(u32 tag);
 
         // Helper to get the global instance (if singleton pattern is desired, though usually passed via JobContext)
-        // static TaggedPageAllocator& Get();
+        // static TaggedPageAllocator& Get(); 
 
     private:
         Page* AllocatePage(u32 tag);
@@ -55,7 +55,7 @@ namespace Equinox::Memory
         std::mutex m_Lock;
         std::vector<Page*> m_FreePages; // Pool of available pages
         std::vector<Page*> m_UsedPages; // Pages currently in use (tracked for shutdown/debug)
-
+        
         // We need a way to track pages by tag efficiently.
         // A simple vector of pages might be slow to search.
         // But FreeTag is relatively infrequent (once per frame per buffered frame).

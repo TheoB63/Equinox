@@ -38,6 +38,12 @@ namespace Equinox
 		CommandHistory::Clear();
 		CommandHistory::SetBlocked(true);
 
+		// Open the script play session BEFORE flipping the state: scripts must see a
+		// live session on the very first game stage that follows, and they must not
+		// run while the editor is still in Edit mode (see ScriptSystem::BeginPlay).
+		if (auto* ss = SystemRegistry::GetSystem<ScriptSystem>())
+			ss->BeginPlay(scene.get());
+
 		s_State = PlayState::Playing;
 		s_StepRequested = false;
 		EQN_CORE_INFO("Play: enter");
@@ -64,8 +70,11 @@ namespace Equinox
 		auto scene = Editor::GetActiveScene();
 		if (scene)
 		{
+			// Close the session first: EndPlay stops the update jobs and fires
+			// OnDestroy, which has to happen while the played scene is still alive —
+			// the snapshot restore just below replaces it wholesale.
 			if (auto* ss = SystemRegistry::GetSystem<ScriptSystem>())
-				ss->OnSceneStop(scene.get());
+				ss->EndPlay(scene.get());
 		}
 
 		if (scene && !s_Snapshot.empty())

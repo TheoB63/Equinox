@@ -16,8 +16,7 @@ layout(location = 1) out uint outEntityID;
 // ---------- Descriptor Sets ----------
 
 // Set 0: Global Uniforms
-layout(set = 0, binding = 0) uniform GlobalUniforms
-{
+layout(set = 0, binding = 0) uniform GlobalUniforms {
     mat4 viewProjection;
     mat4 view;
     mat4 projection;
@@ -41,8 +40,7 @@ layout(set = 0, binding = 3) uniform sampler2D   brdfLUT;
 
 // Set 0: GTAO final AO buffer (half-res R8) + settings (epic #58)
 layout(set = 0, binding = 4) uniform sampler2D   gtaoTex;
-layout(set = 0, binding = 5, std140) uniform GTAOUBO
-{
+layout(set = 0, binding = 5, std140) uniform GTAOUBO {
     float intensity;
     float radius;
     float falloff;
@@ -59,8 +57,7 @@ layout(set = 0, binding = 5, std140) uniform GTAOUBO
 layout(set = 1, binding = 0) uniform sampler2D globalTextures[];
 
 // Set 2: Material SSBO
-struct GPUMaterialData
-{
+struct GPUMaterialData {
     vec4  color;
     uint  diffuseIndex;
     uint  normalIndex;
@@ -70,36 +67,28 @@ struct GPUMaterialData
     float roughness;
     float alphaCutoff;
     uint  flags;
-    uint  alphaIndex;   // opacity mask (red channel), valid when FLAG_HAS_ALPHA_MAP is set
-    uint  _pad0;        // keeps the struct at 64 bytes, same as GPUMaterialData in Material.h
-    uint  _pad1;
-    uint  _pad2;
 };
 
-layout(std430, set = 2, binding = 0) readonly buffer MaterialBuffer
-{
+layout(std430, set = 2, binding = 0) readonly buffer MaterialBuffer {
     GPUMaterialData materials[];
 };
 
 // Set 3: Lights + Shadow
-struct DirectionalLightData
-{
+struct DirectionalLightData {
     vec3  direction;
     float intensity;
     vec3  color;
     float _pad;
 };
 
-struct PointLightData
-{
+struct PointLightData {
     vec3  position;
     float range;
     vec3  color;
     float intensity;
 };
 
-layout(set = 3, binding = 0) uniform LightUBO
-{
+layout(set = 3, binding = 0) uniform LightUBO {
     DirectionalLightData dirLight;
     PointLightData       pointLights[64];
     int                  numPointLights;
@@ -114,18 +103,14 @@ const uint FLAG_HAS_METALROUGH = (1u << 1);
 const uint FLAG_HAS_OCCLUSION  = (1u << 2);
 const uint FLAG_HAS_DIFFUSE    = (1u << 3);
 const uint FLAG_HAS_EMISSIVE   = (1u << 4);
-const uint FLAG_HAS_ALPHA_MAP      = (1u << 5);
-const uint FLAG_ALPHA_FROM_DIFFUSE = (1u << 6);
 
 // UV index bit positions within flags (2 bits each)
 const uint UV_SHIFT_DIFFUSE    = 8u;
 const uint UV_SHIFT_NORMAL     = 10u;
 const uint UV_SHIFT_METALROUGH = 12u;
 const uint UV_SHIFT_OCCLUSION  = 14u;
-const uint UV_SHIFT_ALPHA      = 16u;
 
-vec2 selectUV(uint flags, uint shift)
-{
+vec2 selectUV(uint flags, uint shift) {
     uint idx = (flags >> shift) & 0x3u;
     return (idx == 0u) ? v_TexCoord0 : v_TexCoord1;
 }
@@ -340,28 +325,13 @@ void main()
 
     // --- Albedo ---
     vec4 albedo = mat.color;
-    float diffuseAlpha = 1.0;
     if ((mat.flags & FLAG_HAS_DIFFUSE) != 0u)
     {
         vec4 texColor = texture(globalTextures[nonuniformEXT(mat.diffuseIndex)], selectUV(mat.flags, UV_SHIFT_DIFFUSE));
-        albedo.rgb *= texColor.rgb;
-        diffuseAlpha = texColor.a;
+        albedo *= texColor;
     }
 
-    // --- Opacity ---
-    // mat.color.a is the opacity of the whole material. It is multiplied by ONE mask:
-    //   - a dedicated Alpha map (grayscale, red channel) when one is bound,
-    //   - otherwise the alpha channel of the albedo texture (also forced by "alpha from diffuse").
-    // Both flags are only set by Material::UpdateGPUData outside of the Opaque mode.
-    bool useAlphaMap = (mat.flags & FLAG_HAS_ALPHA_MAP) != 0u && (mat.flags & FLAG_ALPHA_FROM_DIFFUSE) == 0u;
-    if (useAlphaMap)
-        albedo.a *= texture(globalTextures[nonuniformEXT(mat.alphaIndex)], selectUV(mat.flags, UV_SHIFT_ALPHA)).r;
-    else
-        albedo.a *= diffuseAlpha;
-
-    // --- Alpha cutoff ---
-    // Cutout: threshold of the material. Transparent/Fade: 1/255, drops invisible fragments.
-    // Opaque: 0, nothing is ever discarded.
+    // --- Alpha cutoff (Cutout mode: alphaCutoff > 0; Opaque: alphaCutoff == 0) ---
     if (albedo.a < mat.alphaCutoff)
         discard;
 
@@ -396,8 +366,7 @@ void main()
     // --- Shade mode overrides ---
     if (v_ShadeMode == 1u) { outColor = vec4(albedo.rgb, 1.0); return; }  // Unlit
     if (v_ShadeMode == 3u) { outColor = vec4(N * 0.5 + 0.5, 1.0); return; }  // Normals
-    if (v_ShadeMode == 4u) // EntityID debug visualization
-    {
+    if (v_ShadeMode == 4u) {  // EntityID debug visualization
         float id = float(v_EntityID);
         vec3 idColor = vec3(fract(id * 0.123), fract(id * 0.456), fract(id * 0.789));
         outColor = vec4(idColor, 1.0);

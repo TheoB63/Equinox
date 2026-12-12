@@ -1,7 +1,7 @@
-﻿// Global operator new/delete overrides — wires every heap allocation through
+// Global operator new/delete overrides — wires every heap allocation through
 // Tracy's memory profiler so STL containers and third-party libs are visible
 // in capture-time analysis. Engine-categorized allocations (EQN_NEW/EQN_ALLOC)
-// keep their separate tracking via MemoryTracker.
+// keep their separate tracking via MemoryTracker; see arch/memory.md.
 //
 // Active only when TRACY_ENABLE is defined (Debug + Release configs).
 // Dist builds use the default new/delete with zero overhead.

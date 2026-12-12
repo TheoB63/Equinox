@@ -26,8 +26,7 @@ namespace Equinox
         // deletion), so in-flight command buffers must have finished first.
         WaitForGPU();
         MaterialSystem::Shutdown();
-        if (s_Backend)
-        {
+        if (s_Backend) {
             s_Backend->Shutdown();
             s_Backend.reset();
         }
@@ -65,11 +64,8 @@ namespace Equinox
 
     void* Renderer::BeginPrimaryCmd(u64 frameIndex)
     {
-        EQN_PROFILE_FUNCTION();
-
         VkCommandBuffer primaryCmd = (VkCommandBuffer)s_Backend->GetFrameCommandBuffer(frameIndex);
-
-        VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+        VkCommandBufferBeginInfo beginInfo{ VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
         beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
         vkBeginCommandBuffer(primaryCmd, &beginInfo);
         return primaryCmd;
@@ -88,7 +84,7 @@ namespace Equinox
         auto* vkBackend = static_cast<VulkanBackend*>(s_Backend.get());
         VkImage swapchainImage = vkBackend->GetSwapchain().GetImage(vkBackend->GetSwapchain().GetCurrentFrameIndex());
 
-        VkImageMemoryBarrier barrier{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+        VkImageMemoryBarrier barrier{ VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER };
         barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
         barrier.dstAccessMask = 0;
         barrier.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
@@ -96,23 +92,16 @@ namespace Equinox
         barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
         barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
         barrier.image = swapchainImage;
-        barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+        barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
 
-        vkCmdPipelineBarrier(primaryCmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-                             VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+        vkCmdPipelineBarrier(primaryCmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 
         vkEndCommandBuffer(primaryCmd);
-
-        {
-            EQN_PROFILE_SCOPE("Vulkan::SubmitAndPresent");
-            s_Backend->SubmitFrame(frameIndex, primaryCmd);
-        }
+        s_Backend->SubmitFrame(frameIndex, primaryCmd);
     }
 
     void Renderer::ExecuteGraph(RG::RenderGraph& graph, u64 frameIndex, GPUTimerPool* timers)
     {
-        EQN_PROFILE_FUNCTION();
-
         void* cmd = BeginPrimaryCmd(frameIndex);
         RecordGraph(cmd, graph, timers);
         EndPrimaryCmdAndSubmit(cmd, frameIndex);

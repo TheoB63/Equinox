@@ -32,8 +32,8 @@ namespace Equinox
         bool AutoReloadEnabled = true;
         u32 LoadedScriptCount = 0;
         u64 ReloadGeneration = 0;
-        f32 ElapsedSeconds = 0.0f;          // Live timer while compiling, or build duration once done
-        f32 SecondsSinceCompletion = 0.0f;  // Time elapsed since Succeeded/Failed (for UI fade-out)
+        f32 ElapsedSeconds = 0.0f; // Live timer while compiling, or build duration once done
+        f32 SecondsSinceCompletion = 0.0f; // Time elapsed since Succeeded/Failed (for UI fade-out)
         std::vector<ScriptDiagnostic> Diagnostics;
         std::string RawBuildOutput;
 
@@ -74,6 +74,14 @@ namespace Equinox
 
         // Re-attempt instantiation of any UnresolvedScriptsJson on entities in scene.
         static void ResolvePendingScripts(Scene* scene);
+
+        // Arm the deferred resolve pass performed by Update(). Called by
+        // DeserializeScriptContainer whenever a script type cannot be instantiated yet
+        // (e.g. the assembly has not finished loading). Cheap, lock-free.
+        static void NotifyUnresolvedScriptsPending() noexcept
+        {
+            s_PendingUnresolvedScripts.store(true, std::memory_order_relaxed);
+        }
 
         // Settings & Queries (thread-safe for Editor UI)
         static ScriptStatusSnapshot GetStatusSnapshot();
@@ -116,10 +124,10 @@ namespace Equinox
 
         // Async MSBuild worker state
         static inline std::thread s_BuildThread;
-        static inline std::atomic<bool> s_IsBuilding{ false };
-        static inline std::atomic<bool> s_BuildWorkerDone{ false };
-        static inline std::atomic<bool> s_QueuedRebuild{ false };
-        static inline std::atomic<bool> s_AutoReloadEnabled{ true };
+        static inline std::atomic<bool> s_IsBuilding{false};
+        static inline std::atomic<bool> s_BuildWorkerDone{false};
+        static inline std::atomic<bool> s_QueuedRebuild{false};
+        static inline std::atomic<bool> s_AutoReloadEnabled{true};
 
         static inline std::mutex s_StatusMutex;
         static inline ScriptBuildState s_State = ScriptBuildState::Idle;
@@ -131,5 +139,9 @@ namespace Equinox
         static inline Clock::time_point s_BuildEndTime{};
         static inline u64 s_Epoch = 0;
         static inline u64 s_ReloadGeneration = 0;
+        // Set when an entity carries UnresolvedScriptsJson (scene loaded before the script
+        // module was ready). Keeps ScriptEngine::Update's resolve step down to one branch
+        // per frame instead of walking every ScriptContainer.
+        static inline std::atomic<bool> s_PendingUnresolvedScripts{false};
     };
 }

@@ -1,4 +1,4 @@
-﻿#include "eqnepch.h"
+#include "eqnepch.h"
 #include "equinoxEditor/panels/GamePanel.h"
 
 #include "equinoxEditor/EditorSettings.h"
@@ -17,8 +17,8 @@ namespace Equinox
     using namespace Component;
 
     GamePanel::GamePanel(RenderingSystem* renderingSystem)
-        : m_RenderingSystem(renderingSystem),
-          m_Viewport(std::make_unique<ViewportRenderer>())
+        : m_RenderingSystem(renderingSystem)
+          , m_Viewport(std::make_unique<ViewportRenderer>())
     {
         m_Viewport->SetOnResize([this](u32 w, u32 h)
         {
@@ -27,7 +27,7 @@ namespace Equinox
             // views the deletion queue is about to destroy.
             Renderer::WaitForGPU();
             m_RenderingSystem->GetPipeline().ReleaseViewResources(m_Targets);
-            
+
             if (!m_TargetsAllocated)
             {
                 m_Targets.Allocate(w, h);
@@ -49,7 +49,12 @@ namespace Equinox
     {
     }
 
-    // Build CameraParams from the first <Camera, WorldTransform> entity
+    // Populate CameraParams + aspect ratio from the first
+    // <Camera, WorldTransform> entity. Returns false if none.
+    //
+    // Projection stays Y-up — RenderPipeline::UpdateGlobalUniforms applies
+    // the Vulkan Y-flip uniformly for every view. IBL/skybox intensities
+    // read from EditorSettings so both views share the Render panel sliders.
     static bool BuildCameraFromScene(entt::registry& reg, CameraParams& out, float& outAspect)
     {
         auto view = reg.view<Camera, WorldTransform>();
@@ -79,12 +84,10 @@ namespace Equinox
             out.nearZ = cam.OrthographicNear;
             out.farZ = cam.OrthographicFar;
         }
-
         out.position = Vec3(xf.Matrix[3][0], xf.Matrix[3][1], xf.Matrix[3][2]);
         out.iblIntensity = Editor::GetSettings().iblIntensity;
         out.skyboxIntensity = Editor::GetSettings().skyboxIntensity;
         outAspect = cam.AspectRatio;
-
         return true;
     }
 
@@ -128,7 +131,6 @@ namespace Equinox
             }
             else
             {
-                // Center placeholder in the viewport region
                 const ImVec2 avail = ImGui::GetContentRegionAvail();
                 const char* msg = scene
                                       ? "No Camera entity in scene"

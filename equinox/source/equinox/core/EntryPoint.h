@@ -7,19 +7,18 @@
 
 int main(int argc, char** argv)
 {
-	Equinox::Log::Init();
-	Equinox::App* app = Equinox::CreateApp(argc, argv);
+    Equinox::Log::Init();
+    Equinox::App* app = Equinox::CreateApp(argc, argv);
 
-	if (!app)
-	{
-		EQN_CORE_CRITICAL("Failed to create app. Exiting.");
+    if (!app) {
+        EQN_CORE_CRITICAL("Failed to create app. Exiting.");
 
-		#ifdef _DEBUG
-			std::cerr << "Press Enter to exit...";
-			std::cin.ignore();
-		#endif
-	}
+        #ifdef _DEBUG
+            std::cerr << "Press Enter to exit...";
+            std::cin.ignore();
+        #endif
+    }
 
-	app->Run();
-	delete app;
+    app->Run();
+    delete app;
 }

@@ -8,41 +8,37 @@
 
 namespace Equinox::Component
 {
-	struct ID
-	{
-		UUID Value;
+    struct ID {
+        UUID Value;
 
-		ID() = default;
-		ID(const ID&) = default;
-	};
+        ID() = default;
+        ID(const ID&) = default;
+    };
 
-	struct Tag
-	{
-		std::string Value;
+    struct Tag {
+        std::string Value;
 
-		Tag() = default;
-		Tag(const Tag&) = default;
-		Tag(const std::string& tag) : Value(tag) {}
-	};
+        Tag() = default;
+        Tag(const Tag&) = default;
+        Tag(const std::string& tag) : Value(tag) {}
+    };
 
-	struct Parent
-	{
-		Entity Value;
+    struct Parent {
+        Entity Value;
 
-		Parent() = default;
-		Parent(const Parent&) = default;
-		Parent(const Entity& parent) : Value(parent) {}
-	};
+        Parent() = default;
+        Parent(const Parent&) = default;
+        Parent(const Entity& parent) : Value(parent) {}
+    };
 
-	struct Children
-	{
-		std::vector<Entity> Value;
+    struct Children {
+        std::vector<Entity> Value;
 
-		Children() = default;
-		Children(const Children&) = default;
-		Children(const std::vector<Entity>& children) : Value(children) {}
-	};
+        Children() = default;
+        Children(const Children&) = default;
+        Children(const std::vector<Entity>& children) : Value(children) {}
+    };
 
-	// Presence marks an inactive entity. Sparse by default (most entities are active).
-	struct Disabled {};
+    // Presence marks an inactive entity. Sparse by default (most entities are active).
+    struct Disabled {};
 }

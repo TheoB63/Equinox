@@ -4,11 +4,11 @@
 
 namespace Equinox
 {
-	class HistoryPanel : public Panel
-	{
-	public:
-		HistoryPanel();
-		void OnInit() override;
-		void OnRender() override;
-	};
+    class HistoryPanel : public Panel
+    {
+    public:
+        HistoryPanel();
+        void OnInit() override;
+        void OnRender() override;
+    };
 }

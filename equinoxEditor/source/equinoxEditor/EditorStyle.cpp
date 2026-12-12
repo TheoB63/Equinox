@@ -4,7 +4,6 @@
 #include "equinox/resources/FileSystem.h"
 #include "equinoxEditor/widgets/Icons.h"
 
-#include <algorithm>
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <unordered_map>
@@ -292,24 +291,6 @@ namespace Equinox::EditorStyle
         style.WindowMenuButtonPosition = ImGuiDir_None;
 
         memcpy(style.Colors, preset.Colors, sizeof(preset.Colors));
-
-        // if (style.WindowBorderSize < 1.0f)
-        //     style.WindowBorderSize = 1.0f;
-        //     
-        style.WindowBorderSize = 0.0f;
-
-        style.DockingSeparatorSize = std::max(style.DockingSeparatorSize, 5.0f);
-
-        // const ImVec4 bg = style.Colors[ImGuiCol_WindowBg];
-        // const float luminance = 0.2126f * bg.x + 0.7152f * bg.y + 0.0722f * bg.z;
-        // const ImVec4 border = luminance < 0.5f
-        //                           ? ImVec4(0.2f, 0.2f, 0.20f, 1.0f)
-        //                           : ImVec4(0.7f, 0.7f, 0.7f, 1.0f);
-
-        //style.Colors[ImGuiCol_Border] = border;
-        //style.Colors[ImGuiCol_Separator] = border;
-        style.Colors[ImGuiCol_SeparatorHovered] = ImVec4(0.35f, 0.65f, 0.95f, 1.0f);
-        style.Colors[ImGuiCol_SeparatorActive] = ImVec4(0.35f, 0.65f, 0.95f, 1.0f);
     }
 
     // ── Built-in loader ──

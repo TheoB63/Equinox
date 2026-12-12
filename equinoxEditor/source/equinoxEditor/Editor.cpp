@@ -1,37 +1,24 @@
 #include "eqnepch.h"
 #include "equinoxEditor/Editor.h"
-
-#include "equinox/core/Version.h"
-
 #include "equinox/platform/WinWindow.h"
 #include "equinox/platform/FileDialog.h"
-
 #include "equinox/scene/systems/SystemRegistry.h"
 #include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/scene/SceneSerializer.h"
 #include "equinox/scene/Components.h"
-
 #include "equinox/renderer/Renderer.h"
 #include "equinox/renderer/RenderBackend.h"
-#include "equinox/renderer/material/Material.h"
-#include "equinox/renderer/backend/vulkan/VulkanContext.h"
-#include "equinox/renderer/backend/vulkan/VulkanBackend.h"
-
 #include "equinox/resources/FileSystem.h"
 #include "equinox/resources/MetaFile.h"
 #include "equinox/resources/AssetDatabase.h"
 #include "equinox/resources/AssetManager.h"
-#include "equinox/resources/importers/ModelImporter.h"
+#include "equinox/renderer/material/Material.h"
+#include "equinox/renderer/backend/vulkan/VulkanContext.h"
+#include "equinox/renderer/backend/vulkan/VulkanBackend.h"
 
 #include "equinoxEditor/CommandHistory.h"
 #include "equinoxEditor/inspectors/ComponentDrawerRegistry.h"
 #include "equinoxEditor/inspectors/component_drawers/RegisterComponentDrawers.h"
-#include "equinoxEditor/widgets/Widgets.h"
-#include "equinoxEditor/widgets/Icons.h"
-#include "equinoxEditor/widgets/ScriptReloadOverlay.h"
-#include "equinoxEditor/EditorStyle.h"
-#include "equinoxEditor/EditorSettings.h"
-
 #include "equinoxEditor/panels/HierarchyPanel.h"
 #include "equinoxEditor/panels/InspectorPanel.h"
 #include "equinoxEditor/panels/ProjectPanel.h"
@@ -43,15 +30,17 @@
 #include "equinoxEditor/panels/FrameDebuggerPanel.h"
 #include "equinoxEditor/panels/HistoryPanel.h"
 #include "equinoxEditor/panels/TextureRemapDialog.h"
-
-#include "equinox/scripting/ScriptEngine.h"
+#include "equinox/resources/importers/ModelImporter.h"
+#include "equinoxEditor/widgets/Widgets.h"
+#include "equinoxEditor/EditorStyle.h"
+#include "equinox/core/Version.h"
+#include "equinoxEditor/EditorSettings.h"
+#include "equinoxEditor/widgets/Icons.h"
 
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_vulkan.h>
 #include <GLFW/glfw3.h>
-
-#include "equinox/core/ProjectFile.h"
 
 namespace Equinox
 {
@@ -85,7 +74,6 @@ namespace Equinox
         LoadSettings();
         InitImGui(window);
         ProjectLauncher::Init();
-
         InitPanels();
         ApplyPersistence();
     }
@@ -217,7 +205,6 @@ namespace Equinox
         SaveSettings();
 
         EQN_CORE_TRACE("Cleaning up {} panels", s_Panels.size());
-
         ComponentDrawerRegistry::Shutdown();
         s_PanelRegistry.clear();
         s_Panels.clear();
@@ -369,10 +356,7 @@ namespace Equinox
         }
 
         // Update window title
-        {
-            EQN_PROFILE_SCOPE("Editor::UpdateWindowTitle");
-            UpdateWindowTitle();
-        }
+        UpdateWindowTitle();
 
         // Show launcher or normal editor
         if (ProjectLauncher::IsVisible())
@@ -382,7 +366,6 @@ namespace Equinox
         else
         {
             // Render all panels
-            EQN_PROFILE_SCOPE("Editor::Panels");
             for (auto& panel : s_Panels)
                 panel->OnRender();
         }
@@ -400,10 +383,6 @@ namespace Equinox
 
         // Draw texture remap modal (no-op when closed)
         TextureRemapDialog::Draw();
-
-        // Draw Unity-style script compilation & hot-reload indicator + diagnostics window
-        if (!ProjectLauncher::IsVisible())
-            ScriptReloadOverlay::Draw();
 
         ImGui::End();
     }
@@ -727,10 +706,6 @@ namespace Equinox
                 else
                     SaveScene();
             }
-            else if (ImGui::IsKeyPressed(ImGuiKey_R, false))
-            {
-                ScriptEngine::TriggerRebuild();
-            }
         }
     }
 
@@ -788,28 +763,6 @@ namespace Equinox
                 ImGui::EndMenu();
             }
 
-            if (ImGui::BeginMenu("Scripts"))
-            {
-                const ScriptStatusSnapshot scriptSnap = ScriptEngine::GetStatusSnapshot();
-                const bool canBuild = FileSystem::HasProject() && (scriptSnap.State != ScriptBuildState::Compiling);
-
-                if (!canBuild) ImGui::BeginDisabled();
-                if (ImGui::MenuItem(ICON_FA_ROTATE "  Recompile Scripts", "Ctrl+R"))
-                    ScriptEngine::TriggerRebuild();
-                if (!canBuild) ImGui::EndDisabled();
-
-                bool autoReload = scriptSnap.AutoReloadEnabled;
-                if (ImGui::MenuItem("Auto Hot-Reload", nullptr, &autoReload))
-                    ScriptEngine::SetAutoReloadEnabled(autoReload);
-                
-                ImGui::Separator();
-                ImGui::TextDisabled("Active: %u script(s)  |  Reloads: %llu",
-                                    scriptSnap.LoadedScriptCount,
-                                    static_cast<unsigned long long>(scriptSnap.ReloadGeneration));
-
-                ImGui::EndMenu();
-            }
-
             if (ImGui::BeginMenu("View"))
             {
                 // Style submenu — deferred to next BeginFrame (font atlas can't change mid-frame)
@@ -863,32 +816,6 @@ namespace Equinox
 
                     if (!names.empty())
                         ImGui::Separator();
-
-                    if (ImGui::MenuItem("Load From File..."))
-                    {
-                        auto picked = FileDialog::OpenFile("ImGui Layout (*.ini)\0*.ini\0All Files (*.*)\0*.*\0");
-                        if (picked.has_value())
-                        {
-                            std::ifstream file(picked.value(), std::ios::binary | std::ios::ate);
-                            if (file.is_open() && file.tellg() > 0)
-                            {
-                                auto size = file.tellg();
-                                file.seekg(0);
-                                std::string data(static_cast<size_t>(size), '\0');
-                                if (file.read(data.data(), size))
-                                {
-                                    ImGui::LoadIniSettingsFromMemory(data.c_str(), data.size());
-                                    // An arbitrary file is not necessarily one of the named layouts.
-                                    s_Settings.activeLayout.clear();
-                                    EQN_CORE_INFO("Loaded layout from '{}'", picked.value().string());
-                                }
-                                else
-                                    EQN_CORE_WARN("Failed to read layout '{}'", picked.value().string());
-                            }
-                            else
-                                EQN_CORE_WARN("Could not open layout or layout is empty: '{}'", picked.value().string());
-                        }
-                    }
 
                     if (ImGui::MenuItem("Save Layout..."))
                         s_ShowSaveLayoutPopup = true;

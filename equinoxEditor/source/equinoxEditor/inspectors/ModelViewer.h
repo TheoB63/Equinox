@@ -5,15 +5,15 @@
 
 namespace Equinox
 {
-	class Model;
+    class Model;
 
-	class ModelViewer
-	{
-	public:
-		void Draw(Model& model);
+    class ModelViewer
+    {
+    public:
+        void Draw(Model& model);
 
-	private:
-		UUID m_LastModelUUID;
-		ModelImportSettings m_Settings;
-	};
+    private:
+        UUID m_LastModelUUID;
+        ModelImportSettings m_Settings;
+    };
 }

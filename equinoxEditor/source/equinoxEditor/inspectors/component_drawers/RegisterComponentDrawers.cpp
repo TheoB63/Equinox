@@ -6,22 +6,22 @@
 
 namespace Equinox::ComponentDrawers
 {
-	void RegisterComponentDrawers()
-	{
-	#if defined(DEBUG)
-		RegisterID();
-		RegisterParent();
-		RegisterChildren();
-		RegisterWorldTransform();
-	#endif
+    void RegisterComponentDrawers()
+    {
+#if defined(DEBUG)
+        RegisterID();
+        RegisterParent();
+        RegisterChildren();
+        RegisterWorldTransform();
+#endif
 
-		RegisterTransform();
-		RegisterCamera();
-		RegisterMeshRenderer();
-		RegisterAnimation();
-		RegisterBoneAttachment();
-		RegisterAnimationController();
-		RegisterDirectionalLight();
-		RegisterPointLight();
-	}
+        RegisterTransform();
+        RegisterCamera();
+        RegisterMeshRenderer();
+        RegisterAnimation();
+        RegisterBoneAttachment();
+        RegisterAnimationController();
+        RegisterDirectionalLight();
+        RegisterPointLight();
+    }
 }

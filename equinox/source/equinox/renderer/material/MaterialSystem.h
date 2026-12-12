@@ -13,50 +13,50 @@ typedef struct VmaAllocation_T* VmaAllocation;
 
 namespace Equinox
 {
-	// Material System — global SSBO for all active materials. Referenced by index in shaders.
+    // Material System — global SSBO for all active materials. Referenced by index in shaders.
+    
+    class MaterialSystem
+    {
+    public:
+        static void Init();
+        static void Shutdown();
 
-	class MaterialSystem
-	{
-	public:
-		static void Init();
-		static void Shutdown();
+        // Registers a material and returns its index in the global buffer.
+        // If the material is already registered, updates it.
+        static u32 RegisterMaterial(std::shared_ptr<Material> material);
+        
+        // Unregisters a material (frees the slot).
+        static void UnregisterMaterial(u32 index);
 
-		// Registers a material and returns its index in the global buffer.
-		// If the material is already registered, updates it.
-		static u32 RegisterMaterial(std::shared_ptr<Material> material);
+        // Uploads dirty materials to the GPU. Called once per frame.
+        static void Update(VkCommandBuffer cmd);
 
-		// Unregisters a material (frees the slot).
-		static void UnregisterMaterial(u32 index);
+        static VkDescriptorSet GetDescriptorSet(); // Returns the set containing the Material Buffer
+        static VkDescriptorSetLayout GetDescriptorSetLayout();
 
-		// Uploads dirty materials to the GPU. Called once per frame.
-		static void Update(VkCommandBuffer cmd);
+    private:
+        static constexpr u32 MAX_MATERIALS = 16384;
+        static constexpr u32 MATERIAL_SIZE = sizeof(GPUMaterialData);
 
-		static VkDescriptorSet GetDescriptorSet(); // Returns the set containing the Material Buffer
-		static VkDescriptorSetLayout GetDescriptorSetLayout();
+        struct MaterialSlot
+        {
+            std::shared_ptr<Material> material;
+            bool dirty = false;
+        };
 
-	private:
-		static constexpr u32 MAX_MATERIALS = 16384;
-		static constexpr u32 MATERIAL_SIZE = sizeof(GPUMaterialData);
+        static void CreateBuffer();
+        static void CreateDescriptors();
 
-		struct MaterialSlot
-		{
-			std::shared_ptr<Material> material;
-			bool dirty = false;
-		};
+        static VkBuffer m_Buffer;
+        static VmaAllocation m_Allocation;
+        static void* m_MappedData;
 
-		static void CreateBuffer();
-		static void CreateDescriptors();
+        static VkDescriptorPool m_DescriptorPool;
+        static VkDescriptorSetLayout m_DescriptorSetLayout;
+        static VkDescriptorSet m_DescriptorSet;
 
-		static VkBuffer m_Buffer;
-		static VmaAllocation m_Allocation;
-		static void* m_MappedData;
-
-		static VkDescriptorPool m_DescriptorPool;
-		static VkDescriptorSetLayout m_DescriptorSetLayout;
-		static VkDescriptorSet m_DescriptorSet;
-
-		static std::vector<MaterialSlot> m_Slots;
-		static std::deque<u32> m_FreeIndices;
-		static std::mutex m_Lock;
-	};
+        static std::vector<MaterialSlot> m_Slots;
+        static std::deque<u32> m_FreeIndices;
+        static std::mutex m_Lock;
+    };
 }

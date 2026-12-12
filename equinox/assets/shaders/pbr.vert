@@ -16,8 +16,7 @@ layout(location = 8) flat out uint v_ShadeMode;
 layout(location = 9) flat out uint v_EntityID;
 
 // Set 0: Global Uniforms
-layout(set = 0, binding = 0) uniform GlobalUniforms
-{
+layout(set = 0, binding = 0) uniform GlobalUniforms {
     mat4 viewProjection;
     mat4 view;
     mat4 projection;
@@ -35,8 +34,7 @@ layout(set = 0, binding = 0) uniform GlobalUniforms
 } ubo;
 
 // Set 5: Per-object data SSBO (std430, 112 bytes per entry)
-struct GPUObjectData
-{
+struct GPUObjectData {
     mat4  model;          // 64B
     vec4  boundingSphere; // 16B
     uint  materialIndex;  // 4B
@@ -49,8 +47,7 @@ struct GPUObjectData
     uint  _pad;           // 4B
 };
 
-layout(std430, set = 5, binding = 0) readonly buffer ObjectBuffer
-{
+layout(std430, set = 5, binding = 0) readonly buffer ObjectBuffer {
     GPUObjectData objects[];
 };
 
@@ -68,23 +65,9 @@ void main()
     v_Normal = normalize(normalMatrix * a_Normal);
 
     // TBN matrix for normal mapping (Gram-Schmidt re-orthogonalization)
+    vec3 T = normalize(mat3(obj.model) * a_Tangent);
     vec3 N = v_Normal;
-    vec3 T = mat3(obj.model) * a_Tangent;
-    float tangentLength = length(T);
-    if (tangentLength > 0.0)
-        T /= tangentLength;
-    T = T - dot(T, N) * N; // Re-orthogonalize
-
-    // A mesh without tangents (or a tangent parallel to the normal) ends up with a null
-    // vector here, and normalize(0) is undefined: the whole TBN becomes NaN and every
-    // normal-mapped surface turns black. Fall back to any direction perpendicular to N:
-    // the normal map loses its orientation but the lighting stays valid.
-    if (dot(T, T) < 1e-6)
-    {
-        vec3 axis = (abs(N.y) < 0.999) ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-        T = cross(axis, N);
-    }
-    T = normalize(T);
+    T = normalize(T - dot(T, N) * N); // Re-orthogonalize
     vec3 B = cross(N, T);
     v_TBN = mat3(T, B, N);
 

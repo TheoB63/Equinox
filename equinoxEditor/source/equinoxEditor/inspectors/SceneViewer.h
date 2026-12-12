@@ -4,9 +4,9 @@
 
 namespace Equinox
 {
-	class SceneViewer
-	{
-	public:
-		void Draw(const UUID& sceneUUID, const fs::path& scenePath);
-	};
+    class SceneViewer
+    {
+    public:
+        void Draw(const UUID& sceneUUID, const fs::path& scenePath);
+    };
 }

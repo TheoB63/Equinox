@@ -3,44 +3,28 @@
 
 #include "equinox/platform/Window.h"
 #include "equinox/platform/Input.h"
-
 #include "equinox/events/Event.h"
 #include "equinox/events/AppEvent.h"
-
 #include "equinox/core/ProjectFile.h"
 #include "equinox/core/RenderSnapshot.h"
 #include "equinox/core/Version.h"
 #include "equinox/core/EditorHooks.h"
-#include "equinox/core/diagnostics/Profiler.h"
-#include "equinox/core/time/Timer.h"
-
 #include "equinox/resources/FileSystem.h"
+#include "equinox/scene/systems/SystemRegistry.h"
 #include "equinox/resources/AssetManager.h"
 #include "equinox/resources/AssetDatabase.h"
-
-#include "equinox/scene/systems/SystemRegistry.h"
 #include "equinox/scene/systems/TransformSystem.h"
 #include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/scene/systems/PickingSystem.h"
-#include "equinox/scene/systems/AnimationSystem.h"
-#include "equinox/scene/systems/ScriptSystem.h"
-#include "equinox/scripting/ScriptEngine.h"
-
 #include "equinox/jobs/JobSystem.h"
-#include "equinox/jobs/IOThread.h"
-
+#include "equinox/core/diagnostics/Profiler.h"
 #include "equinox/renderer/Renderer.h"
 #include "equinox/renderer/shader/ShaderLibrary.h"
 #include "equinox/renderer/backend/vulkan/PipelineCache.h"
-
+#include "equinox/jobs/IOThread.h"
 #include "equinox/memory/MemoryTracker.h"
-
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <Windows.h>
-#endif
+#include "equinox/scene/systems/AnimationSystem.h"
+#include "equinox/core/time/Timer.h"
 
 namespace Equinox
 {
@@ -50,45 +34,21 @@ namespace Equinox
 
     static fs::path DiscoverEngineRoot()
     {
-        // The script compiler needs engine headers as well as assets. Prefer the
-        // full development tree over the assets-only distribution if available.
-        auto findDevelopmentRoot = [](fs::path dir) -> fs::path
+        fs::path dir = fs::current_path();
+
+        for (int i = 0; i < 6; ++i)
         {
-            for (int i = 0; i < 10 && !dir.empty(); ++i)
+            fs::path candidate = dir / "equinox";
+            if (fs::exists(candidate) && fs::is_directory(candidate)
+                && fs::exists(candidate / "assets"))
             {
-                fs::path candidate = dir / "equinox";
-                if (fs::is_regular_file(candidate / "source" / "equinox" / "core" / "App.h") &&
-                    fs::is_regular_file(candidate / "assets" / "shaders" / "pbr.vert"))
-                    return candidate;
-                if (!dir.has_parent_path() || dir == dir.parent_path()) break;
-                dir = dir.parent_path();
+                return candidate;
             }
-            return {};
-        };
-
-#ifdef _WIN32
-        std::vector<wchar_t> executablePath(32768);
-        DWORD length = GetModuleFileNameW(nullptr, executablePath.data(),
-                                          static_cast<DWORD>(executablePath.size()));
-        fs::path executableDir;
-        if (length > 0 && length < executablePath.size())
-        {
-            executableDir = fs::path(std::wstring(executablePath.data(), length)).parent_path();
-            if (fs::path root = findDevelopmentRoot(executableDir); !root.empty())
-                return root;
+            if (!dir.has_parent_path() || dir == dir.parent_path())
+                break;
+            dir = dir.parent_path();
         }
-#endif
-        if (fs::path root = findDevelopmentRoot(fs::current_path()); !root.empty())
-            return root;
 
-#ifdef _WIN32
-        if (!executableDir.empty())
-        {
-            fs::path packagedRoot = executableDir / "equinox";
-            if (fs::is_regular_file(packagedRoot / "assets" / "shaders" / "pbr.vert"))
-                return packagedRoot;
-        }
-#endif
         EQN_CORE_WARN("Could not discover engine root, falling back to CWD");
         return fs::current_path();
     }
@@ -169,30 +129,25 @@ namespace Equinox
         }
 
         // Subscribe to events
-        EventBus::Subscribe<WindowResizeEvent>(BusType::MainThread, [this](Event& e)
-        {
+        EventBus::Subscribe<WindowResizeEvent>(BusType::MainThread, [this](Event& e) {
             OnWindowResize(static_cast<WindowResizeEvent&>(e));
         });
 
-        EventBus::Subscribe<WindowCloseEvent>(BusType::MainThread, [this](Event& e)
-        {
+        EventBus::Subscribe<WindowCloseEvent>(BusType::MainThread, [this](Event& e) {
             OnWindowClose(static_cast<WindowCloseEvent&>(e));
         });
 
-        EventBus::Subscribe<FileDropEvent>(BusType::MainThread, [this](Event& e)
-        {
+        EventBus::Subscribe<FileDropEvent>(BusType::MainThread, [this](Event& e) {
             OnFileDrop(static_cast<FileDropEvent&>(e));
         });
     }
 
-    App::~App()
-    {
-    }
+    App::~App() {}
 
     // ===============================================================================
     // Pipelined Engine Loop — Game(N) | Render(N-1) | GPU(N-2)
     // ===============================================================================
-    // Main thread is isolated: pumps OS events, drives editor ImGui,
+    // Main thread is isolated (V2): pumps OS events, drives editor ImGui,
     // dispatches the two stage fibers, and busy-spins on their counters
     // (no work-stealing into main).
     //
@@ -215,16 +170,15 @@ namespace Equinox
             u64 frameIndex = m_FrameData.GetFrameIndex();
 
             // ── Step 1: OS Message Pump ──
-            {
-                EQN_PROFILE_SCOPE("OS & Events");
-                Time::Update();
-                m_Window->OnUpdate();
-                EventBus::ProcessEvents(BusType::MainThread);
-            }
+            Time::Update();
+            m_Window->OnUpdate();
+            EventBus::ProcessEvents(BusType::MainThread);
+
             // Check if user selected a project from launcher
             if (auto* h = EditorHooks::Get(); h && h->HasPendingProject())
+            {
                 LoadProject(h->ConsumePendingProject());
-
+            }
 
             if (m_Window->IsMinimized())
             {
@@ -241,10 +195,7 @@ namespace Equinox
             }
 
             // ── Step 3: Begin Vulkan Frame ──
-            {
-                EQN_PROFILE_SCOPE("Renderer::BeginFrame");
-                Renderer::BeginFrame(frameIndex);
-            }
+            Renderer::BeginFrame(frameIndex);
 
             currentFrame.Reset();
             currentFrame.Params.DeltaTime = Time::DeltaTime();
@@ -252,24 +203,12 @@ namespace Equinox
             currentFrame.Params.FrameNumber = frameIndex;
 
             // ── Step 4: Editor + Asset Update (must precede stage dispatch) ──
-            if (auto* h = EditorHooks::Get())
-            {
-                EQN_PROFILE_SCOPE("Editor::BeginFrame");
-                h->BeginFrame();
-            }
-
+            if (auto* h = EditorHooks::Get()) h->BeginFrame();
             OnUpdate();
 
             // Only update project-dependent systems when a project is loaded
             if (m_ProjectLoaded)
             {
-                EQN_PROFILE_SCOPE("Project Maintenance (Scripts & Assets)");
-                PlayState currentPlayState = PlayState::Editing;
-                if (auto* h = EditorHooks::Get())
-                    currentPlayState = h->GetPlayState();
-
-                ScriptEngine::Update(m_Scene.get(), currentPlayState);
-
                 AssetManager::Update();
                 AssetDatabase::ProcessPendingChanges();
                 AssetManager::ImportDirty();
@@ -278,14 +217,8 @@ namespace Equinox
 
             if (auto* h = EditorHooks::Get())
             {
-                {
-                    EQN_PROFILE_SCOPE("Editor::Render");
-                    h->Render();
-                }
-                {
-                    EQN_PROFILE_SCOPE("Editor::EndFrame");
-                    h->EndFrame();
-                }
+                h->Render();
+                h->EndFrame();
             }
 
             // Snapshot editor state once per frame — reused for camera setup
@@ -293,15 +226,15 @@ namespace Equinox
             // hook) leaves defaults: hasCamera=false, playState=Editing,
             // previewAnimationInEditor=true → game systems always tick.
             EditorViewportState viewState;
-            bool haveEditor = false;
+            bool haveEditor  = false;
             PlayState playState = PlayState::Editing;
             bool stepThisFrame = false;
             if (auto* h = EditorHooks::Get())
             {
                 h->GetViewportState(viewState);
-                playState = h->GetPlayState();
+                playState     = h->GetPlayState();
                 stepThisFrame = h->ConsumeStepRequest();
-                haveEditor = true;
+                haveEditor    = true;
             }
 
             // Feed camera/editor state into RenderingSystem before its Update
@@ -312,14 +245,14 @@ namespace Equinox
                 {
                     if (viewState.hasCamera)
                     {
-                        cp.view = viewState.view;
+                        cp.view       = viewState.view;
                         cp.projection = viewState.projection;
-                        cp.position = viewState.position;
-                        cp.nearZ = viewState.nearZ;
-                        cp.farZ = viewState.farZ;
+                        cp.position   = viewState.position;
+                        cp.nearZ      = viewState.nearZ;
+                        cp.farZ       = viewState.farZ;
                     }
-                    cp.iblIntensity = viewState.iblIntensity;
-                    cp.skyboxIntensity = viewState.skyboxIntensity;
+                    cp.iblIntensity     = viewState.iblIntensity;
+                    cp.skyboxIntensity  = viewState.skyboxIntensity;
                     cp.selectedEntities = std::move(viewState.selectedEntities);
                 }
                 rs->SetCameraParams(cp);
@@ -351,17 +284,6 @@ namespace Equinox
 
             JobSystem::WaitForCounter(&currentFrame.GameReady);
 
-
-            // HERE
-            // const bool runScripts = !haveEditor
-            //     || playState == PlayState::Playing
-            //     || (playState == PlayState::Paused && stepThisFrame);
-            //
-            // if (runScripts)
-            //     SystemRegistry::Update<ScriptSystem>();
-            // TO HERE
-
-
             if (isSteady)
             {
                 JobSystem::WaitForCounter(&renderFrame->RenderReady);
@@ -384,8 +306,6 @@ namespace Equinox
             // ── Step 7: Advance Frame ──
             m_FrameData.Advance();
             JobSystem::ResetFrameStats();
-
-            EQN_PROFILE_MARK_FRAME();
         }
 
         OnShutdown();
@@ -405,9 +325,6 @@ namespace Equinox
         Timer stageTimer;
 
         auto* app = static_cast<App*>(args.data);
-
-        if (app->m_RunGameSystems)
-            SystemRegistry::Update<ScriptSystem>();
 
         SystemRegistry::Update<TransformSystem>();
         if (app->m_RunGameSystems)
@@ -444,9 +361,6 @@ namespace Equinox
         // down systems / the renderer. SaveToProject is a no-op if no project.
         PipelineCache::SaveToProject();
 
-        // Destroy all script instances and unload ProjectScripts.dll BEFORE clearing scene / editor
-        ScriptEngine::ShutdownProject(m_Scene.get());
-
         if (auto* h = EditorHooks::Get()) h->Shutdown();
         SystemRegistry::Shutdown();
 
@@ -459,8 +373,7 @@ namespace Equinox
         Renderer::FlushDeletionQueues();
         Renderer::Shutdown();
 
-        if (m_Window)
-        {
+        if (m_Window) {
             m_Window->Shutdown();
         }
 
@@ -496,7 +409,6 @@ namespace Equinox
             PipelineCache::SaveToProject();
             if (auto rs = SystemRegistry::GetSystem<RenderingSystem>())
                 rs->OnProjectUnloaded();
-            ScriptEngine::ShutdownProject(m_Scene.get());
             AssetDatabase::UnloadProject();
             if (m_Scene) m_Scene->Clear();
         }
@@ -515,9 +427,6 @@ namespace Equinox
 
         // Start watching for file changes
         AssetDatabase::StartWatching();
-
-        // Initialize project scripts & start script hot-reload watcher BEFORE opening scenes
-        ScriptEngine::InitProject(m_Scene.get());
 
         // Refresh the editor for the new project
         if (auto* h = EditorHooks::Get()) h->OnProjectChanged();
@@ -549,13 +458,13 @@ namespace Equinox
 
     void App::SetAppTitle(WindowSpec& ws)
     {
-        std::string title = Equinox::GetFullTitleString();
+		std::string title = Equinox::GetFullTitleString();
 
 #ifdef _WIN32
-        title += " - Windows";
+		title += " - Windows";
 #endif
 
-        ws.Title = title;
+		ws.Title = title;
     }
 
     void App::OnWindowResize(WindowResizeEvent& e)
@@ -577,8 +486,7 @@ namespace Equinox
 
     void App::OnFileDrop(FileDropEvent& e)
     {
-        for (const auto& srcPath : e.GetPaths())
-        {
+        for (const auto& srcPath : e.GetPaths()) {
             if (srcPath.extension() == ".eqnproj")
             {
                 if (auto* h = EditorHooks::Get())
@@ -599,8 +507,7 @@ namespace Equinox
             if (!dir.empty()) destDir = dir;
         }
 
-        for (const auto& srcPath : e.GetPaths())
-        {
+        for (const auto& srcPath : e.GetPaths()) {
             if (srcPath.extension() == ".eqnproj") continue;
             AssetDatabase::IngestFile(srcPath, destDir);
         }

@@ -27,21 +27,10 @@ namespace Equinox
         Window& GetWindow() { return *m_Window; }
 
     protected:
-        virtual void OnInit()
-        {
-        }
-
-        virtual void OnUpdate()
-        {
-        }
-
-        virtual void OnUIRender()
-        {
-        }
-
-        virtual void OnShutdown()
-        {
-        }
+        virtual void OnInit() {}
+        virtual void OnUpdate() {}
+        virtual void OnUIRender() {}
+        virtual void OnShutdown() {}
 
     private:
         void SetAppTitle(WindowSpec& ws);

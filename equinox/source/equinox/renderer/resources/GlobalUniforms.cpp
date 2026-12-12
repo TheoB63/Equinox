@@ -53,20 +53,20 @@ namespace Equinox
 
         vkCreateDescriptorSetLayout(device, &layoutInfo, nullptr, &m_GlobalSetLayout);
     }
-    
+
     // Writes the per-view GlobalUBO content into m_CurrentViewResources
     // (set by PrepareForTargets). Buffer write only — safe to reorder with
-    void RenderPipeline::UpdateGlobalUniforms(const CameraParams& camera, const CascadeData& cascades,
-                                              const DirectionalLightShadowParams& shadowParams)
+    // other views' GPU work.
+    void RenderPipeline::UpdateGlobalUniforms(const CameraParams& camera, const CascadeData& cascades, const DirectionalLightShadowParams& shadowParams)
     {
         // Cache for downstream per-frame reads (Execute + capturedFrame snapshot).
-        m_FrameCascades = cascades;
+        m_FrameCascades     = cascades;
         m_FrameShadowParams = shadowParams;
 
         GlobalUniforms ubo{};
         ubo.view = camera.view;
         ubo.projection = camera.projection;
-        ubo.projection[1][1] *= -1.0f; // Vulkan Y-flip (shader only, not ImGuizmo)
+        ubo.projection[1][1] *= -1.0f;  // Vulkan Y-flip (shader only, not ImGuizmo)
         ubo.viewProjection = ubo.projection * ubo.view;
         ubo.cameraPos = camera.position;
         ubo.time = Time::GetTime();
@@ -74,13 +74,13 @@ namespace Equinox
             ubo.lightSpaceMatrix[i] = cascades.lightSpaceMatrix[i];
         ubo.cascadeSplitsViewZ = cascades.splitsViewZ;
         // Negative bias (sentinel) disables shadows entirely in the PBR shader.
-        ubo.shadowBias = shadowParams.castShadows ? shadowParams.shadowBias : Vec4(-1.0f);
+        ubo.shadowBias       = shadowParams.castShadows ? shadowParams.shadowBias : Vec4(-1.0f);
         ubo.shadowNormalBias = shadowParams.shadowNormalBias;
         ubo.cascadeTexelSize = cascades.texelSize;
-        ubo.iblIntensity = camera.iblIntensity;
+        ubo.iblIntensity    = camera.iblIntensity;
         ubo.skyboxIntensity = camera.skyboxIntensity;
         ubo.debugVisualizeCascades = shadowParams.debugVisualizeCascades ? 1.0f : 0.0f;
-        ubo.cascadeBlendWidth = shadowParams.cascadeBlendWidth;
+        ubo.cascadeBlendWidth      = shadowParams.cascadeBlendWidth;
 
         if (m_CurrentViewResources && m_CurrentViewResources->globalUniformBuffer)
             m_CurrentViewResources->globalUniformBuffer->SetData(&ubo, sizeof(GlobalUniforms));

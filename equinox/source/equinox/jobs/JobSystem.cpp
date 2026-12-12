@@ -7,25 +7,27 @@
 #include "equinox/core/diagnostics/Log.h"
 #include "equinox/core/diagnostics/Profiler.h"
 
-#include <thread>
-#include <vector>
 #include <atomic>
 #include <cstdio>
 #include <emmintrin.h> // _mm_pause
+#include <thread>
+#include <vector>
 
 #ifdef _WIN32
 #include <windows.h>   // Fibers, FLS, WaitOnAddress
 #pragma comment(lib, "Synchronization.lib") // WaitOnAddress / WakeByAddress
 #endif
 
+// V<n> markers refer to JobSystem hazards — see docs/development/arch/version-glossary.md
+
 namespace Equinox::JobSystem
 {
     // ── Constants ──
 
-    static constexpr u32 MAX_FIBERS = 512;
-    static constexpr u32 HIGH_QUEUE_SIZE = 4096; // Must be power of 2
-    static constexpr u32 LOCAL_DEQUE_SIZE = 1024;
-    static constexpr u32 MAX_INLINE_DEPTH = 4; // V5: depth-limited inline execution
+    static constexpr u32 MAX_FIBERS         = 512;
+    static constexpr u32 HIGH_QUEUE_SIZE    = 4096;  // Must be power of 2
+    static constexpr u32 LOCAL_DEQUE_SIZE   = 1024;
+    static constexpr u32 MAX_INLINE_DEPTH   = 4;     // depth-limited inline execution
 
     // Stable pointer-identity names for TRACY_FIBERS instrumentation.
     static char s_FiberNames[MAX_FIBERS][16];
@@ -61,15 +63,13 @@ namespace Equinox::JobSystem
     struct WorkerData
     {
         std::thread Thread;
-        Fiber SchedulerFiber; // The OS thread converted to fiber
+        Fiber SchedulerFiber;   // The OS thread converted to fiber
         Fiber* CurrentFiber = nullptr;
         std::unique_ptr<WorkStealingDeque<Job>> LocalDeque;
-        JobContext Context; // One context per fiber (swapped on fiber switch)
+        JobContext Context;     // One context per fiber (swapped on fiber switch)
         u32 ThreadIndex = 0;
 
-        WorkerData() : LocalDeque(std::make_unique<WorkStealingDeque<Job>>(LOCAL_DEQUE_SIZE))
-        {
-        }
+        WorkerData() : LocalDeque(std::make_unique<WorkStealingDeque<Job>>(LOCAL_DEQUE_SIZE)) {}
     };
 
     // ── Global Scheduler Data ──
@@ -125,7 +125,6 @@ namespace Equinox::JobSystem
     {
         JobContext* ctx = (JobContext*)FlsGetValue(s_FlsIndex);
         if (!ctx) return "Unknown";
-
         // Pool-fiber contexts live in FiberContexts[]; worker schedulers in WorkerData::Context.
         JobContext* poolBase = &s_Data.FiberContexts[0];
         if (ctx >= poolBase && ctx < poolBase + MAX_FIBERS)
@@ -136,12 +135,11 @@ namespace Equinox::JobSystem
     // Priority: Running(3) > Stealing(2) > Idle(1) > Sleeping(0)
     static u8 WorkerStatePriority(WorkerState s)
     {
-        switch (s)
-        {
-        case WorkerState::Running: return 3;
-        case WorkerState::Stealing: return 2;
-        case WorkerState::Idle: return 1;
-        default: return 0;
+        switch (s) {
+            case WorkerState::Running:  return 3;
+            case WorkerState::Stealing: return 2;
+            case WorkerState::Idle:     return 1;
+            default:                    return 0;
         }
     }
 
@@ -255,7 +253,7 @@ namespace Equinox::JobSystem
                     s_Data.ReadyFibers[s_Data.ReadyFiberCount++] = waitingFiber;
                 }
 
-                // V4: Wake a sleeping worker
+                // Wake a sleeping worker
                 s_Data.HighQueue.GetGeneration(); // Touch to trigger wake
                 u32 gen = s_Data.HighQueue.GetGeneration();
 #ifdef _WIN32
@@ -270,7 +268,8 @@ namespace Equinox::JobSystem
         }
     }
 
-    // ── Fiber Entry Point──
+    // ── Fiber Entry Point ──
+
     static void WINAPI FiberEntryPoint(void* args)
     {
         Job* jobPtr = (Job*)args;
@@ -288,16 +287,16 @@ namespace Equinox::JobSystem
         ctx->CurrentStage = jobPtr ? jobPtr->StageTag : Stage::Main;
         SetCurrentContext(ctx);
 
-        // Pin yielded resumes to this worker, see WorkerThreadLoop ready-pickup.
+        // Pin yielded resumes to this worker — see WorkerThreadLoop ready-pickup.
         self->PinnedThreadIndex = t_WorkerIndex;
 
         EQN_PROFILE_FIBER_ENTER(s_FiberNames[ctx->FiberID]);
 
         if (jobPtr && jobPtr->Function)
         {
-            LH_PROFILE_SCOPE_DYNAMIC_CSTR(jobPtr->Name);
+            EQN_PROFILE_SCOPE_DYNAMIC_CSTR(jobPtr->Name);
 
-            JobArgs jArgs{jobPtr->JobIndex, jobPtr->GroupIndex, jobPtr->Data};
+            JobArgs jArgs{ jobPtr->JobIndex, jobPtr->GroupIndex, jobPtr->Data };
             jobPtr->Function(jArgs);
 
             if (jobPtr->CounterPtr)
@@ -307,7 +306,6 @@ namespace Equinox::JobSystem
         }
 
         self->IsFinished = true;
-
         EQN_PROFILE_FIBER_LEAVE;
         Fiber::SwitchTo(s_Data.Workers[t_WorkerIndex].SchedulerFiber);
     }
@@ -340,11 +338,10 @@ namespace Equinox::JobSystem
             // Yielded fibers may carry per-thread state (Tracy zones, etc.)
             // that must end on the OS thread it began on. Sub-jobs never yield,
             // so work-stealing still distributes them freely.
-
             Fiber* readyFiber = nullptr;
             {
                 SpinLockGuard lock(s_Data.ReadyFibersLock);
-                for (u32 i = s_Data.ReadyFiberCount; i-- > 0;)
+                for (u32 i = s_Data.ReadyFiberCount; i-- > 0; )
                 {
                     Fiber* candidate = s_Data.ReadyFibers[i];
                     if (!candidate->IsPinned() || candidate->PinnedThreadIndex == workerIndex)
@@ -372,7 +369,6 @@ namespace Equinox::JobSystem
                 worker.CurrentFiber = &worker.SchedulerFiber;
                 SetCurrentContext(&worker.Context);
 
-                // Cleanup if finished
                 if (readyFiber->IsFinished)
                     FreeFiber(readyFiber);
 
@@ -458,7 +454,7 @@ namespace Equinox::JobSystem
             // Priority 5: idle — wait for work
 #ifdef _WIN32
             {
-                // V4: Compare-and-wait pattern to prevent lost wakeups
+                // Compare-and-wait pattern to prevent lost wakeups
                 u32 gen = s_Data.HighQueue.GetGeneration();
 
                 // Double-check: is there work now?
@@ -506,7 +502,7 @@ namespace Equinox::JobSystem
         s_Data.ThreadCount = numThreads + 1; // +1 for main thread (index 0)
         s_Data.Running = true;
 
-        // Tracy fiber names, must be ready before any FiberEnter.
+        // Tracy fiber names — must be ready before any FiberEnter.
         for (u32 i = 0; i < MAX_FIBERS; ++i)
             std::snprintf(s_FiberNames[i], sizeof(s_FiberNames[i]), "Fiber_%u", i);
         for (u32 i = 0; i < MAX_WORKER_THREADS; ++i)
@@ -704,7 +700,7 @@ namespace Equinox::JobSystem
                     Stage savedStage = ctx->CurrentStage;
                     ctx->CurrentStage = inlineJob.StageTag;
                     {
-                        JobArgs jArgs{inlineJob.JobIndex, inlineJob.GroupIndex, inlineJob.Data};
+                        JobArgs jArgs{ inlineJob.JobIndex, inlineJob.GroupIndex, inlineJob.Data };
                         inlineJob.Function(jArgs);
 
                         if (inlineJob.CounterPtr)
@@ -749,7 +745,6 @@ namespace Equinox::JobSystem
 
             EQN_PROFILE_FIBER_LEAVE;
             Fiber::SwitchTo(s_Data.Workers[t_WorkerIndex].SchedulerFiber);
-
             EQN_PROFILE_FIBER_ENTER(GetMyTracyName());
             return;
         }
@@ -793,20 +788,20 @@ namespace Equinox::JobSystem
         Stats stats{};
         stats.ThreadCount = s_Data.ThreadCount;
         stats.TotalFibers = MAX_FIBERS;
-        stats.FreeFibers = s_Data.FreeFiberCount;
-        stats.PeakFibers = s_Data.PeakFibers.load(std::memory_order_relaxed);
+        stats.FreeFibers  = s_Data.FreeFiberCount;
+        stats.PeakFibers  = s_Data.PeakFibers.load(std::memory_order_relaxed);
         stats.HighQueueSize = s_Data.HighQueue.GetSize();
 
         for (u32 i = 0; i < s_Data.ThreadCount && i < MAX_WORKER_THREADS; ++i)
             stats.PerThreadState[i] = s_Data.WorkerPeakStates[i].load(std::memory_order_relaxed);
 
-        stats.JobsExecuted = s_Data.FrameJobsExecuted.load(std::memory_order_relaxed);
-        stats.StealAttempts = s_Data.FrameStealAttempts.load(std::memory_order_relaxed);
-        stats.StealSuccesses = s_Data.FrameStealSuccesses.load(std::memory_order_relaxed);
-        stats.FiberYields = s_Data.FrameFiberYields.load(std::memory_order_relaxed);
+        stats.JobsExecuted   = s_Data.FrameJobsExecuted.load(std::memory_order_relaxed);
+        stats.StealAttempts   = s_Data.FrameStealAttempts.load(std::memory_order_relaxed);
+        stats.StealSuccesses  = s_Data.FrameStealSuccesses.load(std::memory_order_relaxed);
+        stats.FiberYields     = s_Data.FrameFiberYields.load(std::memory_order_relaxed);
         stats.ReadyFiberCount = s_Data.ReadyFiberCount;
 
-        stats.GameStageMs = s_Data.LastGameStageMs.load(std::memory_order_relaxed);
+        stats.GameStageMs   = s_Data.LastGameStageMs.load(std::memory_order_relaxed);
         stats.RenderStageMs = s_Data.LastRenderStageMs.load(std::memory_order_relaxed);
 
         return stats;
@@ -828,6 +823,8 @@ namespace Equinox::JobSystem
         s_Data.GlobalCommandPool.store(pool, std::memory_order_relaxed);
     }
 
+    // ── S9: Stage tag accessors ──
+
     Stage GetCurrentStage()
     {
         JobContext* ctx = GetCurrentJobContext();
@@ -844,11 +841,9 @@ namespace Equinox::JobSystem
     {
         switch (stage)
         {
-        case Stage::Game: s_Data.LastGameStageMs.store(ms, std::memory_order_relaxed);
-            break;
-        case Stage::Render: s_Data.LastRenderStageMs.store(ms, std::memory_order_relaxed);
-            break;
-        default: break;
+            case Stage::Game:   s_Data.LastGameStageMs.store(ms, std::memory_order_relaxed);   break;
+            case Stage::Render: s_Data.LastRenderStageMs.store(ms, std::memory_order_relaxed); break;
+            default: break;
         }
     }
 }

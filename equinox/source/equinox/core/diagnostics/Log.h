@@ -23,34 +23,32 @@
 
 namespace Equinox
 {
-	class Log
-	{
-	public:
-		static void Init();
-		inline static std::shared_ptr<spdlog::logger>& GetLogger() { return s_Logger; }
-		inline static void SetLogger(const std::shared_ptr<spdlog::logger>& logger) { s_Logger = logger; }
-		inline static void ResetLogger() { s_Logger.reset(); }
+    class Log
+    {
+    public:
+        static void Init();
+        inline static std::shared_ptr<spdlog::logger>& GetLogger() { return s_Logger; }
 
-	private:
-		static std::shared_ptr<spdlog::logger> s_Logger;
-	};
+    private:
+        static std::shared_ptr<spdlog::logger> s_Logger;
+    };
 }
 
-// Core logging macros (nullptr-safe across DLL boundaries before context binding)
+// Core logging macros
 #define FMT(...) fmt::format(__VA_ARGS__)
 
-#define EQN_CORE_TRACE(...)    do { if (::Equinox::Log::GetLogger()) ::Equinox::Log::GetLogger()->trace(FMT(__VA_ARGS__)); } while(0)
-#define EQN_CORE_INFO(...)     do { if (::Equinox::Log::GetLogger()) ::Equinox::Log::GetLogger()->info(FMT(__VA_ARGS__)); } while(0)
-#define EQN_CORE_WARN(...)     do { if (::Equinox::Log::GetLogger()) ::Equinox::Log::GetLogger()->warn(FMT(__VA_ARGS__)); } while(0)
-#define EQN_CORE_ERROR(...)    do { if (::Equinox::Log::GetLogger()) ::Equinox::Log::GetLogger()->error(FMT(__VA_ARGS__)); } while(0)
-#define EQN_CORE_CRITICAL(...) do { if (::Equinox::Log::GetLogger()) ::Equinox::Log::GetLogger()->critical(FMT(__VA_ARGS__)); } while(0)
+#define EQN_CORE_TRACE(...)    ::Equinox::Log::GetLogger()->trace(FMT(__VA_ARGS__))
+#define EQN_CORE_INFO(...)     ::Equinox::Log::GetLogger()->info(FMT(__VA_ARGS__))
+#define EQN_CORE_WARN(...)     ::Equinox::Log::GetLogger()->warn(FMT(__VA_ARGS__))
+#define EQN_CORE_ERROR(...)    ::Equinox::Log::GetLogger()->error(FMT(__VA_ARGS__))
+#define EQN_CORE_CRITICAL(...) ::Equinox::Log::GetLogger()->critical(FMT(__VA_ARGS__))
 
 
 // Assert
 #define EQN_CORE_ASSERT(condition, ...)                              \
-	do {                                                            \
-		if (!(condition)) {                                         \
-			EQN_CORE_CRITICAL("Assertion Failed: {0}", __VA_ARGS__); \
-			assert(false && #condition);                            \
-		}                                                           \
-	} while(0)
+    do {                                                            \
+        if (!(condition)) {                                         \
+            EQN_CORE_CRITICAL("Assertion Failed: {0}", __VA_ARGS__); \
+            assert(false && #condition);                            \
+        }                                                           \
+    } while(0)

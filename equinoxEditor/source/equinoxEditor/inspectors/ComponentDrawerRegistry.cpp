@@ -3,5 +3,5 @@
 
 namespace Equinox
 {
-	std::vector<ComponentDrawerDescriptor> ComponentDrawerRegistry::s_Drawers;
+    std::vector<ComponentDrawerDescriptor> ComponentDrawerRegistry::s_Drawers;
 }

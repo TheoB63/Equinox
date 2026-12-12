@@ -38,9 +38,7 @@ namespace Equinox::JobSystem
         u32 WaitTarget = 0;
 
         // Default Constructor
-        Fiber() : State(0)
-        {
-        }
+        Fiber() : State(0) {}
 
         // Move Constructor
         Fiber(Fiber&& other) noexcept
@@ -97,23 +95,23 @@ namespace Equinox::JobSystem
             f.WaitCounter = nullptr;
             f.WaitTarget = 0;
 
-#ifdef _WIN32
+            #ifdef _WIN32
             // FIBER_FLAG_FLOAT_SWITCH: preserve x87/MMX/XMM state across fiber switches.
             f.Handle = CreateFiberEx(64 * 1024, stackSize, FIBER_FLAG_FLOAT_SWITCH, (LPFIBER_START_ROUTINE)entry, args);
             if (!f.Handle)
             {
                 EQN_CORE_CRITICAL("Failed to create fiber! Error: {0}", GetLastError());
             }
-#endif
+            #endif
 
             return f;
         }
 
         static void Destroy(Fiber& f)
         {
-#ifdef _WIN32
+            #ifdef _WIN32
             if (f.Handle) DeleteFiber(f.Handle);
-#endif
+            #endif
             f.Handle = nullptr;
         }
 
@@ -123,7 +121,7 @@ namespace Equinox::JobSystem
         // on a different OS thread after yield).
         static void SwitchTo(Fiber& f)
         {
-#ifndef NDEBUG
+            #ifndef NDEBUG
             {
                 JobContext* ctx = GetCurrentJobContext();
                 if (ctx)
@@ -134,11 +132,11 @@ namespace Equinox::JobSystem
                         "(VkCommandBuffer thread affinity). End recording before yielding.");
                 }
             }
-#endif
+            #endif
 
-#ifdef _WIN32
+            #ifdef _WIN32
             SwitchToFiber(f.Handle);
-#endif
+            #endif
         }
 
         static Fiber ConvertThreadToFiber(void* args)
@@ -151,16 +149,12 @@ namespace Equinox::JobSystem
             f.State = 1; // Running
             f.WaitCounter = nullptr;
             f.WaitTarget = 0;
-#ifdef _WIN32
+            #ifdef _WIN32
             if (IsThreadAFiber())
-            {
                 f.Handle = GetCurrentFiber();
-            }
             else
-            {
                 f.Handle = ::ConvertThreadToFiberEx(args, FIBER_FLAG_FLOAT_SWITCH);
-            }
-#endif
+            #endif
             return f;
         }
     };

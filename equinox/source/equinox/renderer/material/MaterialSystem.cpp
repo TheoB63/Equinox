@@ -132,7 +132,7 @@ namespace Equinox
 
     void MaterialSystem::CreateBuffer()
     {
-        VkBufferCreateInfo bufferInfo = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
+        VkBufferCreateInfo bufferInfo = { VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO };
         bufferInfo.size = MAX_MATERIALS * MATERIAL_SIZE;
         bufferInfo.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
 

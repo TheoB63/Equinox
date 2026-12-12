@@ -204,7 +204,8 @@ namespace Equinox
                     if (ScriptEngine::IsCompiling())
                         ImGui::TextColored(EditorColors::InfoBlue, "Waiting for C++ script compilation...");
                     else
-                        ImGui::TextColored(EditorColors::WarningYellow, "Script class '%s' not found in loaded assembly.", missingType.c_str());
+                        ImGui::TextColored(EditorColors::WarningYellow,
+                                           "Script class '%s' not found in loaded assembly.", missingType.c_str());
 
                     UI::EndCollapsingHeader();
                 }
@@ -223,7 +224,7 @@ namespace Equinox
             }
         }
 
-        ImGui::Dummy({ 0, 4 });
+        ImGui::Dummy({0, 4});
 
         if (ImGui::Button("+ Add Script"))
             ImGui::OpenPopup("##AddScriptPopup");

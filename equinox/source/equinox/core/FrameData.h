@@ -42,16 +42,16 @@ namespace Equinox
     {
         // ---- Data Packet ----
         FrameParams Params;
-
+        
         // ---- Synchronization ----
-        JobSystem::AtomicCounter GameReady; // Signaled when Game Logic finishes
-        JobSystem::AtomicCounter RenderReady; // Signaled when Render Recording finishes
-        u64 GpuTimelineValue = 0; // Timeline value GPU signals when done
-        bool GpuFinished = false; // Set by PollerJob when GPU is done with this frame
+        JobSystem::AtomicCounter GameReady;     // Signaled when Game Logic finishes
+        JobSystem::AtomicCounter RenderReady;   // Signaled when Render Recording finishes
+        u64 GpuTimelineValue = 0;               // Timeline value GPU signals when done
+        bool GpuFinished = false;               // Set by PollerJob when GPU is done with this frame
 
         // ---- Memory ----
-        Memory::LinearAllocator LogicMemory; // Game-thread allocations
-        Memory::LinearAllocator RenderMemory; // Render-thread allocations (barriers, cmd arrays)
+        Memory::LinearAllocator LogicMemory;    // Game-thread allocations
+        Memory::LinearAllocator RenderMemory;   // Render-thread allocations (barriers, cmd arrays)
 
         // ---- Render Resources ----
         CommandAllocatorPool* CmdPool = nullptr;
@@ -78,8 +78,8 @@ namespace Equinox
         }
 
         FrameContext()
-            : LogicMemory(10 * 1024 * 1024), // 10MB per frame for logic
-              RenderMemory(10 * 1024 * 1024) // 10MB per frame for render
+            : LogicMemory(10 * 1024 * 1024),   // 10MB per frame for logic
+              RenderMemory(10 * 1024 * 1024)    // 10MB per frame for render
         {
             CommandBuffers.reserve(16);
         }
@@ -125,18 +125,16 @@ namespace Equinox
             for (auto& f : m_Frames) f.Reset();
         }
 
-        void Shutdown()
-        {
-        }
+        void Shutdown() {}
 
         // Current frame (Game N writes here)
-        FrameContext& Current() { return m_Frames[m_FrameIndex % MAX_FRAMES_IN_FLIGHT]; }
+        FrameContext& Current()  { return m_Frames[m_FrameIndex % MAX_FRAMES_IN_FLIGHT]; }
 
         // Previous frame (Render N-1 reads here in steady state)
         FrameContext& Previous() { return m_Frames[(m_FrameIndex - 1) % MAX_FRAMES_IN_FLIGHT]; }
 
         // Two frames ago (GPU N-2, check for completion)
-        FrameContext& GPU() { return m_Frames[(m_FrameIndex - 2) % MAX_FRAMES_IN_FLIGHT]; }
+        FrameContext& GPU()      { return m_Frames[(m_FrameIndex - 2) % MAX_FRAMES_IN_FLIGHT]; }
 
         // Slot the render stage targets this iteration — set by App::Run
         // before dispatching RenderStageFn. Decoupled from m_FrameIndex so

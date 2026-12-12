@@ -9,42 +9,42 @@
 
 namespace Equinox
 {
-	class WinWindow : public Window
-	{
-	public:
-		WinWindow(const WindowSpec& spec);
-		virtual ~WinWindow();
+    class WinWindow : public Window
+    {
+    public:
+        WinWindow(const WindowSpec& spec);
+        virtual ~WinWindow();
 
-		void OnUpdate() override;
+        void OnUpdate() override;
 
-		void SetVSync(bool enabled) override;
-		void ToggleFullscreen() override;
+        void SetVSync(bool enabled) override;
+        void ToggleFullscreen() override;
 
-		u32 GetWidth() const override { return m_Data.Width; }
-		u32 GetHeight() const override { return m_Data.Height; }
-		void* GetNativeWindow() const override { return m_GLFWwindow; }
+        u32 GetWidth() const override { return m_Data.Width; }
+        u32 GetHeight() const override { return m_Data.Height; }
+        void* GetNativeWindow() const override { return m_GLFWwindow; }
 
-		void SetWindowColors(const Vec3& caption, const Vec3& border, const Vec3& text) override;
-		void SetWindowIcon(GLFWwindow* window, fs::path iconPath);
+        void SetWindowColors(const Vec3& caption, const Vec3& border, const Vec3& text) override;
+        void SetWindowIcon(GLFWwindow* window, fs::path iconPath);
 
-		bool IsMinimized() override;
+        bool IsMinimized() override;
 
-		void Shutdown() override;
+        void Shutdown() override;
 
-	private:
-		void Init(const WindowSpec& spec);
+    private:
+        void Init(const WindowSpec& spec);
 
-		GLFWwindow* m_GLFWwindow = nullptr;
+        GLFWwindow* m_GLFWwindow = nullptr;
 
-		struct WindowData
-		{
-			std::string Title;
-			u32 Width;
-			u32 Height;
-			bool VSync;
-			bool Fullscreen;
-		};
+        struct WindowData
+        {
+            std::string Title;
+            u32 Width;
+            u32 Height;
+            bool VSync;
+            bool Fullscreen;
+        };
 
-		WindowData m_Data;
-	};
+        WindowData m_Data;
+    };
 }

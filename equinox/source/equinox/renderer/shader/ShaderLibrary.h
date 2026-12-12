@@ -9,27 +9,27 @@
 
 namespace Equinox
 {
-	class ShaderLibrary
-	{
-	public:
-		static void Init();
-		static void Shutdown();
+    class ShaderLibrary
+    {
+    public:
+        static void Init();
+        static void Shutdown();
 
-		static void Register(const std::string& name, std::shared_ptr<Shader> shader);
-		static std::shared_ptr<Shader> Get(const std::string& name);
-		static const std::unordered_map<std::string, std::shared_ptr<Shader>>& GetAll();
+        static void Register(const std::string& name, std::shared_ptr<Shader> shader);
+        static std::shared_ptr<Shader> Get(const std::string& name);
+        static const std::unordered_map<std::string, std::shared_ptr<Shader>>& GetAll();
 
-		// Load an engine shader by path relative to equinox/assets (e.g. "shaders/pbr.vert"),
-		// register it in the library keyed by filename, and return the shader.
-		// Idempotent: returns the cached entry if the filename is already registered.
-		// Returns nullptr on failure.
-		static std::shared_ptr<Shader> LoadEngine(const std::string& engineRelPath);
+        // Load an engine shader by path relative to equinox/assets (e.g. "shaders/pbr.vert"),
+        // register it in the library keyed by filename, and return the shader.
+        // Idempotent: returns the cached entry if the filename is already registered.
+        // Returns nullptr on failure.
+        static std::shared_ptr<Shader> LoadEngine(const std::string& engineRelPath);
 
-		static bool Reload(const std::string& name);
-		static void SetReloadCallback(std::function<void(const std::string&)> cb);
+        static bool Reload(const std::string& name);
+        static void SetReloadCallback(std::function<void(const std::string&)> cb);
 
-	private:
-		static std::unordered_map<std::string, std::shared_ptr<Shader>> s_Shaders;
-		static std::function<void(const std::string&)> s_ReloadCallback;
-	};
+    private:
+        static std::unordered_map<std::string, std::shared_ptr<Shader>> s_Shaders;
+        static std::function<void(const std::string&)> s_ReloadCallback;
+    };
 }

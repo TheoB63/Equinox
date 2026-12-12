@@ -40,7 +40,7 @@ namespace Equinox
 
     void VulkanWaitJob::Dispatch(TimelineSemaphore& semaphore, u64 targetValue, JobSystem::Counter* counter)
     {
-        WaitJobData* data = new WaitJobData{&semaphore, targetValue, counter};
+        WaitJobData* data = new WaitJobData{ &semaphore, targetValue, counter };
 
         // Standard dispatch. Execute increments the counter.
         JobSystem::Execute(WaitJobFunction, data, counter, "VkWait");

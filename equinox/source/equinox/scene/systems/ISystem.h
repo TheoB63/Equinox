@@ -4,12 +4,12 @@
 
 namespace Equinox
 {
-	class Scene;
+    class Scene;
 
-	class ISystem
-	{
-	public:
-		virtual ~ISystem() = default;
-		virtual void Update(Scene* scene) = 0;
-	};
+    class ISystem
+    {
+    public:
+        virtual ~ISystem() = default;
+        virtual void Update(Scene* scene) = 0;
+    };
 }

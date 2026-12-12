@@ -6,10 +6,10 @@
 
 namespace Equinox
 {
-	std::shared_ptr<Mesh> Mesh::Create(
-		const std::shared_ptr<VertexBuffer>& vb,
-		const std::shared_ptr<IndexBuffer>& ib)
-	{
-		return std::make_shared<Mesh>(vb, ib);
-	}
+    std::shared_ptr<Mesh> Mesh::Create(
+        const std::shared_ptr<VertexBuffer>& vb,
+        const std::shared_ptr<IndexBuffer>& ib)
+    {
+        return std::make_shared<Mesh>(vb, ib);
+    }
 }

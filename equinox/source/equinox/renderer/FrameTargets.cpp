@@ -6,11 +6,11 @@ namespace Equinox
 {
     void FrameTargets::Allocate(u32 width, u32 height)
     {
-        m_SceneColor = Texture::Create(width, height, TextureFormat::RGBA16F);
-        m_SceneDepth = Texture::Create(width, height, TextureFormat::D32_Float);
-        m_LDROutput = Texture::Create(width, height, TextureFormat::RGBA8);
+        m_SceneColor     = Texture::Create(width, height, TextureFormat::RGBA16F);
+        m_SceneDepth     = Texture::Create(width, height, TextureFormat::D32_Float);
+        m_LDROutput      = Texture::Create(width, height, TextureFormat::RGBA8);
         m_EntityIDBuffer = Texture::Create(width, height, TextureFormat::R32_Uint);
-        m_SelectionMask = Texture::Create(width, height, TextureFormat::RGBA8);
+        m_SelectionMask  = Texture::Create(width, height, TextureFormat::RGBA8);
         m_SelectionDepth = Texture::Create(width, height, TextureFormat::D32_Float);
     }
 

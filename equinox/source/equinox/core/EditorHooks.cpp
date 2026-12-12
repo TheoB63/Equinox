@@ -3,9 +3,9 @@
 
 namespace Equinox::EditorHooks
 {
-	static IEditorHooks* s_Hooks = nullptr;
+    static IEditorHooks* s_Hooks = nullptr;
 
-	void Register(IEditorHooks* hooks) { s_Hooks = hooks; }
+    void Register(IEditorHooks* hooks) { s_Hooks = hooks; }
 
-	IEditorHooks* Get() { return s_Hooks; }
+    IEditorHooks* Get() { return s_Hooks; }
 }

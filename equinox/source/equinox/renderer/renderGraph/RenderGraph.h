@@ -13,10 +13,7 @@
 // Forward declare VMA struct
 struct VmaAllocation_T;
 
-namespace Equinox
-{
-    class GPUTimerPool;
-}
+namespace Equinox { class GPUTimerPool; }
 
 namespace Equinox::RG
 {
@@ -29,15 +26,13 @@ namespace Equinox::RG
     {
     public:
         RenderPassBuilder(RenderGraph& graph, u32 passIndex)
-            : m_Graph(graph), m_PassIndex(passIndex)
-        {
-        }
+            : m_Graph(graph), m_PassIndex(passIndex) {}
 
         // Image resources
         ResourceHandle Read(ResourceHandle resource);
         ResourceHandle ReadTransfer(ResourceHandle resource);
-        ResourceHandle ReadStorageImage(ResourceHandle resource); // Compute read (sampled)
-        ResourceHandle WriteStorageImage(ResourceHandle resource); // Compute write (storage)
+        ResourceHandle ReadStorageImage(ResourceHandle resource);   // Compute read (sampled)
+        ResourceHandle WriteStorageImage(ResourceHandle resource);  // Compute write (storage)
 
         ResourceHandle Write(ResourceHandle resource,
                              VkAttachmentLoadOp loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
@@ -45,17 +40,17 @@ namespace Equinox::RG
                              VkClearValue clearValue = {});
 
         ResourceHandle WriteDepth(ResourceHandle resource,
-                                  VkAttachmentLoadOp loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-                                  VkAttachmentStoreOp storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-                                  VkClearValue clearValue = {});
+                             VkAttachmentLoadOp loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+                             VkAttachmentStoreOp storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+                             VkClearValue clearValue = {});
 
         ResourceHandle WriteTransfer(ResourceHandle resource);
         ResourceHandle CreateTexture(const TextureDesc& desc);
 
         // Buffer resources
-        BufferHandle ReadBuffer(BufferHandle buffer); // StorageBufferRead
-        BufferHandle WriteBuffer(BufferHandle buffer); // StorageBufferWrite
-        BufferHandle ReadIndirectBuffer(BufferHandle buffer); // IndirectRead
+        BufferHandle ReadBuffer(BufferHandle buffer);          // StorageBufferRead
+        BufferHandle WriteBuffer(BufferHandle buffer);         // StorageBufferWrite
+        BufferHandle ReadIndirectBuffer(BufferHandle buffer);  // IndirectRead
 
     private:
         RenderGraph& m_Graph;
@@ -78,6 +73,7 @@ namespace Equinox::RG
     // (secondary cmd buffer) → WaitForCounter (V5 inline execute if depth allows)
     // → ExecuteCommands → EndRendering. Parallelism is intra-pass (split draws
     // across N jobs); inter-pass barriers run serially.
+
     class RenderGraph
     {
     public:
@@ -93,7 +89,7 @@ namespace Equinox::RG
         {
             std::string name;
             std::function<void(RenderPassContext&)> execute;
-            bool isCompute = false; // Compute passes skip BeginRendering and secondary cmd
+            bool isCompute = false;  // Compute passes skip BeginRendering and secondary cmd
 
             // Image resource dependencies
             std::vector<ResourceHandle> reads;
@@ -113,8 +109,8 @@ namespace Equinox::RG
             PassAttachment depthAttachment;
             bool hasDepth = false;
 
-            std::vector<Barrier> preBarriers; // Image barriers
-            std::vector<BufferBarrier> bufferPreBarriers; // Buffer barriers
+            std::vector<Barrier>       preBarriers;        // Image barriers
+            std::vector<BufferBarrier> bufferPreBarriers;  // Buffer barriers
 
             // Compile output
             bool culled = false;
@@ -140,7 +136,7 @@ namespace Equinox::RG
             // For per-layer imports (e.g., shadow cascade), specify baseArrayLayer/layerCount
             // via the corresponding ImportResource overload so barriers target the right layer.
             u32 baseArrayLayer = 0;
-            u32 layerCount = 1;
+            u32 layerCount     = 1;
 
             // Lifetime tracking (for future aliasing)
             u32 firstPass = UINT32_MAX;
@@ -170,7 +166,7 @@ namespace Equinox::RG
         RenderGraph(Memory::LinearAllocator& allocator);
         ~RenderGraph() = default;
 
-        template <typename Data, typename SetupFunc, typename ExecuteFunc>
+        template<typename Data, typename SetupFunc, typename ExecuteFunc>
         void AddPass(const std::string& name, SetupFunc&& setup, ExecuteFunc&& execute)
         {
             Data* data = m_Allocator.New<Data>();
@@ -183,14 +179,13 @@ namespace Equinox::RG
             RenderPassBuilder builder(*this, passIndex);
             setup(*data, builder);
 
-            node.execute = [execute, data](RenderPassContext& ctx)
-            {
+            node.execute = [execute, data](RenderPassContext& ctx) {
                 execute(*data, ctx);
             };
         }
 
         // Compute passes: execute directly on primary cmd, no BeginRendering/secondary cmd
-        template <typename Data, typename SetupFunc, typename ExecuteFunc>
+        template<typename Data, typename SetupFunc, typename ExecuteFunc>
         void AddComputePass(const std::string& name, SetupFunc&& setup, ExecuteFunc&& execute)
         {
             Data* data = m_Allocator.New<Data>();
@@ -204,8 +199,7 @@ namespace Equinox::RG
             RenderPassBuilder builder(*this, passIndex);
             setup(*data, builder);
 
-            node.execute = [execute, data](RenderPassContext& ctx)
-            {
+            node.execute = [execute, data](RenderPassContext& ctx) {
                 execute(*data, ctx);
             };
         }
@@ -220,13 +214,11 @@ namespace Equinox::RG
         ResourceHandle RegisterResource(const TextureDesc& desc);
         ResourceHandle ImportResource(const TextureDesc& desc, void* image, void* view, ResourceState initialState);
         ResourceHandle ImportResource(const TextureDesc& desc, void* image, void* view, ResourceState initialState,
-                                      u32 baseArrayLayer, u32 layerCount);
+                                       u32 baseArrayLayer, u32 layerCount);
         void RegisterRead(u32 passIndex, ResourceHandle handle, ResourceState state);
         ResourceHandle RegisterWrite(u32 passIndex, ResourceHandle handle, ResourceState state);
-        void RegisterColorAttachment(u32 passIndex, ResourceHandle handle, VkAttachmentLoadOp loadOp,
-                                     VkAttachmentStoreOp storeOp, VkClearValue clearValue);
-        void RegisterDepthAttachment(u32 passIndex, ResourceHandle handle, VkAttachmentLoadOp loadOp,
-                                     VkAttachmentStoreOp storeOp, VkClearValue clearValue);
+        void RegisterColorAttachment(u32 passIndex, ResourceHandle handle, VkAttachmentLoadOp loadOp, VkAttachmentStoreOp storeOp, VkClearValue clearValue);
+        void RegisterDepthAttachment(u32 passIndex, ResourceHandle handle, VkAttachmentLoadOp loadOp, VkAttachmentStoreOp storeOp, VkClearValue clearValue);
 
         // Internal API for Builder — Buffer resources
         BufferHandle RegisterBuffer(const BufferDesc& desc);
@@ -251,11 +243,11 @@ namespace Equinox::RG
 
     private:
         Memory::LinearAllocator& m_Allocator;
-        std::vector<PassNode> m_Passes;
+        std::vector<PassNode>   m_Passes;
         std::vector<ResourceNode> m_Resources;
-        std::vector<BufferNode> m_Buffers;
-        IArchiveSink* m_ArchiveSink = nullptr;
-        bool m_SerializeDispatch = false;
+        std::vector<BufferNode>   m_Buffers;
+        IArchiveSink*           m_ArchiveSink = nullptr;
+        bool                    m_SerializeDispatch = false;
 
         void AllocatePhysicalResources();
         void CleanupPhysicalResources();

@@ -8,301 +8,299 @@
 
 namespace Equinox
 {
-	// ── Descriptor Allocator ──
-	
-	void DescriptorAllocator::Init(VkDevice device)
-	{
-		m_Device = device;
-	}
+    // ── Descriptor Allocator ──
 
-	void DescriptorAllocator::Shutdown()
-	{
-		for (auto p : m_FreePools) vkDestroyDescriptorPool(m_Device, p, nullptr);
-		for (auto p : m_UsedPools) vkDestroyDescriptorPool(m_Device, p, nullptr);
-	}
+    void DescriptorAllocator::Init(VkDevice device)
+    {
+        m_Device = device;
+    }
 
-	bool DescriptorAllocator::Allocate(VkDescriptorSetLayout layout, VkDescriptorSet& outSet)
-	{
-		if (m_CurrentPool == VK_NULL_HANDLE)
-		{
-			m_CurrentPool = GetPool();
-			m_UsedPools.push_back(m_CurrentPool);
-		}
+    void DescriptorAllocator::Shutdown()
+    {
+        for (auto p : m_FreePools) vkDestroyDescriptorPool(m_Device, p, nullptr);
+        for (auto p : m_UsedPools) vkDestroyDescriptorPool(m_Device, p, nullptr);
+    }
 
-		VkDescriptorSetAllocateInfo allocInfo = {};
-		allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-		allocInfo.pNext = nullptr;
-		allocInfo.descriptorPool = m_CurrentPool;
-		allocInfo.descriptorSetCount = 1;
-		allocInfo.pSetLayouts = &layout;
+    bool DescriptorAllocator::Allocate(VkDescriptorSetLayout layout, VkDescriptorSet& outSet)
+    {
+        if (m_CurrentPool == VK_NULL_HANDLE)
+        {
+            m_CurrentPool = GetPool();
+            m_UsedPools.push_back(m_CurrentPool);
+        }
 
-		VkResult result = vkAllocateDescriptorSets(m_Device, &allocInfo, &outSet);
+        VkDescriptorSetAllocateInfo allocInfo = {};
+        allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+        allocInfo.pNext = nullptr;
+        allocInfo.descriptorPool = m_CurrentPool;
+        allocInfo.descriptorSetCount = 1;
+        allocInfo.pSetLayouts = &layout;
 
-		// If full, get new pool and retry
-		if (result == VK_ERROR_OUT_OF_POOL_MEMORY || result == VK_ERROR_FRAGMENTED_POOL)
-		{
-			m_CurrentPool = GetPool();
-			m_UsedPools.push_back(m_CurrentPool);
-			allocInfo.descriptorPool = m_CurrentPool;
-			result = vkAllocateDescriptorSets(m_Device, &allocInfo, &outSet);
-		}
+        VkResult result = vkAllocateDescriptorSets(m_Device, &allocInfo, &outSet);
 
-		return result == VK_SUCCESS;
-	}
+        // If full, get new pool and retry
+        if (result == VK_ERROR_OUT_OF_POOL_MEMORY || result == VK_ERROR_FRAGMENTED_POOL)
+        {
+            m_CurrentPool = GetPool();
+            m_UsedPools.push_back(m_CurrentPool);
+            allocInfo.descriptorPool = m_CurrentPool;
+            result = vkAllocateDescriptorSets(m_Device, &allocInfo, &outSet);
+        }
 
-	void DescriptorAllocator::Reset()
-	{
-		for (auto p : m_UsedPools)
-		{
-			vkResetDescriptorPool(m_Device, p, 0);
-			m_FreePools.push_back(p);
-		}
-		m_UsedPools.clear();
-		m_CurrentPool = VK_NULL_HANDLE;
-	}
+        return result == VK_SUCCESS;
+    }
 
-	VkDescriptorPool DescriptorAllocator::GetPool()
-	{
-		if (!m_FreePools.empty())
-		{
-			VkDescriptorPool pool = m_FreePools.back();
-			m_FreePools.pop_back();
-			return pool;
-		}
-		return CreatePool(1000, 0);
-	}
+    void DescriptorAllocator::Reset()
+    {
+        for (auto p : m_UsedPools)
+        {
+            vkResetDescriptorPool(m_Device, p, 0);
+            m_FreePools.push_back(p);
+        }
+        m_UsedPools.clear();
+        m_CurrentPool = VK_NULL_HANDLE;
+    }
 
-	VkDescriptorPool DescriptorAllocator::CreatePool(u32 count, VkDescriptorPoolCreateFlags flags)
-	{
-		VkDescriptorPoolSize sizes[] = {
-			{ VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, count },
-			{ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, count },
-			{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, count },
-			{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, count }
-		};
+    VkDescriptorPool DescriptorAllocator::GetPool()
+    {
+        if (!m_FreePools.empty())
+        {
+            VkDescriptorPool pool = m_FreePools.back();
+            m_FreePools.pop_back();
+            return pool;
+        }
+        return CreatePool(1000, 0);
+    }
 
-		VkDescriptorPoolCreateInfo poolInfo = {};
-		poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-		poolInfo.flags = flags;
-		poolInfo.maxSets = count;
-		poolInfo.poolSizeCount = (u32)std::size(sizes);
-		poolInfo.pPoolSizes = sizes;
+    VkDescriptorPool DescriptorAllocator::CreatePool(u32 count, VkDescriptorPoolCreateFlags flags)
+    {
+        VkDescriptorPoolSize sizes[] = {
+            { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, count },
+            { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, count },
+            { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, count },
+            { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, count }
+        };
 
-		VkDescriptorPool pool;
-		vkCreateDescriptorPool(m_Device, &poolInfo, nullptr, &pool);
-		return pool;
-	}
+        VkDescriptorPoolCreateInfo poolInfo = {};
+        poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+        poolInfo.flags = flags;
+        poolInfo.maxSets = count;
+        poolInfo.poolSizeCount = (u32)std::size(sizes);
+        poolInfo.pPoolSizes = sizes;
 
-	// ── Bindless Descriptor Set ──
-	
-	void BindlessDescriptorSet::Init(VkDevice device)
-	{
-		m_Device = device;
+        VkDescriptorPool pool;
+        vkCreateDescriptorPool(m_Device, &poolInfo, nullptr, &pool);
+        return pool;
+    }
 
-		// 1. Create Layout
-		VkDescriptorSetLayoutBinding binding{};
-		binding.binding = 0;
-		binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		binding.descriptorCount = MAX_BINDLESS_RESOURCES;
-		binding.stageFlags = VK_SHADER_STAGE_ALL;
-		binding.pImmutableSamplers = nullptr;
+    // ── Bindless Descriptor Set ──
 
-		VkDescriptorBindingFlags bindingFlags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT;
-		VkDescriptorSetLayoutBindingFlagsCreateInfo bindingFlagsInfo{};
-		bindingFlagsInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO;
-		bindingFlagsInfo.bindingCount = 1;
-		bindingFlagsInfo.pBindingFlags = &bindingFlags;
+    void BindlessDescriptorSet::Init(VkDevice device)
+    {
+        m_Device = device;
 
-		VkDescriptorSetLayoutCreateInfo layoutInfo{};
-		layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-		layoutInfo.pNext = &bindingFlagsInfo;
-		layoutInfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
-		layoutInfo.bindingCount = 1;
-		layoutInfo.pBindings = &binding;
+        // 1. Create Layout
+        VkDescriptorSetLayoutBinding binding{};
+        binding.binding = 0;
+        binding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        binding.descriptorCount = MAX_BINDLESS_RESOURCES;
+        binding.stageFlags = VK_SHADER_STAGE_ALL;
+        binding.pImmutableSamplers = nullptr;
 
-		vkCreateDescriptorSetLayout(m_Device, &layoutInfo, nullptr, &m_Layout);
+        VkDescriptorBindingFlags bindingFlags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT;
+        VkDescriptorSetLayoutBindingFlagsCreateInfo bindingFlagsInfo{};
+        bindingFlagsInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO;
+        bindingFlagsInfo.bindingCount = 1;
+        bindingFlagsInfo.pBindingFlags = &bindingFlags;
 
-		// 2. Create Pool
-		VkDescriptorPoolSize poolSize{};
-		poolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		poolSize.descriptorCount = MAX_BINDLESS_RESOURCES;
+        VkDescriptorSetLayoutCreateInfo layoutInfo{};
+        layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+        layoutInfo.pNext = &bindingFlagsInfo;
+        layoutInfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
+        layoutInfo.bindingCount = 1;
+        layoutInfo.pBindings = &binding;
 
-		VkDescriptorPoolCreateInfo poolInfo{};
-		poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-		poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
-		poolInfo.maxSets = 1;
-		poolInfo.poolSizeCount = 1;
-		poolInfo.pPoolSizes = &poolSize;
+        vkCreateDescriptorSetLayout(m_Device, &layoutInfo, nullptr, &m_Layout);
 
-		vkCreateDescriptorPool(m_Device, &poolInfo, nullptr, &m_Pool);
+        // 2. Create Pool
+        VkDescriptorPoolSize poolSize{};
+        poolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        poolSize.descriptorCount = MAX_BINDLESS_RESOURCES;
 
-		// 3. Allocate Set
-		VkDescriptorSetAllocateInfo allocInfo{};
-		allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-		allocInfo.descriptorPool = m_Pool;
-		allocInfo.descriptorSetCount = 1;
-		allocInfo.pSetLayouts = &m_Layout;
+        VkDescriptorPoolCreateInfo poolInfo{};
+        poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+        poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
+        poolInfo.maxSets = 1;
+        poolInfo.poolSizeCount = 1;
+        poolInfo.pPoolSizes = &poolSize;
 
-		vkAllocateDescriptorSets(m_Device, &allocInfo, &m_DescriptorSet);
+        vkCreateDescriptorPool(m_Device, &poolInfo, nullptr, &m_Pool);
 
-		// 4. Initialize Free Indices
-		for (u32 i = 0; i < MAX_BINDLESS_RESOURCES; i++)
-			m_FreeIndices.push_back(i);
+        // 3. Allocate Set
+        VkDescriptorSetAllocateInfo allocInfo{};
+        allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+        allocInfo.descriptorPool = m_Pool;
+        allocInfo.descriptorSetCount = 1;
+        allocInfo.pSetLayouts = &m_Layout;
 
-		// 5. Create Null Texture (1x1 White)
-		CreateNullTexture();
+        vkAllocateDescriptorSets(m_Device, &allocInfo, &m_DescriptorSet);
 
-		// 6. Reserve index 0 for null/fallback texture
-		{
-			u32 reservedIndex = m_FreeIndices.front(); // Will be 0
-			m_FreeIndices.pop_front();
+        // 4. Initialize Free Indices
+        for (u32 i = 0; i < MAX_BINDLESS_RESOURCES; i++)
+            m_FreeIndices.push_back(i);
 
-			VkDescriptorImageInfo imageInfo{};
-			imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-			imageInfo.imageView   = m_NullImageView;
-			imageInfo.sampler     = m_NullSampler;
+        // 5. Create Null Texture (1x1 White)
+        CreateNullTexture();
 
-			VkWriteDescriptorSet write{};
-			write.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-			write.dstSet          = m_DescriptorSet;
-			write.dstBinding      = 0;
-			write.dstArrayElement = reservedIndex;
-			write.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-			write.descriptorCount = 1;
-			write.pImageInfo      = &imageInfo;
+        // 6. Reserve index 0 for null/fallback texture
+        {
+            u32 reservedIndex = m_FreeIndices.front(); // Will be 0
+            m_FreeIndices.pop_front();
 
-			vkUpdateDescriptorSets(m_Device, 1, &write, 0, nullptr);
-		}
-	}
+            VkDescriptorImageInfo imageInfo{};
+            imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            imageInfo.imageView   = m_NullImageView;
+            imageInfo.sampler     = m_NullSampler;
 
-	void BindlessDescriptorSet::Shutdown()
-	{
-		VulkanAllocator::FreeImage(m_NullImage, m_NullAllocation);
-		vkDestroyImageView(m_Device, m_NullImageView, nullptr);
-		vkDestroySampler(m_Device, m_NullSampler, nullptr);
+            VkWriteDescriptorSet write{};
+            write.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            write.dstSet          = m_DescriptorSet;
+            write.dstBinding      = 0;
+            write.dstArrayElement = reservedIndex;
+            write.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            write.descriptorCount = 1;
+            write.pImageInfo      = &imageInfo;
 
-		vkDestroyDescriptorPool(m_Device, m_Pool, nullptr);
-		vkDestroyDescriptorSetLayout(m_Device, m_Layout, nullptr);
-	}
+            vkUpdateDescriptorSets(m_Device, 1, &write, 0, nullptr);
+        }
+    }
 
-	void BindlessDescriptorSet::CreateNullTexture()
-	{
-		u32 white = 0xFFFFFFFF;
+    void BindlessDescriptorSet::Shutdown()
+    {
+        VulkanAllocator::FreeImage(m_NullImage, m_NullAllocation);
+        vkDestroyImageView(m_Device, m_NullImageView, nullptr);
+        vkDestroySampler(m_Device, m_NullSampler, nullptr);
 
-		VkImageCreateInfo imageInfo{};
-		imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-		imageInfo.imageType = VK_IMAGE_TYPE_2D;
-		imageInfo.extent = { 1, 1, 1 };
-		imageInfo.mipLevels = 1;
-		imageInfo.arrayLayers = 1;
-		imageInfo.format = VK_FORMAT_R8G8B8A8_UNORM;
-		imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-		imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-		imageInfo.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-		imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
+        vkDestroyDescriptorPool(m_Device, m_Pool, nullptr);
+        vkDestroyDescriptorSetLayout(m_Device, m_Layout, nullptr);
+    }
 
-		m_NullAllocation = VulkanAllocator::AllocateImage(imageInfo, VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE, m_NullImage);
+    void BindlessDescriptorSet::CreateNullTexture()
+    {
+        u32 white = 0xFFFFFFFF;
+        
+        VkImageCreateInfo imageInfo{};
+        imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+        imageInfo.imageType = VK_IMAGE_TYPE_2D;
+        imageInfo.extent = { 1, 1, 1 };
+        imageInfo.mipLevels = 1;
+        imageInfo.arrayLayers = 1;
+        imageInfo.format = VK_FORMAT_R8G8B8A8_UNORM;
+        imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+        imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        imageInfo.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+        imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
 
-		// Upload white pixel
-		// Use ImmediateSubmit to transition and upload
-		VulkanContext::Get().ImmediateSubmit([&](VkCommandBuffer cmd)
-		{
-			// 1. Transition to Transfer Dst
-			VkImageMemoryBarrier barrier{};
-			barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-			barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-			barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-			barrier.srcAccessMask = 0;
-			barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-			barrier.image = m_NullImage;
-			barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-			vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+        m_NullAllocation = VulkanAllocator::AllocateImage(imageInfo, VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE, m_NullImage);
 
-			// 2. Clear Color (Upload white)
-			VkClearColorValue clearColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-			VkImageSubresourceRange range = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-			vkCmdClearColorImage(cmd, m_NullImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
+        // Upload white pixel
+        // Use ImmediateSubmit to transition and upload
+        VulkanContext::Get().ImmediateSubmit([&](VkCommandBuffer cmd) {
+            // 1. Transition to Transfer Dst
+            VkImageMemoryBarrier barrier{};
+            barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+            barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+            barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+            barrier.srcAccessMask = 0;
+            barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+            barrier.image = m_NullImage;
+            barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+            vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 
-			// 3. Transition to Shader Read
-			barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-			barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-			barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-			barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-			vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
-		});
+            // 2. Clear Color (Upload white)
+            VkClearColorValue clearColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+            VkImageSubresourceRange range = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+            vkCmdClearColorImage(cmd, m_NullImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
 
-		VkImageViewCreateInfo viewInfo{};
-		viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		viewInfo.image = m_NullImage;
-		viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-		viewInfo.format = VK_FORMAT_R8G8B8A8_UNORM;
-		viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-		vkCreateImageView(m_Device, &viewInfo, nullptr, &m_NullImageView);
+            // 3. Transition to Shader Read
+            barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+            barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+            barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+            vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
+        });
 
-		VkSamplerCreateInfo samplerInfo{};
-		samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-		samplerInfo.magFilter = VK_FILTER_LINEAR;
-		samplerInfo.minFilter = VK_FILTER_LINEAR;
-		samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-		samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-		samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-		samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-		vkCreateSampler(m_Device, &samplerInfo, nullptr, &m_NullSampler);
-	}
+        VkImageViewCreateInfo viewInfo{};
+        viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+        viewInfo.image = m_NullImage;
+        viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+        viewInfo.format = VK_FORMAT_R8G8B8A8_UNORM;
+        viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+        vkCreateImageView(m_Device, &viewInfo, nullptr, &m_NullImageView);
 
-	u32 BindlessDescriptorSet::BindTexture(VkImageView view, VkSampler sampler)
-	{
-		std::lock_guard<std::mutex> lock(m_Lock);
+        VkSamplerCreateInfo samplerInfo{};
+        samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+        samplerInfo.magFilter = VK_FILTER_LINEAR;
+        samplerInfo.minFilter = VK_FILTER_LINEAR;
+        samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+        samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+        samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+        samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+        vkCreateSampler(m_Device, &samplerInfo, nullptr, &m_NullSampler);
+    }
 
-		if (m_FreeIndices.empty())
-		{
-			EQN_CORE_ERROR("Bindless descriptor set full!");
-			return 0;
-		}
+    u32 BindlessDescriptorSet::BindTexture(VkImageView view, VkSampler sampler)
+    {
+        std::lock_guard<std::mutex> lock(m_Lock);
 
-		u32 index = m_FreeIndices.front();
-		m_FreeIndices.pop_front();
+        if (m_FreeIndices.empty()) {
+            EQN_CORE_ERROR("Bindless descriptor set full!");
+            return 0;
+        }
 
-		VkDescriptorImageInfo imageInfo{};
-		imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-		imageInfo.imageView = view;
-		imageInfo.sampler = sampler;
+        u32 index = m_FreeIndices.front();
+        m_FreeIndices.pop_front();
 
-		VkWriteDescriptorSet write{};
-		write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		write.dstSet = m_DescriptorSet;
-		write.dstBinding = 0;
-		write.dstArrayElement = index;
-		write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		write.descriptorCount = 1;
-		write.pImageInfo = &imageInfo;
+        VkDescriptorImageInfo imageInfo{};
+        imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        imageInfo.imageView = view;
+        imageInfo.sampler = sampler;
 
-		vkUpdateDescriptorSets(m_Device, 1, &write, 0, nullptr);
+        VkWriteDescriptorSet write{};
+        write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        write.dstSet = m_DescriptorSet;
+        write.dstBinding = 0;
+        write.dstArrayElement = index;
+        write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        write.descriptorCount = 1;
+        write.pImageInfo = &imageInfo;
 
-		return index;
-	}
+        vkUpdateDescriptorSets(m_Device, 1, &write, 0, nullptr);
 
-	void BindlessDescriptorSet::UnbindTexture(u32 index)
-	{
-		std::lock_guard<std::mutex> lock(m_Lock);
+        return index;
+    }
 
-		// Replace with null texture to be safe
-		VkDescriptorImageInfo imageInfo{};
-		imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-		imageInfo.imageView = m_NullImageView;
-		imageInfo.sampler = m_NullSampler;
+    void BindlessDescriptorSet::UnbindTexture(u32 index)
+    {
+        std::lock_guard<std::mutex> lock(m_Lock);
 
-		VkWriteDescriptorSet write{};
-		write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		write.dstSet = m_DescriptorSet;
-		write.dstBinding = 0;
-		write.dstArrayElement = index;
-		write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-		write.descriptorCount = 1;
-		write.pImageInfo = &imageInfo;
+        // Replace with null texture to be safe
+        VkDescriptorImageInfo imageInfo{};
+        imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        imageInfo.imageView = m_NullImageView;
+        imageInfo.sampler = m_NullSampler;
 
-		vkUpdateDescriptorSets(m_Device, 1, &write, 0, nullptr);
+        VkWriteDescriptorSet write{};
+        write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        write.dstSet = m_DescriptorSet;
+        write.dstBinding = 0;
+        write.dstArrayElement = index;
+        write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        write.descriptorCount = 1;
+        write.pImageInfo = &imageInfo;
 
-		m_FreeIndices.push_back(index);
-	}
+        vkUpdateDescriptorSets(m_Device, 1, &write, 0, nullptr);
+
+        m_FreeIndices.push_back(index);
+    }
 }

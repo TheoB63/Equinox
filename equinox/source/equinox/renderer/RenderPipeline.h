@@ -2,7 +2,6 @@
 
 #include "equinox/core/types/EquinoxMath.h"
 #include "equinox/core/UUID.h"
-
 #include "equinox/renderer/CameraParams.h"
 #include "equinox/renderer/rendergraph/RenderGraph.h"
 #include "equinox/renderer/rendergraph/RenderGraphSnapshot.h"
@@ -44,12 +43,12 @@ namespace Equinox
     // write + ImGui::GetDrawData — once per frame, after ImGui::Render).
     struct RenderView
     {
-        FrameTargets* targets = nullptr;
-        CameraParams camera;
-        u32 viewIndex = 0;
-        bool drawGrid = true;
-        bool drawSelectionOutline = true;
-        bool emitImGuiPass = true;
+        FrameTargets* targets              = nullptr;
+        CameraParams  camera;
+        u32           viewIndex            = 0;
+        bool          drawGrid             = true;
+        bool          drawSelectionOutline = true;
+        bool          emitImGuiPass        = true;
     };
 
     // GPU resources bound to a specific FrameTargets. Keyed by targets
@@ -60,16 +59,16 @@ namespace Equinox
     // without mid-frame vkUpdateDescriptorSets aliasing.
     struct ViewResources
     {
-        u32 width = 0;
+        u32 width  = 0;
         u32 height = 0;
 
-        // Owns every descriptor set below, one vkDestroyDescriptorPool
+        // Owns every descriptor set below — one vkDestroyDescriptorPool
         // frees them all on release.
         VkDescriptorPool descPool = VK_NULL_HANDLE;
 
         // Set 0: per-view UBO + per-view GTAO final sampler + shared IBL.
         std::shared_ptr<VKUniformBuffer> globalUniformBuffer;
-        VkDescriptorSet globalDescriptorSet = VK_NULL_HANDLE;
+        VkDescriptorSet                  globalDescriptorSet = VK_NULL_HANDLE;
 
         // GTAO UBO — per-view because invResolution depends on view size.
         std::shared_ptr<VKUniformBuffer> gtaoUBOBuffer;
@@ -84,22 +83,22 @@ namespace Equinox
         std::shared_ptr<Texture> gtaoEdges;
         std::shared_ptr<Texture> gtaoFinal;
 
-        /// Bloom extract / blur / composite — bind view's SceneColor +
+        // Bloom extract / blur / composite — bind view's SceneColor +
         // bloomA/B + shared PP UBO.
         VkDescriptorSet bloomExtractDescSet = VK_NULL_HANDLE;
-        VkDescriptorSet bloomBlurHDescSet = VK_NULL_HANDLE;
-        VkDescriptorSet bloomBlurVDescSet = VK_NULL_HANDLE;
-        VkDescriptorSet compositeDescSet = VK_NULL_HANDLE;
+        VkDescriptorSet bloomBlurHDescSet   = VK_NULL_HANDLE;
+        VkDescriptorSet bloomBlurVDescSet   = VK_NULL_HANDLE;
+        VkDescriptorSet compositeDescSet    = VK_NULL_HANDLE;
 
         // GTAO compute passes.
         VkDescriptorSet gtaoPrefilterDescSet = VK_NULL_HANDLE;
-        VkDescriptorSet gtaoMainDescSet = VK_NULL_HANDLE;
-        VkDescriptorSet gtaoDenoiseDescSet = VK_NULL_HANDLE;
+        VkDescriptorSet gtaoMainDescSet      = VK_NULL_HANDLE;
+        VkDescriptorSet gtaoDenoiseDescSet   = VK_NULL_HANDLE;
 
         // Editor overlays — allocated for every view, bound only by the
         // scene view (game view's subgraph skips both passes via flags).
         VkDescriptorSet outlineDescSet = VK_NULL_HANDLE;
-        VkDescriptorSet gridDescSet = VK_NULL_HANDLE;
+        VkDescriptorSet gridDescSet    = VK_NULL_HANDLE;
     };
 
     // Owns the per-frame render-graph assembly and execution. Created by
@@ -158,12 +157,11 @@ namespace Equinox
         // DirectionalLightShadowParams are produced by LightingSystem and
         // cached on this Pipeline for the remainder of the view (Execute +
         // CaptureSnapshot read them through m_FrameCascades / m_FrameShadowParams).
-        void UpdateGlobalUniforms(const CameraParams& camera, const CascadeData& cascades,
-                                  const DirectionalLightShadowParams& shadowParams);
+        void UpdateGlobalUniforms(const CameraParams& camera, const CascadeData& cascades, const DirectionalLightShadowParams& shadowParams);
         void UpdatePostProcessUBO();
         void UpdateGTAOUBO();
         void BuildGPUObjectBuffer(const RenderSnapshot& snapshot);
-        u32 EnsureMaterialRegistered(std::shared_ptr<Material> material);
+        u32  EnsureMaterialRegistered(std::shared_ptr<Material> material);
 
         // Uploads LightUniforms to the light UBO. Called from RenderingSystem::
         // Update after LightingSystem populates the struct.
@@ -219,27 +217,22 @@ namespace Equinox
         RG::ResourceHandle AddDepthPrepass(RG::RenderGraph& rg, RG::BufferHandle indirectBufferHandle);
         RG::ResourceHandle AddGTAODepthPrefilterPass(RG::RenderGraph& rg, RG::ResourceHandle sceneDepth);
         RG::ResourceHandle AddGTAOMainPass(RG::RenderGraph& rg, RG::ResourceHandle linearDepth);
-        RG::ResourceHandle AddGTAODenoisePass(RG::RenderGraph& rg, RG::ResourceHandle rawAO,
-                                              RG::ResourceHandle linearDepth);
+        RG::ResourceHandle AddGTAODenoisePass(RG::RenderGraph& rg, RG::ResourceHandle rawAO, RG::ResourceHandle linearDepth);
         RG::ResourceHandle AddShadowPass(RG::RenderGraph& rg, RG::BufferHandle indirectBufferHandle, u32 cascadeIndex);
         GeometryOutput AddGeometryPass(RG::RenderGraph& rg,
-                                       const RG::ResourceHandle (&shadowHandles)[k_ShadowCascadeCount],
-                                       RG::BufferHandle indirectBufferHandle,
-                                       RG::ResourceHandle sceneDepth,
-                                       RG::ResourceHandle gtaoFinalAO);
-        RG::ResourceHandle AddSkyboxPass(RG::RenderGraph& rg, RG::ResourceHandle sceneDepth);
+                                        const RG::ResourceHandle (&shadowHandles)[k_ShadowCascadeCount],
+                                        RG::BufferHandle indirectBufferHandle,
+                                        RG::ResourceHandle sceneDepth,
+                                        RG::ResourceHandle gtaoFinalAO);
+        RG::ResourceHandle AddSkyboxPass(RG::RenderGraph& rg, RG::ResourceHandle sceneColor, RG::ResourceHandle sceneDepth);
         RG::ResourceHandle AddBloomPasses(RG::RenderGraph& rg, RG::ResourceHandle sceneColor);
-        RG::ResourceHandle AddPostProcessPass(RG::RenderGraph& rg, RG::ResourceHandle sceneColor,
-                                              RG::ResourceHandle bloomResult);
+        RG::ResourceHandle AddPostProcessPass(RG::RenderGraph& rg, RG::ResourceHandle sceneColor, RG::ResourceHandle bloomResult);
         SelectionMaskOutput AddSelectionMaskPass(RG::RenderGraph& rg);
-        RG::ResourceHandle AddOutlinePass(RG::RenderGraph& rg, RG::ResourceHandle ldrOutput,
-                                          SelectionMaskOutput maskOutput, RG::ResourceHandle sceneDepth);
-        RG::ResourceHandle AddGridPass(RG::RenderGraph& rg, RG::ResourceHandle sceneColor,
-                                       RG::ResourceHandle sceneDepth);
+        RG::ResourceHandle AddOutlinePass(RG::RenderGraph& rg, RG::ResourceHandle ldrOutput, SelectionMaskOutput maskOutput, RG::ResourceHandle sceneDepth);
+        RG::ResourceHandle AddGridPass(RG::RenderGraph& rg, RG::ResourceHandle sceneColor, RG::ResourceHandle sceneDepth);
         void AddImGuiPass(RG::RenderGraph& rg, RG::ResourceHandle sceneColor);
 
-        void CollectSelectedHandles(const std::vector<Entity>& selected,
-                                    std::unordered_set<entt::entity>& outHandles) const;
+        void CollectSelectedHandles(const std::vector<Entity>& selected, std::unordered_set<entt::entity>& outHandles) const;
 
         RG::RenderGraphSnapshot CaptureSnapshot(const RG::RenderGraph& rg);
 
@@ -250,8 +243,8 @@ namespace Equinox
 
         // Active RenderView + ViewResources for the current Execute call.
         // Passes read these instead of taking the view as a parameter.
-        const RenderView* m_CurrentView = nullptr;
-        ViewResources* m_CurrentViewResources = nullptr;
+        const RenderView*  m_CurrentView          = nullptr;
+        ViewResources*     m_CurrentViewResources = nullptr;
 
         // Per-view resource cache. Entries are owned here; panels call
         // ReleaseViewResources on destruction.
@@ -259,18 +252,18 @@ namespace Equinox
 
         // ---- Constants (shared with RS-side callers when needed) ----
     public:
-        static constexpr u32 k_MaxGPUObjects = 4096;
-        static constexpr u32 k_MaxViews = 2; // scene + game; bump for PIP / reflections later
+        static constexpr u32 k_MaxGPUObjects          = 4096;
+        static constexpr u32 k_MaxViews               = 2; // scene + game; bump for PIP / reflections later
         static constexpr u32 k_IndirectRegionsPerView = 1 + k_ShadowCascadeCount;
-        static constexpr u32 k_IndirectRegionCount = k_MaxViews * k_IndirectRegionsPerView;
-        static constexpr u32 k_IndirectRegionStride = k_MaxGPUObjects;
+        static constexpr u32 k_IndirectRegionCount    = k_MaxViews * k_IndirectRegionsPerView;
+        static constexpr u32 k_IndirectRegionStride   = k_MaxGPUObjects;
 
         // Return the cached ViewResources for targets, allocating on first
         // use and rebuilding textures/descriptors on size change. Release*
         // is called from the owning panel's dtor. Host-only — safe to call
         // outside a frame.
         ViewResources& EnsureViewResources(FrameTargets& targets);
-        void ReleaseViewResources(FrameTargets& targets);
+        void           ReleaseViewResources(FrameTargets& targets);
 
     private:
         // Split allocation + per-group descriptor writes for readability.
@@ -288,33 +281,31 @@ namespace Equinox
 
         // ---- Shadow map (4-layer 2D array) + per-layer views ----
         std::shared_ptr<Texture> m_ShadowMap;
-        VkImageView m_ShadowLayerViews[k_ShadowCascadeCount] = {
-            VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE
-        };
-        VkSampler m_ShadowSampler = VK_NULL_HANDLE;
+        VkImageView              m_ShadowLayerViews[k_ShadowCascadeCount] = { VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE };
+        VkSampler                m_ShadowSampler = VK_NULL_HANDLE;
 
         // ---- Light UBO + shadow descriptor (Set 3) ----
         std::shared_ptr<VKUniformBuffer> m_LightUniformBuffer;
-        VkDescriptorPool m_LightDescPool = VK_NULL_HANDLE;
+        VkDescriptorPool      m_LightDescPool  = VK_NULL_HANDLE;
         VkDescriptorSetLayout m_LightSetLayout = VK_NULL_HANDLE;
-        VkDescriptorSet m_LightDescSet = VK_NULL_HANDLE;
+        VkDescriptorSet       m_LightDescSet   = VK_NULL_HANDLE;
 
         // ---- Shadow pipeline (depth-only) ----
         std::unique_ptr<VKPipeline> m_ShadowPipeline;
         std::unique_ptr<VKPipeline> m_ShadowSkinnedPipeline;
-        std::vector<u32> m_ShadowVertSpv;
-        std::vector<u32> m_ShadowFragSpv;
-        std::vector<u32> m_ShadowSkinnedVertSpv;
+        std::vector<u32>            m_ShadowVertSpv;
+        std::vector<u32>            m_ShadowFragSpv;
+        std::vector<u32>            m_ShadowSkinnedVertSpv;
 
         // ---- Depth prepass pipeline ----
         std::unique_ptr<VKPipeline> m_DepthPrepassPipeline;
         std::unique_ptr<VKPipeline> m_DepthPrepassSkinnedPipeline;
-        std::vector<u32> m_DepthPrepassVertSpv;
-        std::vector<u32> m_DepthPrepassSkinnedVertSpv;
+        std::vector<u32>            m_DepthPrepassVertSpv;
+        std::vector<u32>            m_DepthPrepassSkinnedVertSpv;
 
         // ---- PBR pipeline manager ----
-        PipelineManager m_GeoPipelineManager;
-        PipelineManager m_GeoSkinnedPipelineManager;
+        PipelineManager  m_GeoPipelineManager;
+        PipelineManager  m_GeoSkinnedPipelineManager;
         std::vector<u32> m_PBRVertSpv;
         std::vector<u32> m_PBRFragSpv;
         std::vector<u32> m_PBRSkinnedVertSpv;
@@ -323,39 +314,39 @@ namespace Equinox
         std::unordered_map<UUID, u32, UUIDHash> m_MaterialSlotMap;
 
         // ---- GPU Object + Indirect Buffers (persistent, CPU_TO_GPU) ----
-        VkBuffer m_ObjectSSBO = VK_NULL_HANDLE;
-        VmaAllocation m_ObjectSSBOAlloc = nullptr;
-        void* m_ObjectSSBOMapped = nullptr;
-        VkBuffer m_IndirectBuffer = VK_NULL_HANDLE;
-        VmaAllocation m_IndirectBufferAlloc = nullptr;
-        void* m_IndirectBufferMapped = nullptr;
-        u32 m_GPUObjectCount = 0;
+        VkBuffer      m_ObjectSSBO         = VK_NULL_HANDLE;
+        VmaAllocation m_ObjectSSBOAlloc    = nullptr;
+        void*         m_ObjectSSBOMapped   = nullptr;
+        VkBuffer      m_IndirectBuffer        = VK_NULL_HANDLE;
+        VmaAllocation m_IndirectBufferAlloc   = nullptr;
+        void*         m_IndirectBufferMapped  = nullptr;
+        u32           m_GPUObjectCount        = 0;
 
         // ---- Set 5 — GPUObjectData SSBO descriptor (graphics pipeline) ----
-        VkDescriptorPool m_ObjectSSBODescPool = VK_NULL_HANDLE;
+        VkDescriptorPool      m_ObjectSSBODescPool   = VK_NULL_HANDLE;
         VkDescriptorSetLayout m_ObjectSSBODescLayout = VK_NULL_HANDLE;
-        VkDescriptorSet m_ObjectSSBODescSet = VK_NULL_HANDLE;
+        VkDescriptorSet       m_ObjectSSBODescSet    = VK_NULL_HANDLE;
 
         // ---- Entity → SSBO index (rebuilt every frame in BuildGPUObjectBuffer) ----
         std::unordered_map<entt::entity, u32> m_EntityToSSBOIndex;
-        std::vector<entt::entity> m_EntityLookup;
+        std::vector<entt::entity>             m_EntityLookup;
 
         // ---- Cull compute pipeline + descriptor ----
         std::unique_ptr<VKComputePipeline> m_CullPipeline;
-        VkDescriptorSetLayout m_CullDescLayout = VK_NULL_HANDLE;
-        VkDescriptorSet m_CullDescSet = VK_NULL_HANDLE;
+        VkDescriptorSetLayout              m_CullDescLayout = VK_NULL_HANDLE;
+        VkDescriptorSet                    m_CullDescSet    = VK_NULL_HANDLE;
 
         // ---- GTAO shared state (per-view textures/UBO/sets in ViewResources) ----
         std::unique_ptr<VKComputePipeline> m_GTAOPrefilterPipeline;
         std::unique_ptr<VKComputePipeline> m_GTAOMainPipeline;
         std::unique_ptr<VKComputePipeline> m_GTAODenoisePipeline;
-        VkSampler m_GTAOSampler = VK_NULL_HANDLE;
-        VkDescriptorSetLayout m_GTAOPrefilterDescLayout = VK_NULL_HANDLE;
-        VkDescriptorSetLayout m_GTAOMainDescLayout = VK_NULL_HANDLE;
-        VkDescriptorSetLayout m_GTAODenoiseDescLayout = VK_NULL_HANDLE;
-        std::vector<u32> m_GTAOPrefilterSpv;
-        std::vector<u32> m_GTAOMainSpv;
-        std::vector<u32> m_GTAODenoiseSpv;
+        VkSampler                          m_GTAOSampler             = VK_NULL_HANDLE;
+        VkDescriptorSetLayout              m_GTAOPrefilterDescLayout = VK_NULL_HANDLE;
+        VkDescriptorSetLayout              m_GTAOMainDescLayout      = VK_NULL_HANDLE;
+        VkDescriptorSetLayout              m_GTAODenoiseDescLayout   = VK_NULL_HANDLE;
+        std::vector<u32>                   m_GTAOPrefilterSpv;
+        std::vector<u32>                   m_GTAOMainSpv;
+        std::vector<u32>                   m_GTAODenoiseSpv;
 
         // ---- Cached view-projection (feeds frustum cull + Frozen-state comparison) ----
         Mat4 m_CachedViewProj = Mat4(1.0f);
@@ -364,14 +355,14 @@ namespace Equinox
         // Decouples the pipeline from RenderingSystem's cascade state, which
         // now lives on LightingSystem. Read by Execute (cascade-frustum cull)
         // and the capturedFrame snapshot.
-        CascadeData m_FrameCascades{};
+        CascadeData                  m_FrameCascades{};
         DirectionalLightShadowParams m_FrameShadowParams{};
 
         // ---- Post-process shared state (per-view bloom + sets in ViewResources) ----
         // UBO content is view-independent (scalar settings only).
         std::shared_ptr<VKUniformBuffer> m_PostProcessUBOBuffer;
-        VkSampler m_PPSampler = VK_NULL_HANDLE;
-        VkDescriptorSetLayout m_PPDescSetLayout = VK_NULL_HANDLE;
+        VkSampler              m_PPSampler       = VK_NULL_HANDLE;
+        VkDescriptorSetLayout  m_PPDescSetLayout = VK_NULL_HANDLE;
 
         // ---- Post-process pipelines ----
         std::unique_ptr<VKPipeline> m_BloomExtractPipeline;
@@ -387,37 +378,37 @@ namespace Equinox
         // ---- Selection mask pipelines ----
         std::unique_ptr<VKPipeline> m_SelectionMaskPipeline;
         std::unique_ptr<VKPipeline> m_SelectionMaskSkinnedPipeline;
-        std::vector<u32> m_SelectionMaskVertSpv;
-        std::vector<u32> m_SelectionMaskFragSpv;
-        std::vector<u32> m_SelectionMaskSkinnedVertSpv;
+        std::vector<u32>            m_SelectionMaskVertSpv;
+        std::vector<u32>            m_SelectionMaskFragSpv;
+        std::vector<u32>            m_SelectionMaskSkinnedVertSpv;
 
         // ---- Outline shared state (per-view set in ViewResources) ----
         std::unique_ptr<VKPipeline> m_OutlinePipeline;
-        std::vector<u32> m_OutlineFragSpv;
-        VkDescriptorSetLayout m_OutlineDescSetLayout = VK_NULL_HANDLE;
-        VkSampler m_OutlineSampler = VK_NULL_HANDLE;
+        std::vector<u32>            m_OutlineFragSpv;
+        VkDescriptorSetLayout       m_OutlineDescSetLayout = VK_NULL_HANDLE;
+        VkSampler                   m_OutlineSampler       = VK_NULL_HANDLE;
 
         // ---- Grid shared state (per-view set in ViewResources) ----
         std::unique_ptr<VKPipeline> m_GridPipeline;
-        std::vector<u32> m_GridFragSpv;
-        VkDescriptorSetLayout m_GridDescSetLayout = VK_NULL_HANDLE;
-        VkSampler m_GridDepthSampler = VK_NULL_HANDLE;
+        std::vector<u32>            m_GridFragSpv;
+        VkDescriptorSetLayout       m_GridDescSetLayout = VK_NULL_HANDLE;
+        VkSampler                   m_GridDepthSampler  = VK_NULL_HANDLE;
 
         // ---- IBL resources ----
-        std::shared_ptr<Texture> m_IrradianceMap; // 32x32 cubemap, RGBA16F
-        std::shared_ptr<Texture> m_PrefilteredMap; // 128x128 cubemap, RGBA16F, 5 mips
-        std::shared_ptr<Texture> m_BRDFLut; // 512x512 2D, RG16F
-        VkSampler m_IBLSampler = VK_NULL_HANDLE;
+        std::shared_ptr<Texture> m_IrradianceMap;   // 32x32 cubemap, RGBA16F
+        std::shared_ptr<Texture> m_PrefilteredMap;  // 128x128 cubemap, RGBA16F, 5 mips
+        std::shared_ptr<Texture> m_BRDFLut;         // 512x512 2D, RG16F
+        VkSampler                m_IBLSampler = VK_NULL_HANDLE;
 
         // ---- Skybox resources ----
-        std::unique_ptr<VKPipeline> m_SkyboxPipeline;
+        std::unique_ptr<VKPipeline>     m_SkyboxPipeline;
         std::shared_ptr<VKVertexBuffer> m_SkyboxVB;
-        std::vector<u32> m_SkyboxVertSpv;
-        std::vector<u32> m_SkyboxFragSpv;
+        std::vector<u32>                m_SkyboxVertSpv;
+        std::vector<u32>                m_SkyboxFragSpv;
 
         // ---- Graph snapshot + GPU timers + named-texture registry ----
         RG::RenderGraphSnapshot m_GraphSnapshot;
-        GPUTimerPool m_GPUTimers;
+        GPUTimerPool            m_GPUTimers;
         std::unordered_map<std::string, std::shared_ptr<Texture>> m_NamedTextures;
 
         // ---- Shader hot-reload (engine + project dirs) ----
@@ -427,13 +418,13 @@ namespace Equinox
         // Accessors forwarded to the frame-debugger context so editor panels
         // can sample preview textures and invalidate caches without needing
         // access to the context class directly.
-        VkImageView GetPerDrawPreviewView() const;
-        u64 GetPerDrawPreviewKey() const;
-        u32 GetPerDrawPreviewWidth() const;
-        u32 GetPerDrawPreviewHeight() const;
-        VkImageView GetDepthPreviewView() const;
-        u32 GetDepthPreviewWidth() const;
-        u32 GetDepthPreviewHeight() const;
+        VkImageView GetPerDrawPreviewView()  const;
+        u64         GetPerDrawPreviewKey()   const;
+        u32         GetPerDrawPreviewWidth() const;
+        u32         GetPerDrawPreviewHeight()const;
+        VkImageView GetDepthPreviewView()    const;
+        u32         GetDepthPreviewWidth()   const;
+        u32         GetDepthPreviewHeight()  const;
         const RG::RenderGraphSnapshot& GetGraphSnapshot() const { return m_GraphSnapshot; }
 
         // Resets the per-draw preview cache key — called from RS::ExitCapture.

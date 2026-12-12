@@ -17,17 +17,17 @@ namespace Equinox
     {
         switch (fmt)
         {
-        case TextureFormat::R8: return VK_FORMAT_R8_UNORM;
-        case TextureFormat::RGB8: return VK_FORMAT_R8G8B8_UNORM;
-        case TextureFormat::RGBA8: return VK_FORMAT_R8G8B8A8_UNORM;
-        case TextureFormat::RGBA16F: return VK_FORMAT_R16G16B16A16_SFLOAT;
-        case TextureFormat::RGBA32F: return VK_FORMAT_R32G32B32A32_SFLOAT;
-        case TextureFormat::RG16F: return VK_FORMAT_R16G16_SFLOAT;
-        case TextureFormat::R32_Float: return VK_FORMAT_R32_SFLOAT;
-        case TextureFormat::D32_Float: return VK_FORMAT_D32_SFLOAT;
-        case TextureFormat::D24_Unorm_S8_Uint: return VK_FORMAT_D24_UNORM_S8_UINT;
-        case TextureFormat::R32_Uint: return VK_FORMAT_R32_UINT;
-        default: return VK_FORMAT_R8G8B8A8_UNORM;
+            case TextureFormat::R8:              return VK_FORMAT_R8_UNORM;
+            case TextureFormat::RGB8:            return VK_FORMAT_R8G8B8_UNORM;
+            case TextureFormat::RGBA8:           return VK_FORMAT_R8G8B8A8_UNORM;
+            case TextureFormat::RGBA16F:         return VK_FORMAT_R16G16B16A16_SFLOAT;
+            case TextureFormat::RGBA32F:         return VK_FORMAT_R32G32B32A32_SFLOAT;
+            case TextureFormat::RG16F:           return VK_FORMAT_R16G16_SFLOAT;
+            case TextureFormat::R32_Float:       return VK_FORMAT_R32_SFLOAT;
+            case TextureFormat::D32_Float:       return VK_FORMAT_D32_SFLOAT;
+            case TextureFormat::D24_Unorm_S8_Uint: return VK_FORMAT_D24_UNORM_S8_UINT;
+            case TextureFormat::R32_Uint:        return VK_FORMAT_R32_UINT;
+            default:                             return VK_FORMAT_R8G8B8A8_UNORM;
         }
     }
 
@@ -40,10 +40,10 @@ namespace Equinox
     {
         switch (mode)
         {
-        case TextureWrapMode::Repeat: return VK_SAMPLER_ADDRESS_MODE_REPEAT;
-        case TextureWrapMode::ClampToEdge: return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        case TextureWrapMode::MirroredRepeat: return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
-        default: return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+            case TextureWrapMode::Repeat:         return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+            case TextureWrapMode::ClampToEdge:    return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+            case TextureWrapMode::MirroredRepeat: return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
+            default:                              return VK_SAMPLER_ADDRESS_MODE_REPEAT;
         }
     }
 
@@ -51,14 +51,14 @@ namespace Equinox
     {
         switch (mode)
         {
-        case TextureFilterMode::Linear:
-        case TextureFilterMode::LinearMipmapLinear:
-            return VK_FILTER_LINEAR;
-        case TextureFilterMode::Nearest:
-        case TextureFilterMode::NearestMipmapNearest:
-            return VK_FILTER_NEAREST;
-        default:
-            return VK_FILTER_LINEAR;
+            case TextureFilterMode::Linear:
+            case TextureFilterMode::LinearMipmapLinear:
+                return VK_FILTER_LINEAR;
+            case TextureFilterMode::Nearest:
+            case TextureFilterMode::NearestMipmapNearest:
+                return VK_FILTER_NEAREST;
+            default:
+                return VK_FILTER_LINEAR;
         }
     }
 
@@ -127,8 +127,7 @@ namespace Equinox
         if (m_BindlessIndex != 0)
             VulkanContext::Get().GetBindlessSet().UnbindTexture(m_BindlessIndex);
 
-        VulkanContext::Get().PushDeletion([img = m_Image, view = m_ImageView, samp = m_Sampler, alloc = m_Allocation]()
-        {
+        VulkanContext::Get().PushDeletion([img = m_Image, view = m_ImageView, samp = m_Sampler, alloc = m_Allocation]() {
             VkDevice device = VulkanContext::Get().GetDevice();
             if (samp) vkDestroySampler(device, samp, nullptr);
             vkDestroyImageView(device, view, nullptr);
@@ -156,7 +155,7 @@ namespace Equinox
             VkFormatProperties formatProps;
             vkGetPhysicalDeviceFormatProperties(VulkanContext::Get().GetPhysicalDevice(), vkFmt, &formatProps);
             bool canBlit = (formatProps.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_SRC_BIT)
-                && (formatProps.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT);
+                        && (formatProps.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT);
             if (!canBlit)
             {
                 EQN_CORE_WARN("VKTexture: Format does not support blit, falling back to mipLevels=1");
@@ -184,15 +183,15 @@ namespace Equinox
             // TRANSFER_SRC so the frame debugger can vkCmdCopyImage depth
             // attachments into capture archives.
             imageInfo.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
-                | VK_IMAGE_USAGE_SAMPLED_BIT
-                | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+                            | VK_IMAGE_USAGE_SAMPLED_BIT
+                            | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
         }
         else
         {
             imageInfo.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT
-                | VK_IMAGE_USAGE_TRANSFER_SRC_BIT
-                | VK_IMAGE_USAGE_SAMPLED_BIT
-                | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+                            | VK_IMAGE_USAGE_TRANSFER_SRC_BIT
+                            | VK_IMAGE_USAGE_SAMPLED_BIT
+                            | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
         }
         imageInfo.usage |= m_ExtraUsage;
 
@@ -206,19 +205,17 @@ namespace Equinox
             VkDeviceSize imageSize = (VkDeviceSize)m_Width * m_Height * bytesPerPixel;
 
             VkBuffer stagingBuffer;
-            VkBufferCreateInfo bufferInfo = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
+            VkBufferCreateInfo bufferInfo = { VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO };
             bufferInfo.size = imageSize;
             bufferInfo.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
-            VmaAllocation stagingAlloc = VulkanAllocator::AllocateBuffer(
-                bufferInfo, VMA_MEMORY_USAGE_CPU_ONLY, stagingBuffer);
+            VmaAllocation stagingAlloc = VulkanAllocator::AllocateBuffer(bufferInfo, VMA_MEMORY_USAGE_CPU_ONLY, stagingBuffer);
 
             void* mappedData = VulkanAllocator::Map(stagingAlloc);
             memcpy(mappedData, data, static_cast<size_t>(imageSize));
             VulkanAllocator::Unmap(stagingAlloc);
 
-            VulkanContext::Get().ImmediateSubmit([&](VkCommandBuffer cmd)
-            {
+            VulkanContext::Get().ImmediateSubmit([&](VkCommandBuffer cmd) {
                 // Transition ALL mip levels to Transfer Dst
                 VkImageMemoryBarrier barrier{};
                 barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -236,7 +233,7 @@ namespace Equinox
                 barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
 
                 vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                     0, 0, nullptr, 0, nullptr, 1, &barrier);
+                    0, 0, nullptr, 0, nullptr, 1, &barrier);
 
                 // Copy mip 0 from staging buffer
                 VkBufferImageCopy region{};
@@ -244,10 +241,10 @@ namespace Equinox
                 region.imageSubresource.mipLevel = 0;
                 region.imageSubresource.baseArrayLayer = 0;
                 region.imageSubresource.layerCount = m_ArrayLayers;
-                region.imageExtent = {m_Width, m_Height, 1};
+                region.imageExtent = { m_Width, m_Height, 1 };
 
                 vkCmdCopyBufferToImage(cmd, stagingBuffer, m_Image,
-                                       VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+                    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
 
                 // Generate mip chain via vkCmdBlitImage
                 if (m_MipLevels > 1)
@@ -266,12 +263,12 @@ namespace Equinox
                         barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
 
                         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                             0, 0, nullptr, 0, nullptr, 1, &barrier);
+                            0, 0, nullptr, 0, nullptr, 1, &barrier);
 
                         // Blit from mip i-1 to mip i
                         VkImageBlit blit{};
-                        blit.srcOffsets[0] = {0, 0, 0};
-                        blit.srcOffsets[1] = {mipWidth, mipHeight, 1};
+                        blit.srcOffsets[0] = { 0, 0, 0 };
+                        blit.srcOffsets[1] = { mipWidth, mipHeight, 1 };
                         blit.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
                         blit.srcSubresource.mipLevel = i - 1;
                         blit.srcSubresource.baseArrayLayer = 0;
@@ -280,17 +277,17 @@ namespace Equinox
                         i32 nextWidth = mipWidth > 1 ? mipWidth / 2 : 1;
                         i32 nextHeight = mipHeight > 1 ? mipHeight / 2 : 1;
 
-                        blit.dstOffsets[0] = {0, 0, 0};
-                        blit.dstOffsets[1] = {nextWidth, nextHeight, 1};
+                        blit.dstOffsets[0] = { 0, 0, 0 };
+                        blit.dstOffsets[1] = { nextWidth, nextHeight, 1 };
                         blit.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
                         blit.dstSubresource.mipLevel = i;
                         blit.dstSubresource.baseArrayLayer = 0;
                         blit.dstSubresource.layerCount = m_ArrayLayers;
 
                         vkCmdBlitImage(cmd,
-                                       m_Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                                       m_Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                       1, &blit, VK_FILTER_LINEAR);
+                            m_Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                            m_Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                            1, &blit, VK_FILTER_LINEAR);
 
                         // Transition mip i-1: TRANSFER_SRC → SHADER_READ_ONLY
                         barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
@@ -299,7 +296,7 @@ namespace Equinox
                         barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 
                         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                                             0, 0, nullptr, 0, nullptr, 1, &barrier);
+                            0, 0, nullptr, 0, nullptr, 1, &barrier);
 
                         mipWidth = nextWidth;
                         mipHeight = nextHeight;
@@ -313,7 +310,7 @@ namespace Equinox
                     barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 
                     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                                         0, 0, nullptr, 0, nullptr, 1, &barrier);
+                        0, 0, nullptr, 0, nullptr, 1, &barrier);
                 }
                 else
                 {
@@ -326,7 +323,7 @@ namespace Equinox
                     barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 
                     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-                                         0, 0, nullptr, 0, nullptr, 1, &barrier);
+                        0, 0, nullptr, 0, nullptr, 1, &barrier);
                 }
             });
 
@@ -339,17 +336,16 @@ namespace Equinox
             // Depth textures → DEPTH_STENCIL_READ_ONLY_OPTIMAL (will be transitioned by RG as needed)
             VkImageAspectFlags aspect = isDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT;
             VkImageLayout newLayout = isDepth
-                                          ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL
-                                          : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+                ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL
+                : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             VkPipelineStageFlags dstStage = isDepth
-                                                ? VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT
-                                                : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+                ? VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT
+                : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
             VkAccessFlags dstAccess = isDepth
-                                          ? VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT
-                                          : VK_ACCESS_SHADER_READ_BIT;
+                ? VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT
+                : VK_ACCESS_SHADER_READ_BIT;
 
-            VulkanContext::Get().ImmediateSubmit([&](VkCommandBuffer cmd)
-            {
+            VulkanContext::Get().ImmediateSubmit([&](VkCommandBuffer cmd) {
                 VkImageMemoryBarrier barrier{};
                 barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
                 barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -366,7 +362,7 @@ namespace Equinox
                 barrier.dstAccessMask = dstAccess;
 
                 vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, dstStage,
-                                     0, 0, nullptr, 0, nullptr, 1, &barrier);
+                    0, 0, nullptr, 0, nullptr, 1, &barrier);
             });
         }
     }
@@ -512,22 +508,17 @@ namespace Equinox
     {
         switch (m_Format)
         {
-        case TextureFormat::RGBA8: return "RGBA8";
-        case TextureFormat::RGBA16F: return "RGBA16F";
-        case TextureFormat::RGBA32F: return "RGBA32F";
-        case TextureFormat::RG16F: return "RG16F";
-        case TextureFormat::R32_Float: return "R32_Float";
-        case TextureFormat::D32_Float: return "D32_Float";
-        case TextureFormat::R32_Uint: return "R32_Uint";
-        default: return "Unknown";
+            case TextureFormat::RGBA8:   return "RGBA8";
+            case TextureFormat::RGBA16F: return "RGBA16F";
+            case TextureFormat::RGBA32F: return "RGBA32F";
+            case TextureFormat::RG16F:   return "RG16F";
+            case TextureFormat::R32_Float: return "R32_Float";
+            case TextureFormat::D32_Float: return "D32_Float";
+            case TextureFormat::R32_Uint:  return "R32_Uint";
+            default: return "Unknown";
         }
     }
 
-    void VKTexture::SetWrapMode(TextureWrapMode mode)
-    {
-    }
-
-    void VKTexture::SetFilterMode(TextureFilterMode min, TextureFilterMode mag)
-    {
-    }
+    void VKTexture::SetWrapMode(TextureWrapMode mode) {}
+    void VKTexture::SetFilterMode(TextureFilterMode min, TextureFilterMode mag) {}
 }

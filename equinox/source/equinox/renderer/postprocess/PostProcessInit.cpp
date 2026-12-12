@@ -17,9 +17,9 @@ namespace Equinox
     {
         VkDevice device = VulkanContext::Get().GetDevice();
 
-        // Scalar settings only, shared across views.
+        // Scalar settings only — shared across views.
         m_PostProcessUBOBuffer = std::make_shared<VKUniformBuffer>(sizeof(PostProcessUBO));
-        
+
         VkSamplerCreateInfo samplerInfo{};
         samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
         samplerInfo.magFilter = VK_FILTER_LINEAR;
@@ -56,7 +56,7 @@ namespace Equinox
         layoutInfo.pBindings = bindings;
         vkCreateDescriptorSetLayout(device, &layoutInfo, nullptr, &m_PPDescSetLayout);
 
-        /// Outline: 3 combined image samplers (mask, selection depth, scene depth).
+        // Outline: 3 combined image samplers (mask, selection depth, scene depth).
         {
             VkSamplerCreateInfo outlineSamplerInfo{};
             outlineSamplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -69,8 +69,7 @@ namespace Equinox
             vkCreateSampler(device, &outlineSamplerInfo, nullptr, &m_OutlineSampler);
 
             VkDescriptorSetLayoutBinding outBindings[3] = {};
-            for (u32 i = 0; i < 3; ++i)
-            {
+            for (u32 i = 0; i < 3; ++i) {
                 outBindings[i].binding = i;
                 outBindings[i].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
                 outBindings[i].descriptorCount = 1;
@@ -117,21 +116,21 @@ namespace Equinox
     void RenderPipeline::UpdatePostProcessUBO()
     {
         PostProcessUBO ubo{};
-        ubo.bloomThreshold = m_System.m_PostProcessSettings.bloomThreshold;
-        ubo.bloomStrength = m_System.m_PostProcessSettings.bloomStrength;
-        ubo.exposure = m_System.m_PostProcessSettings.exposure;
-        ubo.contrast = m_System.m_PostProcessSettings.contrast;
-        ubo.saturation = m_System.m_PostProcessSettings.saturation;
-        ubo.tonemapOp = static_cast<int>(m_System.m_PostProcessSettings.tonemapOp);
-        ubo.vignetteAmount = m_System.m_PostProcessSettings.vignetteAmount;
-        ubo.vignetteHardness = m_System.m_PostProcessSettings.vignetteHardness;
-        ubo.grainAmount = m_System.m_PostProcessSettings.grainAmount;
-        ubo.sharpness = m_System.m_PostProcessSettings.sharpness;
+        ubo.bloomThreshold      = m_System.m_PostProcessSettings.bloomThreshold;
+        ubo.bloomStrength       = m_System.m_PostProcessSettings.bloomStrength;
+        ubo.exposure            = m_System.m_PostProcessSettings.exposure;
+        ubo.contrast            = m_System.m_PostProcessSettings.contrast;
+        ubo.saturation          = m_System.m_PostProcessSettings.saturation;
+        ubo.tonemapOp           = static_cast<int>(m_System.m_PostProcessSettings.tonemapOp);
+        ubo.vignetteAmount      = m_System.m_PostProcessSettings.vignetteAmount;
+        ubo.vignetteHardness    = m_System.m_PostProcessSettings.vignetteHardness;
+        ubo.grainAmount         = m_System.m_PostProcessSettings.grainAmount;
+        ubo.sharpness           = m_System.m_PostProcessSettings.sharpness;
         ubo.chromaticAberration = m_System.m_PostProcessSettings.chromaticAberration;
-        ubo.time = Time::GetTime();
-        ubo.shadowBalance = m_System.m_PostProcessSettings.shadowBalance;
-        ubo.midtoneBalance = m_System.m_PostProcessSettings.midtoneBalance;
-        ubo.highlightBalance = m_System.m_PostProcessSettings.highlightBalance;
+        ubo.time                = Time::GetTime();
+        ubo.shadowBalance       = m_System.m_PostProcessSettings.shadowBalance;
+        ubo.midtoneBalance      = m_System.m_PostProcessSettings.midtoneBalance;
+        ubo.highlightBalance    = m_System.m_PostProcessSettings.highlightBalance;
         m_PostProcessUBOBuffer->SetData(&ubo, sizeof(PostProcessUBO));
     }
 }

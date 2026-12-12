@@ -162,7 +162,7 @@ namespace Equinox
                     // Clamp the target FPS to prevent invalid negative values.
                     m_TargetFPS = std::max(m_TargetFPS, 0);
 
-                    // Recalculate the frame budget (in milliseconds).
+                    // Recalculate the frame budget (in milliseconds). 
                     // Default the visual budget line to 16.67ms (60 FPS) if no target is specified.
                     m_FrameBudgetMs = m_TargetFPS > 0 ? 1000.0f / (float)m_TargetFPS : 16.67f;
                 }
@@ -176,7 +176,7 @@ namespace Equinox
                 float textWidth = ImGui::CalcTextSize(liveStatsBuf).x;
                 float spaceAvailable = ImGui::GetContentRegionAvail().x;
 
-                // Note: If the parent container or graph utilizes a fixed width,
+                // Note: If the parent container or graph utilizes a fixed width, 
                 // `spaceAvailable` should be replaced with that specific metric.
                 if (spaceAvailable > textWidth)
                 {
@@ -464,8 +464,8 @@ namespace Equinox
                     maxMem = std::max(mem, maxMem);
                 }
 
-                // 2. Add a small buffer.
-                // If your memory hits exactly 128MB, this pushes it slightly over
+                // 2. Add a small buffer. 
+                // If your memory hits exactly 128MB, this pushes it slightly over 
                 // so the math below snaps the ceiling to 256MB, giving you headroom.
                 float targetMax = maxMem * 1.2f;
 

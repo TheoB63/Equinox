@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "equinoxEditor/Editor.h"
 #include "equinoxEditor/viewport/ViewportRenderer.h"

@@ -2,9 +2,9 @@
 
 #include "equinox/scene/systems/ISystem.h"
 
-#include <vector>
 #include <memory>
 #include <typeinfo>
+#include <vector>
 
 namespace Equinox
 {

@@ -9,17 +9,17 @@
 
 namespace Equinox
 {
-	struct FrameDebugger;
+    struct FrameDebugger;
 
-	void AddCullComputePass(
-		RG::RenderGraph&                rg,
-		RG::BufferHandle                objectBuffer,
-		RG::BufferHandle                indirectBuffer,
-		VKComputePipeline*              pipeline,
-		VkDescriptorSet                 descSet,
-		const std::array<Vec4, 6>& frustumPlanes,
-		u32                             objectCount,
-		u32                             destOffset = 0,           // command index offset into indirect buffer
-		const char*                     passName   = "FrustumCull",
-		FrameDebugger*                  debugger   = nullptr);
+    void AddCullComputePass(
+        RG::RenderGraph&                rg,
+        RG::BufferHandle                objectBuffer,
+        RG::BufferHandle                indirectBuffer,
+        VKComputePipeline*              pipeline,
+        VkDescriptorSet                 descSet,
+        const std::array<Vec4, 6>& frustumPlanes,
+        u32                             objectCount,
+        u32                             destOffset = 0,           // command index offset into indirect buffer
+        const char*                     passName   = "FrustumCull",
+        FrameDebugger*                  debugger   = nullptr);
 }

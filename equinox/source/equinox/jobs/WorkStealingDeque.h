@@ -6,11 +6,11 @@
 
 namespace Equinox
 {
-    // WorkStealingDeque, Chase-Lev Work-Stealing Deque (Chase & Lev SPAA 2005, Lê et al. PPoPP 2013).
+    // WorkStealingDeque — Chase-Lev Work-Stealing Deque (Chase & Lev SPAA 2005, Lê et al. PPoPP 2013).
     // Per-worker deque for normal-priority jobs. Owner pushes/pops from bottom (LIFO — cache locality).
     // Thieves steal from top (FIFO — load balancing). Capacity grows by doubling from initial size.
 
-    template <typename T>
+    template<typename T>
     class WorkStealingDeque
     {
     public:
@@ -70,13 +70,12 @@ namespace Equinox
 
                 if (top == bottom)
                 {
-                    // Last element, race with a thief. compare_exchange_strong
-                    // overwrites top on failure, so capture the original for
+                    // Last element — race with a thief. compare_exchange_strong
+                    // overwrites `top` on failure, so capture the original for
                     // the Chase-Lev bottom restore (Bottom = origTop + 1, both paths).
                     const i64 origTop = top;
                     const bool won = m_Top.compare_exchange_strong(top, top + 1,
-                                                                   std::memory_order_seq_cst,
-                                                                   std::memory_order_relaxed);
+                        std::memory_order_seq_cst, std::memory_order_relaxed);
                     m_Bottom.store(origTop + 1, std::memory_order_relaxed);
                     if (!won) return false;
                 }
@@ -107,7 +106,7 @@ namespace Equinox
                 out = buf->Get(top);
 
                 if (!m_Top.compare_exchange_strong(top, top + 1,
-                                                   std::memory_order_seq_cst, std::memory_order_relaxed))
+                    std::memory_order_seq_cst, std::memory_order_relaxed))
                 {
                     // Lost race to owner or another thief
                     return false;

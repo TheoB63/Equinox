@@ -98,7 +98,7 @@ namespace Equinox
 
         m_FrameAllocator->Reset();
 
-        // --- Frame Debugger: Frozen state ---
+        // --- Frame Debugger: Frozen state --- 
         // While Frozen, the live render graph is NOT rebuilt or re-executed.
         // The LDR output target retains the LAST CAPTURED image (no other code
         // writes it in this state), so the editor's ScenePanel — which samples
@@ -150,19 +150,13 @@ namespace Equinox
         m_ActiveSnapshot = &snapshot;
 
         // Build GPU object buffer (after materials are registered)
-        {
-            EQN_PROFILE_SCOPE("BuildGPUObjectBuffer");
-            m_Pipeline->BuildGPUObjectBuffer(snapshot);
-        }
+        m_Pipeline->BuildGPUObjectBuffer(snapshot);
 
         // Partition snapshot mesh rows into opaque/cutout/transparent buckets.
         // Must follow BuildGPUObjectBuffer so gpuObjectIndex/entityIndex
         // reference the freshly populated indirect buffer.
-        {
-            EQN_PROFILE_SCOPE("DrawListBuilder::Build");
-            m_DrawListBuilder.Build(snapshot, m_Pipeline->GetMaterialSlotMap(), m_Pipeline->GetEntityToSSBOIndex(),
-                                    m_DrawList);
-        }
+        m_DrawListBuilder.Build(snapshot, m_Pipeline->GetMaterialSlotMap(), m_Pipeline->GetEntityToSSBOIndex(),
+                                m_DrawList);
 
         // Primary view — always rendered, emits the per-frame ImGui pass.
         RenderView sceneView;
@@ -202,10 +196,7 @@ namespace Equinox
         // Cascade fit is camera-dependent so this refits per view
         // (~1 ms GPU with game panel open; frustum-union fit is backlog).
         auto* lighting = SystemRegistry::GetSystem<LightingSystem>();
-        {
-            EQN_PROFILE_SCOPE("Lighting & Uniforms");
-            lighting->UpdateFor(Renderer::GetFrameData()->RenderFrame().Snapshot, view.camera);
-        }
+        lighting->UpdateFor(Renderer::GetFrameData()->RenderFrame().Snapshot, view.camera);
 
         // Must precede the per-view UBO writes below — they read
         // m_CurrentViewResources, which PrepareForTargets sets.
@@ -232,7 +223,7 @@ namespace Equinox
             // see GamePanel::SetOnResize for the same hazard description.
             Renderer::WaitForGPU();
             m_Pipeline->ReleaseViewResources(m_SceneTargets);
-            
+
             m_SceneTargets.Resize(width, height);
             m_Pipeline->OnResize(width, height);
         }

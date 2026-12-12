@@ -29,20 +29,20 @@ namespace Equinox
     /// and the engine uses identity camera + empty selection.
     struct EditorViewportState
     {
-        bool hasCamera = false;
-        Mat4 view = Mat4(1.0f);
-        Mat4 projection = Mat4(1.0f);
-        Vec3 position = Vec3(0.0f);
-        float nearZ = 0.1f;
-        float farZ = 1000.0f;
-        float iblIntensity = 1.0f;
-        float skyboxIntensity = 1.0f;
+        bool      hasCamera        = false;
+        Mat4 view             = Mat4(1.0f);
+        Mat4 projection       = Mat4(1.0f);
+        Vec3 position         = Vec3(0.0f);
+        float     nearZ            = 0.1f;
+        float     farZ             = 1000.0f;
+        float     iblIntensity     = 1.0f;
+        float     skyboxIntensity  = 1.0f;
         std::vector<Entity> selectedEntities;
 
         // When true, AnimationSystem still ticks while PlayState::Editing so
         // characters animate in the scene view. Flip off for strict
         // "game systems only run during Play" behavior.
-        bool previewAnimationInEditor = true;
+        bool      previewAnimationInEditor = true;
     };
 
     /// Interface the engine uses to drive the editor without depending on

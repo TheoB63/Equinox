@@ -9,42 +9,42 @@ typedef struct VmaAllocation_T* VmaAllocation;
 
 namespace Equinox::RG
 {
-	struct PooledResource
-	{
-		VkImage image = VK_NULL_HANDLE;
-		VkImageView view = VK_NULL_HANDLE;
-		VmaAllocation allocation = nullptr;
-		TextureDesc desc;
-		u64 lastUsedFrame = 0;
-	};
+    struct PooledResource
+    {
+        VkImage image = VK_NULL_HANDLE;
+        VkImageView view = VK_NULL_HANDLE;
+        VmaAllocation allocation = nullptr;
+        TextureDesc desc;
+        u64 lastUsedFrame = 0;
+    };
 
-	struct PooledBuffer
-	{
-		VkBuffer buffer = VK_NULL_HANDLE;
-		VmaAllocation allocation = nullptr;
-		BufferDesc desc;
-		u64 lastUsedFrame = 0;
-	};
+    struct PooledBuffer
+    {
+        VkBuffer buffer = VK_NULL_HANDLE;
+        VmaAllocation allocation = nullptr;
+        BufferDesc desc;
+        u64 lastUsedFrame = 0;
+    };
 
-	class RenderResourceCache
-	{
-	public:
-		void Init();
-		void Shutdown();
-		void NewFrame();
+    class RenderResourceCache
+    {
+    public:
+        void Init();
+        void Shutdown();
+        void NewFrame();
 
-		void PerformGarbageCollection();
+        void PerformGarbageCollection();
 
-		PooledResource GetTexture(const TextureDesc& desc);
-		void ReturnTexture(PooledResource resource);
+        PooledResource GetTexture(const TextureDesc& desc);
+        void ReturnTexture(PooledResource resource);
 
-		PooledBuffer GetBuffer(const BufferDesc& desc);
-		void ReturnBuffer(PooledBuffer buffer);
+        PooledBuffer GetBuffer(const BufferDesc& desc);
+        void ReturnBuffer(PooledBuffer buffer);
 
-	private:
-		std::vector<PooledResource> m_Pool;
-		std::vector<PooledBuffer>   m_BufferPool;
-		u64 m_FrameIndex = 0;
-		static constexpr u64 k_StaleFrameThreshold = 10000;
-	};
+    private:
+        std::vector<PooledResource> m_Pool;
+        std::vector<PooledBuffer>   m_BufferPool;
+        u64 m_FrameIndex = 0;
+        static constexpr u64 k_StaleFrameThreshold = 10000;
+    };
 }

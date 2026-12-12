@@ -6,44 +6,47 @@
 
 namespace Equinox
 {
-	class CameraSystem : public ISystem
-	{
-	public:
-		void Update(Scene* scene) override
-		{
-			EQN_PROFILE_FUNCTION();
-			auto& registry = scene->Registry();
-			auto view = registry.view<Component::Camera, Component::WorldTransform>();
-			for (auto entity : view)
-			{
-				auto [camera, transform] = view.get<Component::Camera, Component::WorldTransform>(entity);
+    class CameraSystem : public ISystem
+    {
+    public:
+        void Update(Scene* scene) override
+        {
+            EQN_PROFILE_FUNCTION();
+            auto& registry = scene->Registry();
+            auto view = registry.view<Component::Camera, Component::WorldTransform>();
+            for (auto entity : view)
+            {
+                auto [camera, transform] = view.get<Component::Camera, Component::WorldTransform>(entity);
 
-				if (camera.IsDirty)
-				{
-					if (camera.Projection == Component::Camera::ProjectionType::Perspective)
-					{
-						camera.ProjectionMatrix = Math::Perspective(Math::Radians(camera.VerticalFOV), camera.AspectRatio, camera.NearClip, camera.FarClip);
-					}
-					else
-					{
-						float orthoLeft = -camera.OrthographicSize * camera.AspectRatio * 0.5f;
-						float orthoRight = camera.OrthographicSize * camera.AspectRatio * 0.5f;
-						float orthoBottom = -camera.OrthographicSize * 0.5f;
-						float orthoTop = camera.OrthographicSize * 0.5f;
+                if (camera.IsDirty)
+                {
+                    if (camera.Projection == Component::Camera::ProjectionType::Perspective)
+                    {
+                        camera.ProjectionMatrix = Math::Perspective(Math::Radians(camera.VerticalFOV),
+                                                                    camera.AspectRatio, camera.NearClip,
+                                                                    camera.FarClip);
+                    }
+                    else
+                    {
+                        float orthoLeft = -camera.OrthographicSize * camera.AspectRatio * 0.5f;
+                        float orthoRight = camera.OrthographicSize * camera.AspectRatio * 0.5f;
+                        float orthoBottom = -camera.OrthographicSize * 0.5f;
+                        float orthoTop = camera.OrthographicSize * 0.5f;
 
-						camera.ProjectionMatrix = Math::Ortho(orthoLeft, orthoRight, orthoBottom, orthoTop, camera.OrthographicNear, camera.OrthographicFar);
-					}
+                        camera.ProjectionMatrix = Math::Ortho(orthoLeft, orthoRight, orthoBottom, orthoTop,
+                                                              camera.OrthographicNear, camera.OrthographicFar);
+                    }
 
-					// Vulkan clip space Y flip
-					// We do this here so it's cached in the component
-					camera.ProjectionMatrix[1][1] *= -1.0f;
+                    // Vulkan clip space Y flip
+                    // We do this here so it's cached in the component
+                    camera.ProjectionMatrix[1][1] *= -1.0f;
 
-					camera.IsDirty = false;
-				}
+                    camera.IsDirty = false;
+                }
 
-				// Calculate View Matrix (Inverse of World Transform)
-				camera.ViewMatrix = Math::Inverse(transform.Matrix);
-			}
-		}
-	};
+                // Calculate View Matrix (Inverse of World Transform)
+                camera.ViewMatrix = Math::Inverse(transform.Matrix);
+            }
+        }
+    };
 }

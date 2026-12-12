@@ -3,7 +3,6 @@
 #include "equinox/scene/systems/ISystem.h"
 #include "equinox/scene/Entity.h"
 #include "equinox/memory/Memory.h"
-
 #include "equinox/renderer/CameraParams.h"
 #include "equinox/renderer/DrawListBuilder.h"
 #include "equinox/renderer/FrameDebugger.h"
@@ -142,9 +141,8 @@ namespace Equinox
         // Frame debugger capture
         void RequestCapture()
         {
-            if (m_FrameDebugger.state == DebuggerState::Inactive)
-                m_FrameDebugger.state =
-                    DebuggerState::CaptureRequested;
+            if (m_FrameDebugger.state == DebuggerState::Inactive) m_FrameDebugger.state =
+                DebuggerState::CaptureRequested;
         }
 
         void ExitCapture();

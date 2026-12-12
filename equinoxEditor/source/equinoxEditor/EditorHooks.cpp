@@ -14,77 +14,83 @@
 
 namespace Equinox
 {
-namespace
-{
-	class EquinoxEditorHooks : public IEditorHooks
-	{
-	public:
-		// Lifecycle
-		void Init(Window* w) override
-		{
-			Editor::Init(w);
-			ProjectLauncher::Init();
-		}
-		void SetActiveScene(std::shared_ptr<Scene> s) override { Editor::SetActiveScene(s); }
-		void Shutdown() override                               { Editor::Shutdown(); }
+    namespace
+    {
+        class EquinoxEditorEditorHooks : public IEditorHooks
+        {
+        public:
+            // Lifecycle
+            void Init(Window* w) override
+            {
+                Editor::Init(w);
+                ProjectLauncher::Init();
+            }
 
-		// Per-frame
-		void BeginFrame() override { Editor::BeginFrame(); }
-		void Render() override     { Editor::Render(); }
-		void EndFrame() override   { Editor::EndFrame(); }
+            void SetActiveScene(std::shared_ptr<Scene> s) override { Editor::SetActiveScene(s); }
+            void Shutdown() override { Editor::Shutdown(); }
 
-		// Project lifecycle
-		void OnProjectChanged() override { Editor::OnProjectChanged(); }
-		void SaveSettings() override     { Editor::SaveSettings(); }
+            // Per-frame
+            void BeginFrame() override { Editor::BeginFrame(); }
+            void Render() override { Editor::Render(); }
+            void EndFrame() override { Editor::EndFrame(); }
 
-		// Input capture
-		bool WantCaptureKeyboard() override { return Editor::WantCaptureKeyboard(); }
-		bool WantCaptureMouse() override    { return Editor::WantCaptureMouse(); }
+            // Project lifecycle
+            void OnProjectChanged() override { Editor::OnProjectChanged(); }
+            void SaveSettings() override { Editor::SaveSettings(); }
 
-		// Viewport state snapshot
-		void GetViewportState(EditorViewportState& out) override
-		{
-			if (auto* sp = Editor::GetPanel<ScenePanel>())
-			{
-				EditorCamera& cam = sp->GetEditorCamera();
-				out.hasCamera  = true;
-				out.view       = cam.GetViewMatrix();
-				out.projection = cam.GetProjectionMatrix();
-				out.position   = cam.GetPosition();
-				out.nearZ      = cam.GetNearClip();
-				out.farZ       = cam.GetFarClip();
-			}
-			out.iblIntensity     = Editor::GetSettings().iblIntensity;
-			out.skyboxIntensity  = Editor::GetSettings().skyboxIntensity;
-			out.selectedEntities = EditorSelection::GetSelectedEntities();
-			out.previewAnimationInEditor = Editor::GetSettings().previewAnimationInEditor;
-		}
+            // Input capture
+            bool WantCaptureKeyboard() override { return Editor::WantCaptureKeyboard(); }
+            bool WantCaptureMouse() override { return Editor::WantCaptureMouse(); }
 
-		// Play-mode state forwarded from PlayModeController
-		PlayState GetPlayState() const override { return PlayModeController::GetState(); }
-		bool ConsumeStepRequest() override      { return PlayModeController::ConsumeStepRequest(); }
+            // Viewport state snapshot
+            void GetViewportState(EditorViewportState& out) override
+            {
+                if (auto* sp = Editor::GetPanel<ScenePanel>())
+                {
+                    EditorCamera& cam = sp->GetEditorCamera();
+                    out.hasCamera = true;
+                    out.view = cam.GetViewMatrix();
+                    out.projection = cam.GetProjectionMatrix();
+                    out.position = cam.GetPosition();
+                    out.nearZ = cam.GetNearClip();
+                    out.farZ = cam.GetFarClip();
+                }
+                out.iblIntensity = Editor::GetSettings().iblIntensity;
+                out.skyboxIntensity = Editor::GetSettings().skyboxIntensity;
+                out.selectedEntities = EditorSelection::GetSelectedEntities();
+                out.previewAnimationInEditor = Editor::GetSettings().previewAnimationInEditor;
+            }
 
-		std::filesystem::path GetProjectCurrentDir() override
-		{
-			if (auto* pp = Editor::GetPanel<ProjectPanel>())
-				return pp->GetCurrentDirectory();
-			return {};
-		}
+            // Play-mode state forwarded from PlayModeController
+            PlayState GetPlayState() const override { return PlayModeController::GetState(); }
+            bool ConsumeStepRequest() override { return PlayModeController::ConsumeStepRequest(); }
 
-		// Project launcher
-		void ShowProjectLauncher() override                    { Editor::ShowProjectLauncher(); }
-		bool HasPendingProject() override                      { return ProjectLauncher::HasPendingProject(); }
-		std::filesystem::path ConsumePendingProject() override { return ProjectLauncher::ConsumePendingProject(); }
-		void AddRecentProject(const std::string& n, const std::filesystem::path& p) override { ProjectLauncher::AddRecent(n, p); }
-		void HideProjectLauncher() override                    { ProjectLauncher::Hide(); }
-		void SetPendingProject(const std::filesystem::path& p) override { ProjectLauncher::SetPendingProject(p); }
-	};
+            std::filesystem::path GetProjectCurrentDir() override
+            {
+                if (auto* pp = Editor::GetPanel<ProjectPanel>())
+                    return pp->GetCurrentDirectory();
+                return {};
+            }
 
-	EquinoxEditorHooks s_EditorHooks;
-}
+            // Project launcher
+            void ShowProjectLauncher() override { Editor::ShowProjectLauncher(); }
+            bool HasPendingProject() override { return ProjectLauncher::HasPendingProject(); }
+            std::filesystem::path ConsumePendingProject() override { return ProjectLauncher::ConsumePendingProject(); }
 
-	void InstallEquinoxEditorHooks()
-	{
-		EditorHooks::Register(&s_EditorHooks);
-	}
+            void AddRecentProject(const std::string& n, const std::filesystem::path& p) override
+            {
+                ProjectLauncher::AddRecent(n, p);
+            }
+
+            void HideProjectLauncher() override { ProjectLauncher::Hide(); }
+            void SetPendingProject(const std::filesystem::path& p) override { ProjectLauncher::SetPendingProject(p); }
+        };
+
+        EquinoxEditorEditorHooks s_EditorHooks;
+    }
+
+    void InstallEquinoxEditorHooks()
+    {
+        EditorHooks::Register(&s_EditorHooks);
+    }
 }
