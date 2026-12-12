@@ -45,7 +45,7 @@ namespace Equinox
                 auto& world = reg.get<Component::WorldTransform>(entity);
 
                 // 1. Update Local
-                if (transform.IsDirty)
+                //if (transform.IsDirty)
                 {
                     Mat4 rotation = Math::ToMat4(Quat(Math::Radians(transform.Rotation)));
                     transform.LocalMatrix = Math::Translate(Mat4(1.0f), transform.Position)

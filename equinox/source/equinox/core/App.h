@@ -61,6 +61,11 @@ namespace Equinox
         // Per-frame flag set on main thread before dispatching the game stage.
         // Read by GameStageFn to gate AnimationSystem (paused, no-step, no-preview).
         bool m_RunGameSystems = true;
+
+        // Per-frame flag set on main thread before dispatching the game stage.
+        // Read by GameStageFn to gate ScriptSystem. Unlike m_RunGameSystems this
+        // has no Editing/preview branch: scripts run only during a play session.
+        bool m_RunScripts = true;
     };
 
     App* CreateApp(int argc, char** argv);

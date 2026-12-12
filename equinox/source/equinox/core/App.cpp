@@ -16,6 +16,8 @@
 #include "equinox/scene/systems/TransformSystem.h"
 #include "equinox/scene/systems/RenderingSystem.h"
 #include "equinox/scene/systems/PickingSystem.h"
+#include "equinox/scene/systems/ScriptSystem.h"
+#include "equinox/scripting/ScriptEngine.h"
 #include "equinox/jobs/JobSystem.h"
 #include "equinox/core/diagnostics/Profiler.h"
 #include "equinox/renderer/Renderer.h"
@@ -206,9 +208,20 @@ namespace Equinox
             if (auto* h = EditorHooks::Get()) h->BeginFrame();
             OnUpdate();
 
+            // Play state read separately from the one below: ScriptEngine needs it
+            // before the stage dispatch, and must not inherit the post-Render timing
+            // used for m_RunGameSystems.
+            PlayState scriptPlayState = PlayState::Editing;
+            if (auto* h = EditorHooks::Get())
+                scriptPlayState = h->GetPlayState();
+
             // Only update project-dependent systems when a project is loaded
             if (m_ProjectLoaded)
             {
+                // Debounce, async build completion and DLL swap. Keeps the script
+                // watcher alive and loads the compiled module.
+                ScriptEngine::Update(m_Scene.get(), scriptPlayState);
+
                 AssetManager::Update();
                 AssetDatabase::ProcessPendingChanges();
                 AssetManager::ImportDirty();
@@ -265,6 +278,10 @@ namespace Equinox
                 || (playState == PlayState::Playing)
                 || (playState == PlayState::Paused && stepThisFrame)
                 || (playState == PlayState::Editing && viewState.previewAnimationInEditor);
+
+            m_RunScripts = !haveEditor
+                || (playState == PlayState::Playing)
+                || (playState == PlayState::Paused && stepThisFrame);
 
             // ── Step 5: Stage Dispatch — pipelined Game(N) | Render(N-1) ──
             // Frames 0/1 sync-render Current() to seed the pipeline; from
@@ -327,6 +344,8 @@ namespace Equinox
         auto* app = static_cast<App*>(args.data);
 
         SystemRegistry::Update<TransformSystem>();
+        if (app->m_RunScripts)
+            SystemRegistry::Update<ScriptSystem>();
         if (app->m_RunGameSystems)
             SystemRegistry::Update<AnimationSystem>();
 
@@ -360,6 +379,9 @@ namespace Equinox
         // Persist the Vulkan pipeline cache to the active project before tearing
         // down systems / the renderer. SaveToProject is a no-op if no project.
         PipelineCache::SaveToProject();
+
+        // Destroy script instances and unload the DLL while their vtables are valid.
+        ScriptEngine::ShutdownProject(m_Scene.get());
 
         if (auto* h = EditorHooks::Get()) h->Shutdown();
         SystemRegistry::Shutdown();
@@ -409,6 +431,7 @@ namespace Equinox
             PipelineCache::SaveToProject();
             if (auto rs = SystemRegistry::GetSystem<RenderingSystem>())
                 rs->OnProjectUnloaded();
+            ScriptEngine::ShutdownProject(m_Scene.get());
             AssetDatabase::UnloadProject();
             if (m_Scene) m_Scene->Clear();
         }
@@ -427,6 +450,10 @@ namespace Equinox
 
         // Start watching for file changes
         AssetDatabase::StartWatching();
+
+        // Script watcher + first build, before scenes are opened so deserialized
+        // ScriptContainers find a loaded module.
+        ScriptEngine::InitProject(m_Scene.get());
 
         // Refresh the editor for the new project
         if (auto* h = EditorHooks::Get()) h->OnProjectChanged();

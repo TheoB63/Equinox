@@ -29,8 +29,15 @@ namespace Equinox
         static void Init();
         inline static std::shared_ptr<spdlog::logger>& GetLogger() { return s_Logger; }
 
+        // Rebinding point used by the script module bridge: the generated
+        // Equinox_BindEngineContext calls SetLogger, and Unbind calls ResetLogger.
+        // Defined in Log.cpp so the state stays single across the DLL boundary.
+        static void SetLogger(const std::shared_ptr<spdlog::logger>& logger);
+        static void ResetLogger();
+
     private:
         static std::shared_ptr<spdlog::logger> s_Logger;
+        static std::shared_ptr<spdlog::logger> s_DefaultLogger;
     };
 }
 

@@ -36,6 +36,8 @@
 #include "equinox/core/Version.h"
 #include "equinoxEditor/EditorSettings.h"
 #include "equinoxEditor/widgets/Icons.h"
+#include "equinox/scripting/ScriptEngine.h"
+#include "equinoxEditor/widgets/ScriptReloadOverlay.h"
 
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
@@ -384,6 +386,9 @@ namespace Equinox
         // Draw texture remap modal (no-op when closed)
         TextureRemapDialog::Draw();
 
+        if (!ProjectLauncher::IsVisible())
+            ScriptReloadOverlay::Draw();
+
         ImGui::End();
     }
 
@@ -706,6 +711,10 @@ namespace Equinox
                 else
                     SaveScene();
             }
+            else if (ImGui::IsKeyPressed(ImGuiKey_R, false))
+            {
+                ScriptEngine::TriggerRebuild();
+            }
         }
     }
 
@@ -759,6 +768,28 @@ namespace Equinox
                 if (ImGui::MenuItem("Resolve Missing Textures..."))
                     s_ShowTextureRemapDialog = true;
                 if (!hasUnresolved) ImGui::EndDisabled();
+
+                ImGui::EndMenu();
+            }
+
+            if (ImGui::BeginMenu("Scripts"))
+            {
+                const ScriptStatusSnapshot scriptSnap = ScriptEngine::GetStatusSnapshot();
+                const bool canBuild = FileSystem::HasProject() && (scriptSnap.State != ScriptBuildState::Compiling);
+
+                if (!canBuild) ImGui::BeginDisabled();
+                if (ImGui::MenuItem(ICON_FA_ROTATE "  Recompile Scripts", "Ctrl+R"))
+                    ScriptEngine::TriggerRebuild();
+                if (!canBuild) ImGui::EndDisabled();
+
+                bool autoReload = scriptSnap.AutoReloadEnabled;
+                if (ImGui::MenuItem("Auto Hot-Reload", nullptr, &autoReload))
+                    ScriptEngine::SetAutoReloadEnabled(autoReload);
+
+                ImGui::Separator();
+                ImGui::TextDisabled("Active: %u script(s)  |  Reloads: %llu",
+                                    scriptSnap.LoadedScriptCount,
+                                    static_cast<unsigned long long>(scriptSnap.ReloadGeneration));
 
                 ImGui::EndMenu();
             }

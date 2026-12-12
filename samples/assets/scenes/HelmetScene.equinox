@@ -1,0 +1,1747 @@
+{
+    "entities": [
+        {
+            "active": true,
+            "parent": "",
+            "tag": "DamagedHelmet",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "084b0a10-00e5-45d8-a06d-c03bed4c2f9b"
+        },
+        {
+            "active": true,
+            "meshRenderer": {
+                "isSkinned": false,
+                "materialUUID": "1e1ff722-ad98-43c4-9152-05402163cb7a",
+                "meshIndex": 0,
+                "modelUUID": "59a2612b-7241-45dd-9419-67d7e92f410f"
+            },
+            "parent": "084b0a10-00e5-45d8-a06d-c03bed4c2f9b",
+            "tag": "mesh_helmet_LP_13930damagedHelmet",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "07751560-2e22-4718-9a0d-f5cae529849c"
+        },
+        {
+            "active": true,
+            "animation": {
+                "animationIndex": 0,
+                "loopMode": 1,
+                "modelUUID": "950a58c9-5264-404d-8e86-4d39964b5fa5",
+                "playing": true,
+                "speed": 1.0
+            },
+            "parent": "",
+            "tag": "Walking",
+            "transform": {
+                "position": [
+                    233.43019104003906,
+                    -98.72443389892578,
+                    65.61521911621094
+                ],
+                "rotation": [
+                    0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "99530fdf-af80-4ad1-90c0-7246b83ba566"
+        },
+        {
+            "active": true,
+            "meshRenderer": {
+                "isSkinned": true,
+                "materialUUID": "e7ac68be-f34a-48be-b19a-91e6dd05f40d",
+                "meshIndex": 0,
+                "modelUUID": "950a58c9-5264-404d-8e86-4d39964b5fa5"
+            },
+            "parent": "99530fdf-af80-4ad1-90c0-7246b83ba566",
+            "tag": "Beta_Surface",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "c8402fe2-cb70-4f53-a025-33448a0eab47"
+        },
+        {
+            "active": true,
+            "meshRenderer": {
+                "isSkinned": true,
+                "materialUUID": "589917d4-5994-48d1-953f-cdafd14dd266",
+                "meshIndex": 1,
+                "modelUUID": "950a58c9-5264-404d-8e86-4d39964b5fa5"
+            },
+            "parent": "99530fdf-af80-4ad1-90c0-7246b83ba566",
+            "tag": "Beta_Joints",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "1a40c047-1e51-47f7-a9d7-abfbe648adab"
+        },
+        {
+            "active": true,
+            "parent": "99530fdf-af80-4ad1-90c0-7246b83ba566",
+            "tag": "RootNode",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "4e700bf7-3191-4a98-b36f-8bdb57a96105"
+        },
+        {
+            "active": true,
+            "parent": "4e700bf7-3191-4a98-b36f-8bdb57a96105",
+            "tag": "mixamorig:Hips",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "f5a124b9-ac9a-41ea-8b3d-746b83540580"
+        },
+        {
+            "active": true,
+            "parent": "f5a124b9-ac9a-41ea-8b3d-746b83540580",
+            "tag": "mixamorig:Spine",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "ca12ffb3-405e-4f4c-a29d-f7827af98a89"
+        },
+        {
+            "active": true,
+            "parent": "ca12ffb3-405e-4f4c-a29d-f7827af98a89",
+            "tag": "mixamorig:Spine1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "37357283-886b-4f27-a54b-5ef2b348c8eb"
+        },
+        {
+            "active": true,
+            "parent": "37357283-886b-4f27-a54b-5ef2b348c8eb",
+            "tag": "mixamorig:Spine2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "04590635-4530-472d-8c2c-849cc1035e6c"
+        },
+        {
+            "active": true,
+            "parent": "04590635-4530-472d-8c2c-849cc1035e6c",
+            "tag": "mixamorig:Neck",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "6021d268-c280-4ee6-8b31-2cae6349d0ab"
+        },
+        {
+            "active": true,
+            "parent": "6021d268-c280-4ee6-8b31-2cae6349d0ab",
+            "tag": "mixamorig:Head",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "f0d7cac3-fb5e-460b-868e-ce8616e4b9c3"
+        },
+        {
+            "active": true,
+            "parent": "f0d7cac3-fb5e-460b-868e-ce8616e4b9c3",
+            "tag": "mixamorig:HeadTop_End",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "b015537c-3ce3-42ca-a091-ef3cbc83d5c5"
+        },
+        {
+            "active": true,
+            "parent": "04590635-4530-472d-8c2c-849cc1035e6c",
+            "tag": "mixamorig:RightShoulder",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "9373a3e2-ac70-45c0-9a04-cd771317b903"
+        },
+        {
+            "active": true,
+            "parent": "9373a3e2-ac70-45c0-9a04-cd771317b903",
+            "tag": "mixamorig:RightArm",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "48f76d0e-b8a4-4326-8e3f-b099830ac551"
+        },
+        {
+            "active": true,
+            "parent": "48f76d0e-b8a4-4326-8e3f-b099830ac551",
+            "tag": "mixamorig:RightForeArm",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "4935fb55-2c50-4e52-b707-85c08825efe9"
+        },
+        {
+            "active": true,
+            "parent": "4935fb55-2c50-4e52-b707-85c08825efe9",
+            "tag": "mixamorig:RightHand",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "5b25344f-70f5-432b-827f-a32720c58edf"
+        },
+        {
+            "active": true,
+            "parent": "5b25344f-70f5-432b-827f-a32720c58edf",
+            "tag": "mixamorig:RightHandThumb1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "595537ab-335c-40bd-bec1-4f8f164fd3bf"
+        },
+        {
+            "active": true,
+            "parent": "595537ab-335c-40bd-bec1-4f8f164fd3bf",
+            "tag": "mixamorig:RightHandThumb2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "2473f006-5ee2-4293-bdea-15c7a71d2088"
+        },
+        {
+            "active": true,
+            "parent": "2473f006-5ee2-4293-bdea-15c7a71d2088",
+            "tag": "mixamorig:RightHandThumb3",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "4d1a7f6a-8a77-4b5a-9946-0e8162e780bb"
+        },
+        {
+            "active": true,
+            "parent": "4d1a7f6a-8a77-4b5a-9946-0e8162e780bb",
+            "tag": "mixamorig:RightHandThumb4",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "0e25d27a-8a8c-4ff1-b770-b03ecbeb4dab"
+        },
+        {
+            "active": true,
+            "parent": "5b25344f-70f5-432b-827f-a32720c58edf",
+            "tag": "mixamorig:RightHandIndex1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "5336132b-242a-4aa8-9bce-b787f2395f9b"
+        },
+        {
+            "active": true,
+            "parent": "5336132b-242a-4aa8-9bce-b787f2395f9b",
+            "tag": "mixamorig:RightHandIndex2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "622eb2d1-4f4b-46a0-8be3-4aa6a04edeec"
+        },
+        {
+            "active": true,
+            "parent": "622eb2d1-4f4b-46a0-8be3-4aa6a04edeec",
+            "tag": "mixamorig:RightHandIndex3",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "11f82cd1-66fb-4f01-b22a-b0d769772715"
+        },
+        {
+            "active": true,
+            "parent": "11f82cd1-66fb-4f01-b22a-b0d769772715",
+            "tag": "mixamorig:RightHandIndex4",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "c72a03fa-448a-4111-8394-baa27f330947"
+        },
+        {
+            "active": true,
+            "parent": "5b25344f-70f5-432b-827f-a32720c58edf",
+            "tag": "mixamorig:RightHandMiddle1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "d0cafa9e-b059-4694-b72d-3788842e8710"
+        },
+        {
+            "active": true,
+            "parent": "d0cafa9e-b059-4694-b72d-3788842e8710",
+            "tag": "mixamorig:RightHandMiddle2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "28f709ad-3c44-4bbc-81e8-3f2839fb5cd6"
+        },
+        {
+            "active": true,
+            "parent": "28f709ad-3c44-4bbc-81e8-3f2839fb5cd6",
+            "tag": "mixamorig:RightHandMiddle3",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "ecaa59c4-6e4c-444e-a2a9-8a1c611413fa"
+        },
+        {
+            "active": true,
+            "parent": "ecaa59c4-6e4c-444e-a2a9-8a1c611413fa",
+            "tag": "mixamorig:RightHandMiddle4",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "791f9d06-9c76-4d59-8dd4-0374705c5cdf"
+        },
+        {
+            "active": true,
+            "parent": "5b25344f-70f5-432b-827f-a32720c58edf",
+            "tag": "mixamorig:RightHandRing1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "cc0eac19-f901-4ebc-a88a-97c49910a071"
+        },
+        {
+            "active": true,
+            "parent": "cc0eac19-f901-4ebc-a88a-97c49910a071",
+            "tag": "mixamorig:RightHandRing2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "1fc82952-95d7-425d-a2a0-17db5c7faba9"
+        },
+        {
+            "active": true,
+            "parent": "1fc82952-95d7-425d-a2a0-17db5c7faba9",
+            "tag": "mixamorig:RightHandRing3",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "bc849d48-8d70-4b7e-86f4-882a4741bb36"
+        },
+        {
+            "active": true,
+            "parent": "bc849d48-8d70-4b7e-86f4-882a4741bb36",
+            "tag": "mixamorig:RightHandRing4",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "9c8cce32-0eb8-45bb-a86a-17f025e184e1"
+        },
+        {
+            "active": true,
+            "parent": "5b25344f-70f5-432b-827f-a32720c58edf",
+            "tag": "mixamorig:RightHandPinky1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "626d4c94-c495-44b0-8785-27ebd1e54938"
+        },
+        {
+            "active": true,
+            "parent": "626d4c94-c495-44b0-8785-27ebd1e54938",
+            "tag": "mixamorig:RightHandPinky2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "bbebf660-1543-4402-9cbf-4db381fb6e27"
+        },
+        {
+            "active": true,
+            "parent": "bbebf660-1543-4402-9cbf-4db381fb6e27",
+            "tag": "mixamorig:RightHandPinky3",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "631d667d-52d7-451a-aef2-e39db3be539e"
+        },
+        {
+            "active": true,
+            "parent": "631d667d-52d7-451a-aef2-e39db3be539e",
+            "tag": "mixamorig:RightHandPinky4",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "848d4fed-1af6-42f5-87dc-90a87eaa7387"
+        },
+        {
+            "active": true,
+            "parent": "04590635-4530-472d-8c2c-849cc1035e6c",
+            "tag": "mixamorig:LeftShoulder",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "da4722cf-a727-48c4-a423-c9ba77021757"
+        },
+        {
+            "active": true,
+            "parent": "da4722cf-a727-48c4-a423-c9ba77021757",
+            "tag": "mixamorig:LeftArm",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "aebece5a-824d-400e-97ae-e5286c6f603c"
+        },
+        {
+            "active": true,
+            "parent": "aebece5a-824d-400e-97ae-e5286c6f603c",
+            "tag": "mixamorig:LeftForeArm",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "8fa98f0a-135f-4fc1-917c-257d2e6f50f2"
+        },
+        {
+            "active": true,
+            "parent": "8fa98f0a-135f-4fc1-917c-257d2e6f50f2",
+            "tag": "mixamorig:LeftHand",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "9443efb7-131f-42a5-9160-c9d62c0f7fc0"
+        },
+        {
+            "active": true,
+            "parent": "9443efb7-131f-42a5-9160-c9d62c0f7fc0",
+            "tag": "mixamorig:LeftHandThumb1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "22b2ac69-494f-44ee-bc80-b77d4349c41c"
+        },
+        {
+            "active": true,
+            "parent": "22b2ac69-494f-44ee-bc80-b77d4349c41c",
+            "tag": "mixamorig:LeftHandThumb2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "9921d5f3-caeb-4a98-b474-10c214ccee5c"
+        },
+        {
+            "active": true,
+            "parent": "9921d5f3-caeb-4a98-b474-10c214ccee5c",
+            "tag": "mixamorig:LeftHandThumb3",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "c14aa7db-b3c2-4e3a-a7d7-507673483d34"
+        },
+        {
+            "active": true,
+            "parent": "c14aa7db-b3c2-4e3a-a7d7-507673483d34",
+            "tag": "mixamorig:LeftHandThumb4",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "46e648ff-a00f-4bed-8daf-373daba31386"
+        },
+        {
+            "active": true,
+            "parent": "9443efb7-131f-42a5-9160-c9d62c0f7fc0",
+            "tag": "mixamorig:LeftHandIndex1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "a0f81956-b3f9-4318-bedf-b433ac6c46e9"
+        },
+        {
+            "active": true,
+            "parent": "a0f81956-b3f9-4318-bedf-b433ac6c46e9",
+            "tag": "mixamorig:LeftHandIndex2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "8f3383fb-4839-4c3a-bd2d-646254af2161"
+        },
+        {
+            "active": true,
+            "parent": "8f3383fb-4839-4c3a-bd2d-646254af2161",
+            "tag": "mixamorig:LeftHandIndex3",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "dbb364e5-b219-49bc-934b-db4bc2d666c7"
+        },
+        {
+            "active": true,
+            "parent": "dbb364e5-b219-49bc-934b-db4bc2d666c7",
+            "tag": "mixamorig:LeftHandIndex4",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "d5efd05f-c1be-421d-b757-a18d7dc488cc"
+        },
+        {
+            "active": true,
+            "parent": "9443efb7-131f-42a5-9160-c9d62c0f7fc0",
+            "tag": "mixamorig:LeftHandMiddle1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "e8bf43af-8834-4e4d-bfb1-c4d461167d9f"
+        },
+        {
+            "active": true,
+            "parent": "e8bf43af-8834-4e4d-bfb1-c4d461167d9f",
+            "tag": "mixamorig:LeftHandMiddle2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "58aebbf7-6dc8-4887-a0a5-67b5fc20cf5d"
+        },
+        {
+            "active": true,
+            "parent": "58aebbf7-6dc8-4887-a0a5-67b5fc20cf5d",
+            "tag": "mixamorig:LeftHandMiddle3",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "5a6d36ed-fee7-489a-9ee2-7e169c6fe9ad"
+        },
+        {
+            "active": true,
+            "parent": "5a6d36ed-fee7-489a-9ee2-7e169c6fe9ad",
+            "tag": "mixamorig:LeftHandMiddle4",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "63138f26-ace3-4b4e-9bc3-1949b7167746"
+        },
+        {
+            "active": true,
+            "parent": "9443efb7-131f-42a5-9160-c9d62c0f7fc0",
+            "tag": "mixamorig:LeftHandRing1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "5a08befd-cc52-419a-af49-99a476288b5f"
+        },
+        {
+            "active": true,
+            "parent": "5a08befd-cc52-419a-af49-99a476288b5f",
+            "tag": "mixamorig:LeftHandRing2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "5ec73fe4-804a-4014-afed-b6ff92256f6a"
+        },
+        {
+            "active": true,
+            "parent": "5ec73fe4-804a-4014-afed-b6ff92256f6a",
+            "tag": "mixamorig:LeftHandRing3",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "3d063cae-0ca7-407e-be71-659ad33bae1d"
+        },
+        {
+            "active": true,
+            "parent": "3d063cae-0ca7-407e-be71-659ad33bae1d",
+            "tag": "mixamorig:LeftHandRing4",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "90b73d98-7f23-40fb-a038-ac26c44606ab"
+        },
+        {
+            "active": true,
+            "parent": "9443efb7-131f-42a5-9160-c9d62c0f7fc0",
+            "tag": "mixamorig:LeftHandPinky1",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "5390f981-85ed-4710-9f13-02792e5ebf5c"
+        },
+        {
+            "active": true,
+            "parent": "5390f981-85ed-4710-9f13-02792e5ebf5c",
+            "tag": "mixamorig:LeftHandPinky2",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "9da6eed5-d7d0-464d-ba38-81f736977d38"
+        },
+        {
+            "active": true,
+            "parent": "9da6eed5-d7d0-464d-ba38-81f736977d38",
+            "tag": "mixamorig:LeftHandPinky3",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "f4964f6a-f3b1-47ff-bef9-dcfce8694762"
+        },
+        {
+            "active": true,
+            "parent": "f4964f6a-f3b1-47ff-bef9-dcfce8694762",
+            "tag": "mixamorig:LeftHandPinky4",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "cbf41fa0-10c2-4675-a68c-093929cdc151"
+        },
+        {
+            "active": true,
+            "parent": "f5a124b9-ac9a-41ea-8b3d-746b83540580",
+            "tag": "mixamorig:RightUpLeg",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "24e8dd46-372b-4e88-8a58-1e98634257ee"
+        },
+        {
+            "active": true,
+            "parent": "24e8dd46-372b-4e88-8a58-1e98634257ee",
+            "tag": "mixamorig:RightLeg",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "c902666a-f686-487c-8bb7-e812f7f5b45d"
+        },
+        {
+            "active": true,
+            "parent": "c902666a-f686-487c-8bb7-e812f7f5b45d",
+            "tag": "mixamorig:RightFoot",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "0cc5ceee-42a8-48da-929d-679d3605ed61"
+        },
+        {
+            "active": true,
+            "parent": "0cc5ceee-42a8-48da-929d-679d3605ed61",
+            "tag": "mixamorig:RightToeBase",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "96d1b6c3-478b-41cf-a985-e2dfc1340b37"
+        },
+        {
+            "active": true,
+            "parent": "96d1b6c3-478b-41cf-a985-e2dfc1340b37",
+            "tag": "mixamorig:RightToe_End",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "643f447e-3125-4fe7-871b-48f35c2dd0fa"
+        },
+        {
+            "active": true,
+            "parent": "f5a124b9-ac9a-41ea-8b3d-746b83540580",
+            "tag": "mixamorig:LeftUpLeg",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "ac9f5427-7b3d-4da7-a0c7-8155c0805cf9"
+        },
+        {
+            "active": true,
+            "parent": "ac9f5427-7b3d-4da7-a0c7-8155c0805cf9",
+            "tag": "mixamorig:LeftLeg",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "dec169c0-b39f-4bab-b4ba-8f4860e415b4"
+        },
+        {
+            "active": true,
+            "parent": "dec169c0-b39f-4bab-b4ba-8f4860e415b4",
+            "tag": "mixamorig:LeftFoot",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "de934848-f09c-4690-a7ff-3e0a988e1954"
+        },
+        {
+            "active": true,
+            "parent": "de934848-f09c-4690-a7ff-3e0a988e1954",
+            "tag": "mixamorig:LeftToeBase",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "910ecefb-8775-43d3-a028-cf1e74cfb80c"
+        },
+        {
+            "active": true,
+            "parent": "910ecefb-8775-43d3-a028-cf1e74cfb80c",
+            "tag": "mixamorig:LeftToe_End",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "ab1e1709-177a-402c-8d7f-e6ef56b373b8"
+        },
+        {
+            "active": true,
+            "camera": {
+                "farClip": 1000.0,
+                "nearClip": 0.009999999776482582,
+                "orthographicFar": 1.0,
+                "orthographicNear": -1.0,
+                "orthographicSize": 10.0,
+                "projection": 0,
+                "verticalFOV": 45.0
+            },
+            "parent": "",
+            "tag": "Camera",
+            "transform": {
+                "position": [
+                    128.94851684570313,
+                    2.2607860565185547,
+                    418.5277099609375
+                ],
+                "rotation": [
+                    0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "55133b74-7b1a-45b3-9d48-b9e3e3f8beee"
+        },
+        {
+            "active": true,
+            "parent": "",
+            "tag": "Plane",
+            "transform": {
+                "position": [
+                    0.0,
+                    -96.58137512207031,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    -0.0,
+                    0.0
+                ],
+                "scale": [
+                    10.0,
+                    10.0,
+                    10.0
+                ]
+            },
+            "uuid": "cc1a4a39-79ab-4266-a69d-1110abbde248"
+        },
+        {
+            "active": true,
+            "meshRenderer": {
+                "isSkinned": false,
+                "materialUUID": "049c5927-0d12-4c7b-b892-6194ccf00014",
+                "meshIndex": 0,
+                "modelUUID": "d9399440-9110-4ed9-af43-d9ea2f98fdd3"
+            },
+            "parent": "cc1a4a39-79ab-4266-a69d-1110abbde248",
+            "tag": "Plane",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "e42e3194-b16f-49ae-971a-0d4c4ca174b8"
+        }
+    ],
+    "version": 1
+}
