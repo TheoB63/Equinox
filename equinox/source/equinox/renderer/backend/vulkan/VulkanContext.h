@@ -7,6 +7,7 @@
 #include <functional>
 #include <deque>
 #include <mutex>
+
 #include "equinox/renderer/backend/vulkan/VulkanDescriptors.h"
 #include "equinox/renderer/rendergraph/RenderResourceCache.h"
 
@@ -60,17 +61,11 @@ namespace Equinox
         void CreateLogicalDevice();
         void InitAllocator();
 
-        // Validation Layers — enabled in Debug builds only.
-        // Release builds skip validation for zero overhead; override with -DEQUINOX_ENABLE_VALIDATION=1 if needed.
+        // Validation layers gated by EQN_ENABLE_VALIDATION
+        // Default: on in Debug, off in Release/Dist. Override per-config in premake.
         bool CheckValidationLayerSupport();
         std::vector<const char*> m_ValidationLayers = { "VK_LAYER_KHRONOS_validation" };
-#if defined(EQUINOX_ENABLE_VALIDATION)
-        bool m_EnableValidationLayers = (EQUINOX_ENABLE_VALIDATION != 0);
-#elif defined(_DEBUG) || !defined(NDEBUG)
-        bool m_EnableValidationLayers = true;
-#else
-        bool m_EnableValidationLayers = false;
-#endif
+        bool m_EnableValidationLayers = (EQN_ENABLE_VALIDATION != 0);
 
         VkInstance m_Instance = VK_NULL_HANDLE;
         VkDebugUtilsMessengerEXT m_DebugMessenger = VK_NULL_HANDLE;

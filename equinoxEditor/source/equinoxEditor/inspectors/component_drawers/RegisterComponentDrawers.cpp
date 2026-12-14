@@ -8,7 +8,7 @@ namespace Equinox::ComponentDrawers
 {
     void RegisterComponentDrawers()
     {
-#if defined(DEBUG)
+#if defined(EQN_BUILD_DEBUG)
         RegisterID();
         RegisterParent();
         RegisterChildren();

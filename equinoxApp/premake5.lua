@@ -71,16 +71,16 @@ project "EquinoxApp"
    }
 
    filter "configurations:Debug"
-      defines { "DEBUG", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND" }
+      defines { "EQN_BUILD_DEBUG", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND" }
       runtime "Debug"
       symbols "on"
 
    filter "configurations:Release"
-      defines { "RELEASE", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND" }
+      defines { "EQN_BUILD_RELEASE", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND" }
       runtime "Release"
       optimize "on"
 
    filter "configurations:Dist"
-      defines { "DIST" }
+      defines { "EQN_BUILD_DIST" }
       runtime "Release"
       optimize "on"

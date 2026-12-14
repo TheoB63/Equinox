@@ -3,7 +3,7 @@
 #include "equinoxEditor/inspectors/component_drawers/RegisterComponentDrawers.h"
 #include "equinox/scene/Components.h"
 
-#if defined(DEBUG)
+#if defined(EQN_BUILD_DEBUG)
 namespace Equinox::ComponentDrawers
 {
     using namespace Component;

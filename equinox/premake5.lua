@@ -15,7 +15,6 @@ project "Equinox"
    {
       "GLFW_INCLUDE_NONE",
       "FMT_HEADER_ONLY=1",
-      "EQUINOX_SPIRV_CROSS_ENABLED=1",
       "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS"
    }
 
@@ -69,16 +68,16 @@ project "Equinox"
    }
    
    filter "configurations:Debug"
-      defines { "DEBUG", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND" }
+      defines { "EQN_BUILD_DEBUG", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND" }
       runtime "Debug"
       symbols "on"
 
    filter "configurations:Release"
-      defines { "RELEASE", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND" }
+      defines { "EQN_BUILD_RELEASE", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND" }
       runtime "Release"
       optimize "on"
 
    filter "configurations:Dist"
-      defines { "DIST" }
+      defines { "EQN_BUILD_DIST" }
       runtime "Release"
       optimize "on"

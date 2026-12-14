@@ -15,6 +15,7 @@
 #include <random>
 #include <regex>
 
+#include "equinox/core/BuildConfig.h"
 #include "equinox/core/types/EquinoxTypes.h"
 #include "equinox/core/types/EquinoxMath.h"
 #include "equinox/core/diagnostics/Log.h"
