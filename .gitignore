@@ -5,6 +5,7 @@ bin/
 bin-int/
 
 *.exe
+!extern/premake/windows/premake5.exe
 *.dll
 *.lib
 *.pdb
