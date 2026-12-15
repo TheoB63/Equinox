@@ -3,6 +3,7 @@
 
 #include "equinoxEditor/EditorSettings.h"
 #include "equinoxEditor/widgets/Icons.h"
+#include "equinoxEditor/panels/FrameDebuggerPanel.h"
 #include "equinox/scene/Scene.h"
 #include "equinox/scene/Components.h"
 #include "equinox/scene/systems/RenderingSystem.h"
@@ -124,10 +125,28 @@ namespace Equinox
                 gameView.drawGrid = false;
                 gameView.drawSelectionOutline = false;
                 gameView.emitImGuiPass = false;
+                // Frame Debugger capture source: route the sink to this view's
+                // RG when the user selected Game. Single-view capture model.
+                gameView.captureRequested = (m_RenderingSystem->GetDebuggerState() == DebuggerState::CaptureRequested
+                    && m_RenderingSystem->GetCaptureSource() == CaptureSource::Game);
                 m_RenderingSystem->QueueView(gameView);
 
-                const auto& ldr = m_Targets.GetLDROutput();
-                m_Viewport->DrawSceneTexture(ldr ? ldr : m_Targets.GetSceneColor());
+                // Frame Debugger viewport overlay (Unity-style): when Frozen
+                // and the panel is set to overlay in the Game viewport, render
+                // the selected pass's archived RT instead of the live LDR.
+                FrameDebuggerPanel::OverlaySource fdOverlay{};
+                if (auto* fd = Editor::GetPanel<FrameDebuggerPanel>(); fd && fd->ShouldOverlayInGame())
+                    fdOverlay = fd->GetOverlaySource();
+
+                if (fdOverlay.view != VK_NULL_HANDLE)
+                {
+                    m_Viewport->DrawSceneTextureRaw(fdOverlay.view, fdOverlay.sampler);
+                }
+                else
+                {
+                    const auto& ldr = m_Targets.GetLDROutput();
+                    m_Viewport->DrawSceneTexture(ldr ? ldr : m_Targets.GetSceneColor());
+                }
             }
             else
             {

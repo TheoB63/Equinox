@@ -40,14 +40,16 @@ namespace Equinox::RG
         return m_Graph.RegisterWrite(m_PassIndex, resource, ResourceState::ComputeWrite);
     }
 
-    ResourceHandle RenderPassBuilder::Write(ResourceHandle resource, VkAttachmentLoadOp loadOp, VkAttachmentStoreOp storeOp, VkClearValue clearValue)
+    ResourceHandle RenderPassBuilder::Write(ResourceHandle resource, VkAttachmentLoadOp loadOp,
+                                            VkAttachmentStoreOp storeOp, VkClearValue clearValue)
     {
         ResourceHandle newHandle = m_Graph.RegisterWrite(m_PassIndex, resource, ResourceState::ColorAttachment);
         m_Graph.RegisterColorAttachment(m_PassIndex, newHandle, loadOp, storeOp, clearValue);
         return newHandle;
     }
 
-    ResourceHandle RenderPassBuilder::WriteDepth(ResourceHandle resource, VkAttachmentLoadOp loadOp, VkAttachmentStoreOp storeOp, VkClearValue clearValue)
+    ResourceHandle RenderPassBuilder::WriteDepth(ResourceHandle resource, VkAttachmentLoadOp loadOp,
+                                                 VkAttachmentStoreOp storeOp, VkClearValue clearValue)
     {
         ResourceHandle newHandle = m_Graph.RegisterWrite(m_PassIndex, resource, ResourceState::DepthStencilAttachment);
         m_Graph.RegisterDepthAttachment(m_PassIndex, newHandle, loadOp, storeOp, clearValue);
@@ -102,16 +104,18 @@ namespace Equinox::RG
         node.initialState = ResourceState::Undefined;
         node.currentState = ResourceState::Undefined;
         m_Resources.push_back(node);
-        return { index, 0 };
+        return {index, 0};
     }
 
-    ResourceHandle RenderGraph::ImportResource(const TextureDesc& desc, void* image, void* view, ResourceState initialState)
+    ResourceHandle RenderGraph::ImportResource(const TextureDesc& desc, void* image, void* view,
+                                               ResourceState initialState)
     {
         return ImportResource(desc, image, view, initialState, /*baseArrayLayer*/ 0u, /*layerCount*/ 1u);
     }
 
-    ResourceHandle RenderGraph::ImportResource(const TextureDesc& desc, void* image, void* view, ResourceState initialState,
-                                                u32 baseArrayLayer, u32 layerCount)
+    ResourceHandle RenderGraph::ImportResource(const TextureDesc& desc, void* image, void* view,
+                                               ResourceState initialState,
+                                               u32 baseArrayLayer, u32 layerCount)
     {
         u32 index = (u32)m_Resources.size() + 1;
         ResourceNode node{};
@@ -123,9 +127,9 @@ namespace Equinox::RG
         node.view = (VkImageView)view;
         node.external = true;
         node.baseArrayLayer = baseArrayLayer;
-        node.layerCount     = layerCount;
+        node.layerCount = layerCount;
         m_Resources.push_back(node);
-        return { index, 0 };
+        return {index, 0};
     }
 
     void RenderGraph::RegisterRead(u32 passIndex, ResourceHandle handle, ResourceState state)
@@ -138,13 +142,14 @@ namespace Equinox::RG
     {
         ResourceNode& node = m_Resources[handle.index - 1];
         node.version++;
-        ResourceHandle newHandle = { handle.index, node.version };
+        ResourceHandle newHandle = {handle.index, node.version};
         m_Passes[passIndex].writes.push_back(newHandle);
         m_Passes[passIndex].writeStates.push_back(state);
         return newHandle;
     }
 
-    void RenderGraph::RegisterColorAttachment(u32 passIndex, ResourceHandle handle, VkAttachmentLoadOp loadOp, VkAttachmentStoreOp storeOp, VkClearValue clearValue)
+    void RenderGraph::RegisterColorAttachment(u32 passIndex, ResourceHandle handle, VkAttachmentLoadOp loadOp,
+                                              VkAttachmentStoreOp storeOp, VkClearValue clearValue)
     {
         PassAttachment att;
         att.handle = handle;
@@ -154,7 +159,8 @@ namespace Equinox::RG
         m_Passes[passIndex].colorAttachments.push_back(att);
     }
 
-    void RenderGraph::RegisterDepthAttachment(u32 passIndex, ResourceHandle handle, VkAttachmentLoadOp loadOp, VkAttachmentStoreOp storeOp, VkClearValue clearValue)
+    void RenderGraph::RegisterDepthAttachment(u32 passIndex, ResourceHandle handle, VkAttachmentLoadOp loadOp,
+                                              VkAttachmentStoreOp storeOp, VkClearValue clearValue)
     {
         PassAttachment att;
         att.handle = handle;
@@ -174,7 +180,7 @@ namespace Equinox::RG
         node.initialState = ResourceState::Undefined;
         node.currentState = ResourceState::Undefined;
         m_Buffers.push_back(node);
-        return { index, 0 };
+        return {index, 0};
     }
 
     BufferHandle RenderGraph::ImportBuffer(const BufferDesc& desc, void* buffer, ResourceState initialState)
@@ -188,7 +194,7 @@ namespace Equinox::RG
         node.buffer = (VkBuffer)buffer;
         node.external = true;
         m_Buffers.push_back(node);
-        return { index, 0 };
+        return {index, 0};
     }
 
     void RenderGraph::RegisterBufferRead(u32 passIndex, BufferHandle handle, ResourceState state)
@@ -201,7 +207,7 @@ namespace Equinox::RG
     {
         BufferNode& node = m_Buffers[handle.index - 1];
         node.version++;
-        BufferHandle newHandle = { handle.index, node.version };
+        BufferHandle newHandle = {handle.index, node.version};
         m_Passes[passIndex].bufferWrites.push_back(newHandle);
         m_Passes[passIndex].bufferWriteStates.push_back(state);
         return newHandle;
@@ -237,14 +243,22 @@ namespace Equinox::RG
             for (const auto& handle : pass.writes)
             {
                 ResourceNode& res = m_Resources[handle.index - 1];
-                if (res.external) { pass.culled = false; break; }
+                if (res.external)
+                {
+                    pass.culled = false;
+                    break;
+                }
             }
 
             // Any pass that writes to an external buffer resource is alive
             for (const auto& handle : pass.bufferWrites)
             {
                 BufferNode& buf = m_Buffers[handle.index - 1];
-                if (buf.external) { pass.culled = false; break; }
+                if (buf.external)
+                {
+                    pass.culled = false;
+                    break;
+                }
             }
 
             // If alive, un-cull passes that produce what this pass reads (images)
@@ -308,8 +322,8 @@ namespace Equinox::RG
                 if (passIdx > buf.lastPass) buf.lastPass = (u32)passIdx;
             };
 
-            for (const auto& h : m_Passes[passIdx].reads)       updateImageLifetime(h);
-            for (const auto& h : m_Passes[passIdx].writes)      updateImageLifetime(h);
+            for (const auto& h : m_Passes[passIdx].reads) updateImageLifetime(h);
+            for (const auto& h : m_Passes[passIdx].writes) updateImageLifetime(h);
             for (const auto& h : m_Passes[passIdx].bufferReads) updateBufferLifetime(h);
             for (const auto& h : m_Passes[passIdx].bufferWrites) updateBufferLifetime(h);
         }
@@ -344,7 +358,7 @@ namespace Equinox::RG
 
                 if (res.currentState != targetState)
                 {
-                    pass.preBarriers.push_back({ handle, res.currentState, targetState });
+                    pass.preBarriers.push_back({handle, res.currentState, targetState});
                     res.currentState = targetState;
                 }
             }
@@ -358,7 +372,7 @@ namespace Equinox::RG
 
                 if (res.currentState != targetState)
                 {
-                    pass.preBarriers.push_back({ handle, res.currentState, targetState });
+                    pass.preBarriers.push_back({handle, res.currentState, targetState});
                     res.currentState = targetState;
                 }
             }
@@ -372,7 +386,7 @@ namespace Equinox::RG
 
                 if (buf.currentState != targetState)
                 {
-                    pass.bufferPreBarriers.push_back({ handle, buf.currentState, targetState });
+                    pass.bufferPreBarriers.push_back({handle, buf.currentState, targetState});
                     buf.currentState = targetState;
                 }
             }
@@ -386,7 +400,7 @@ namespace Equinox::RG
 
                 if (buf.currentState != targetState)
                 {
-                    pass.bufferPreBarriers.push_back({ handle, buf.currentState, targetState });
+                    pass.bufferPreBarriers.push_back({handle, buf.currentState, targetState});
                     buf.currentState = targetState;
                 }
             }
@@ -401,19 +415,32 @@ namespace Equinox::RG
     {
         switch (state)
         {
-            case ResourceState::Undefined:              return { VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, 0 };
-            case ResourceState::ColorAttachment:        return { VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT };
-            case ResourceState::DepthStencilAttachment: return { VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT, VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT };
-            case ResourceState::TransferDst:            return { VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT };
-            case ResourceState::TransferSrc:            return { VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_READ_BIT };
-            case ResourceState::ShaderResource:         return { VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_READ_BIT };
-            case ResourceState::Present:                return { VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, 0 };
-            case ResourceState::ComputeRead:            return { VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_READ_BIT };
-            case ResourceState::ComputeWrite:           return { VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT };
-            case ResourceState::StorageBufferRead:      return { VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_READ_BIT };
-            case ResourceState::StorageBufferWrite:     return { VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT };
-            case ResourceState::IndirectRead:           return { VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT, VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT };
-            default:                                    return { VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, 0 };
+        case ResourceState::Undefined: return {VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, 0};
+        case ResourceState::ColorAttachment: return {
+                VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT
+            };
+        case ResourceState::DepthStencilAttachment: return {
+                VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT
+            };
+        case ResourceState::TransferDst: return {VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT};
+        case ResourceState::TransferSrc: return {VK_PIPELINE_STAGE_2_TRANSFER_BIT, VK_ACCESS_2_TRANSFER_READ_BIT};
+        case ResourceState::ShaderResource: return {
+                VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_READ_BIT
+            };
+        case ResourceState::Present: return {VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, 0};
+        case ResourceState::ComputeRead: return {VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_READ_BIT};
+        case ResourceState::ComputeWrite: return {VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT};
+        case ResourceState::StorageBufferRead: return {
+                VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_READ_BIT
+            };
+        case ResourceState::StorageBufferWrite: return {
+                VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_WRITE_BIT
+            };
+        case ResourceState::IndirectRead: return {
+                VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT, VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT
+            };
+        default: return {VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, 0};
         }
     }
 
@@ -421,17 +448,17 @@ namespace Equinox::RG
     {
         switch (state)
         {
-            case ResourceState::Undefined:              return VK_IMAGE_LAYOUT_UNDEFINED;
-            case ResourceState::ColorAttachment:        return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-            case ResourceState::DepthStencilAttachment: return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-            case ResourceState::TransferDst:            return VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-            case ResourceState::TransferSrc:            return VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-            case ResourceState::ShaderResource:         return VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            case ResourceState::Present:                return VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-            case ResourceState::ComputeRead:            return VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-            case ResourceState::ComputeWrite:           return VK_IMAGE_LAYOUT_GENERAL;
-            // Buffer states have no image layout — return UNDEFINED (never used for image barriers)
-            default:                                    return VK_IMAGE_LAYOUT_UNDEFINED;
+        case ResourceState::Undefined: return VK_IMAGE_LAYOUT_UNDEFINED;
+        case ResourceState::ColorAttachment: return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        case ResourceState::DepthStencilAttachment: return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+        case ResourceState::TransferDst: return VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        case ResourceState::TransferSrc: return VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+        case ResourceState::ShaderResource: return VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        case ResourceState::Present: return VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+        case ResourceState::ComputeRead: return VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        case ResourceState::ComputeWrite: return VK_IMAGE_LAYOUT_GENERAL;
+        // Buffer states have no image layout — return UNDEFINED (never used for image barriers)
+        default: return VK_IMAGE_LAYOUT_UNDEFINED;
         }
     }
 
@@ -439,15 +466,15 @@ namespace Equinox::RG
     {
         switch (format)
         {
-            case TextureFormat::RGBA8_Unorm:       return VK_FORMAT_R8G8B8A8_UNORM;
-            case TextureFormat::BGRA8_Unorm:       return VK_FORMAT_B8G8R8A8_UNORM;
-            case TextureFormat::R8_Unorm:          return VK_FORMAT_R8_UNORM;
-            case TextureFormat::RGBA16_Float:      return VK_FORMAT_R16G16B16A16_SFLOAT;
-            case TextureFormat::R32_Float:         return VK_FORMAT_R32_SFLOAT;
-            case TextureFormat::D32_Float:         return VK_FORMAT_D32_SFLOAT;
-            case TextureFormat::D24_Unorm_S8_Uint: return VK_FORMAT_D24_UNORM_S8_UINT;
-            case TextureFormat::R32_Uint:          return VK_FORMAT_R32_UINT;
-            default:                               return VK_FORMAT_R8G8B8A8_UNORM;
+        case TextureFormat::RGBA8_Unorm: return VK_FORMAT_R8G8B8A8_UNORM;
+        case TextureFormat::BGRA8_Unorm: return VK_FORMAT_B8G8R8A8_UNORM;
+        case TextureFormat::R8_Unorm: return VK_FORMAT_R8_UNORM;
+        case TextureFormat::RGBA16_Float: return VK_FORMAT_R16G16B16A16_SFLOAT;
+        case TextureFormat::R32_Float: return VK_FORMAT_R32_SFLOAT;
+        case TextureFormat::D32_Float: return VK_FORMAT_D32_SFLOAT;
+        case TextureFormat::D24_Unorm_S8_Uint: return VK_FORMAT_D24_UNORM_S8_UINT;
+        case TextureFormat::R32_Uint: return VK_FORMAT_R32_UINT;
+        default: return VK_FORMAT_R8G8B8A8_UNORM;
         }
     }
 
@@ -455,9 +482,9 @@ namespace Equinox::RG
     {
         switch (format)
         {
-            case TextureFormat::D32_Float:         return VK_IMAGE_ASPECT_DEPTH_BIT;
-            case TextureFormat::D24_Unorm_S8_Uint: return VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
-            default:                               return VK_IMAGE_ASPECT_COLOR_BIT;
+        case TextureFormat::D32_Float: return VK_IMAGE_ASPECT_DEPTH_BIT;
+        case TextureFormat::D24_Unorm_S8_Uint: return VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+        default: return VK_IMAGE_ASPECT_COLOR_BIT;
         }
     }
 
@@ -475,7 +502,8 @@ namespace Equinox::RG
     //
     // Compute passes bypass phase 1 (would serialize on primary anyway).
 
-    namespace {
+    namespace
+    {
         struct PassExecState
         {
             // Phase-1 attachments info has to outlive the WaitForCounter so
@@ -512,43 +540,44 @@ namespace Equinox::RG
             PassExecState& state = passStates[i];
 
             EQN_CORE_ASSERT(pass.colorAttachments.size() <= PassExecState::k_MaxColorAtt,
-                "Too many color attachments!");
+                            "Too many color attachments!");
             for (const auto& att : pass.colorAttachments)
             {
                 ResourceNode& res = m_Resources[att.handle.index - 1];
                 AttachmentInfo& info = state.colorAttachmentsBuf[state.colorAttachmentCount++];
                 info = {};
-                info.ImageView  = res.view;
-                info.Format     = GetVkFormat(res.desc.format);
-                info.LoadOp     = att.loadOp;
-                info.StoreOp    = att.storeOp;
+                info.ImageView = res.view;
+                info.Format = GetVkFormat(res.desc.format);
+                info.LoadOp = att.loadOp;
+                info.StoreOp = att.storeOp;
                 info.ClearValue = att.clearValue;
-                info.Layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+                info.Layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
             }
 
             if (pass.hasDepth)
             {
                 ResourceNode& res = m_Resources[pass.depthAttachment.handle.index - 1];
-                state.depthInfo.ImageView  = res.view;
-                state.depthInfo.Format     = GetVkFormat(res.desc.format);
-                state.depthInfo.LoadOp     = pass.depthAttachment.loadOp;
-                state.depthInfo.StoreOp    = pass.depthAttachment.storeOp;
+                state.depthInfo.ImageView = res.view;
+                state.depthInfo.Format = GetVkFormat(res.desc.format);
+                state.depthInfo.LoadOp = pass.depthAttachment.loadOp;
+                state.depthInfo.StoreOp = pass.depthAttachment.storeOp;
                 state.depthInfo.ClearValue = pass.depthAttachment.clearValue;
-                state.depthInfo.Layout     = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+                state.depthInfo.Layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
                 state.hasDepth = true;
             }
 
-            state.job.ColorAttachments = { state.colorAttachmentsBuf, state.colorAttachmentCount };
+            state.job.ColorAttachments = {state.colorAttachmentsBuf, state.colorAttachmentCount};
             if (state.hasDepth)
             {
                 state.job.DepthAttachment = state.depthInfo;
                 state.job.HasDepth = true;
             }
 
-            state.job.RecordFunction = [this, &pass](VkCommandBuffer cmd)
+            state.job.RecordFunction = [this, &pass, i](VkCommandBuffer cmd)
             {
                 RenderPassContext ctx;
                 ctx.commandBuffer = cmd;
+                ctx.passIndex = (u32)i;
                 ctx.GetResource = [this](ResourceHandle h) -> void*
                 {
                     return (h.index > 0 && h.index <= m_Resources.size()) ? &m_Resources[h.index - 1] : nullptr;
@@ -563,7 +592,8 @@ namespace Equinox::RG
             if (serializeDispatch)
             {
                 JobSystem::Counter perPassCounter;
-                JobSystem::Execute([](JobSystem::JobArgs args) {
+                JobSystem::Execute([](JobSystem::JobArgs args)
+                {
                     RenderPassJob* j = (RenderPassJob*)args.data;
                     RenderPassJob::Execute(j);
                 }, &state.job, &perPassCounter, "RGPassRecord");
@@ -571,7 +601,8 @@ namespace Equinox::RG
             }
             else
             {
-                JobSystem::Execute([](JobSystem::JobArgs args) {
+                JobSystem::Execute([](JobSystem::JobArgs args)
+                {
                     RenderPassJob* j = (RenderPassJob*)args.data;
                     RenderPassJob::Execute(j);
                 }, &state.job, &recordCounter, "RGPassRecord");
@@ -597,7 +628,7 @@ namespace Equinox::RG
             EQN_CORE_ASSERT(pass.preBarriers.size() <= k_MaxBarriers, "Too many image barriers per pass!");
             EQN_CORE_ASSERT(pass.bufferPreBarriers.size() <= k_MaxBarriers, "Too many buffer barriers per pass!");
 
-            VkImageMemoryBarrier2  imgBarriers[k_MaxBarriers];
+            VkImageMemoryBarrier2 imgBarriers[k_MaxBarriers];
             VkBufferMemoryBarrier2 bufBarriers[k_MaxBarriers];
             u32 imgBarrierCount = 0;
             u32 bufBarrierCount = 0;
@@ -609,15 +640,15 @@ namespace Equinox::RG
                 auto [dstStage, dstAccess] = GetStateInfo(b.after);
 
                 VkImageMemoryBarrier2& vkBarrier = imgBarriers[imgBarrierCount++];
-                vkBarrier = { VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2 };
-                vkBarrier.srcStageMask  = srcStage;
+                vkBarrier = {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2};
+                vkBarrier.srcStageMask = srcStage;
                 vkBarrier.srcAccessMask = srcAccess;
-                vkBarrier.dstStageMask  = dstStage;
+                vkBarrier.dstStageMask = dstStage;
                 vkBarrier.dstAccessMask = dstAccess;
-                vkBarrier.oldLayout     = GetLayout(b.before);
-                vkBarrier.newLayout     = GetLayout(b.after);
-                vkBarrier.image         = res.image;
-                vkBarrier.subresourceRange = { GetAspect(res.desc.format), 0, 1, res.baseArrayLayer, res.layerCount };
+                vkBarrier.oldLayout = GetLayout(b.before);
+                vkBarrier.newLayout = GetLayout(b.after);
+                vkBarrier.image = res.image;
+                vkBarrier.subresourceRange = {GetAspect(res.desc.format), 0, 1, res.baseArrayLayer, res.layerCount};
             }
 
             for (const auto& b : pass.bufferPreBarriers)
@@ -627,25 +658,25 @@ namespace Equinox::RG
                 auto [dstStage, dstAccess] = GetStateInfo(b.after);
 
                 VkBufferMemoryBarrier2& vkBarrier = bufBarriers[bufBarrierCount++];
-                vkBarrier = { VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2 };
-                vkBarrier.srcStageMask        = srcStage;
-                vkBarrier.srcAccessMask       = srcAccess;
-                vkBarrier.dstStageMask        = dstStage;
-                vkBarrier.dstAccessMask       = dstAccess;
+                vkBarrier = {VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2};
+                vkBarrier.srcStageMask = srcStage;
+                vkBarrier.srcAccessMask = srcAccess;
+                vkBarrier.dstStageMask = dstStage;
+                vkBarrier.dstAccessMask = dstAccess;
                 vkBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
                 vkBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-                vkBarrier.buffer              = buf.buffer;
-                vkBarrier.offset              = 0;
-                vkBarrier.size                = VK_WHOLE_SIZE;
+                vkBarrier.buffer = buf.buffer;
+                vkBarrier.offset = 0;
+                vkBarrier.size = VK_WHOLE_SIZE;
             }
 
             if (imgBarrierCount > 0 || bufBarrierCount > 0)
             {
-                VkDependencyInfo dep{ VK_STRUCTURE_TYPE_DEPENDENCY_INFO };
-                dep.imageMemoryBarrierCount  = imgBarrierCount;
-                dep.pImageMemoryBarriers     = imgBarriers;
+                VkDependencyInfo dep{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+                dep.imageMemoryBarrierCount = imgBarrierCount;
+                dep.pImageMemoryBarriers = imgBarriers;
                 dep.bufferMemoryBarrierCount = bufBarrierCount;
-                dep.pBufferMemoryBarriers    = bufBarriers;
+                dep.pBufferMemoryBarriers = bufBarriers;
                 vkCmdPipelineBarrier2(primaryCmd, &dep);
             }
 
@@ -656,6 +687,7 @@ namespace Equinox::RG
 
                 RenderPassContext ctx;
                 ctx.commandBuffer = primaryCmd;
+                ctx.passIndex = (u32)i;
                 ctx.GetResource = [this](ResourceHandle h) -> void*
                 {
                     return (h.index > 0 && h.index <= m_Resources.size()) ? &m_Resources[h.index - 1] : nullptr;
@@ -679,19 +711,23 @@ namespace Equinox::RG
             if (state.job.CommandBuffer != VK_NULL_HANDLE)
             {
                 RenderPassInfo rpInfo{};
-                rpInfo.ColorAttachments = { state.colorAttachmentsBuf, state.colorAttachmentCount };
+                rpInfo.ColorAttachments = {state.colorAttachmentsBuf, state.colorAttachmentCount};
                 if (state.hasDepth) rpInfo.DepthAttachment = &state.depthInfo;
                 rpInfo.Flags = VK_RENDERING_CONTENTS_SECONDARY_COMMAND_BUFFERS_BIT;
 
                 if (state.colorAttachmentCount > 0)
                 {
                     ResourceHandle h = pass.colorAttachments[0].handle;
-                    rpInfo.RenderArea = { {0, 0}, { m_Resources[h.index - 1].desc.width, m_Resources[h.index - 1].desc.height } };
+                    rpInfo.RenderArea = {
+                        {0, 0}, {m_Resources[h.index - 1].desc.width, m_Resources[h.index - 1].desc.height}
+                    };
                 }
                 else if (pass.hasDepth)
                 {
                     ResourceHandle h = pass.depthAttachment.handle;
-                    rpInfo.RenderArea = { {0, 0}, { m_Resources[h.index - 1].desc.width, m_Resources[h.index - 1].desc.height } };
+                    rpInfo.RenderArea = {
+                        {0, 0}, {m_Resources[h.index - 1].desc.width, m_Resources[h.index - 1].desc.height}
+                    };
                 }
 
                 if (timers) timers->WriteTimestamp(primaryCmd, timerPassIdx, true);
@@ -723,7 +759,7 @@ namespace Equinox::RG
             if (!res.isTransient || res.image != VK_NULL_HANDLE) continue;
             PooledResource pooled = VulkanContext::Get().GetResourceCache().GetTexture(res.desc);
             res.image = pooled.image;
-            res.view  = pooled.view;
+            res.view = pooled.view;
             res.allocation = (VmaAllocation_T*)pooled.allocation;
         }
 
@@ -746,12 +782,12 @@ namespace Equinox::RG
             {
                 PooledResource pooled;
                 pooled.image = res.image;
-                pooled.view  = res.view;
+                pooled.view = res.view;
                 pooled.allocation = (VmaAllocation)res.allocation;
-                pooled.desc  = res.desc;
+                pooled.desc = res.desc;
                 VulkanContext::Get().GetResourceCache().ReturnTexture(pooled);
                 res.image = VK_NULL_HANDLE;
-                res.view  = VK_NULL_HANDLE;
+                res.view = VK_NULL_HANDLE;
                 res.allocation = nullptr;
             }
         }

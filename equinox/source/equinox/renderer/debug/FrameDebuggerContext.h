@@ -39,24 +39,33 @@ namespace Equinox
         // the HDR SceneColor (or depth ShadowMap) would never reach ImGui.
         RG::ResourceHandle AddDebugBlitPass(RG::RenderGraph& rg, RG::ResourceHandle inputHandle, bool isDepth);
 
-        // Phase 14E — per-draw replay-then-copy. Re-executes GeometryPass up to
-        // draw `localDrawIdx` (inclusive) into SceneColor, then copies the
-        // result into the per-draw preview texture for ImGui sampling.
+        // Per-draw replay-then-copy. Re-executes the captured
+        // pass up to draw localDrawIdx (inclusive) into a per-draw preview
+        // texture for ImGui sampling. Dispatches by pass name to per-pass
+        // replay helpers (Geometry, Shadow, DepthPrepass, SelectionMask).
+        // Unsupported passes leave m_PerDrawPreviewKey at its prior value; a
+        // caller checking GetPerDrawPreviewKey() against the requested key
+        // detects mismatch and falls back to the pass archive.
         void ReplayPassUpToDraw(u32 passIdx, u32 localDrawIdx);
 
-        // Phase 14F — blit a cascade slice (or full depth archive) through the
+        // Blit a cascade slice (or full depth archive) through the
         // tonemapping depth shader into the depth preview texture.
         void BlitArchivedDepthToPreview(u32 archiveIdx, int layer, float nearZ, float farZ);
 
         // Editor/debug accessors (forwarded by RenderPipeline).
-        VkImageView GetPerDrawPreviewView()  const { return m_PerDrawPreviewView; }
-        u64         GetPerDrawPreviewKey()   const { return m_PerDrawPreviewKey; }
-        u32         GetPerDrawPreviewWidth() const { return m_PerDrawPreviewWidth; }
-        u32         GetPerDrawPreviewHeight()const { return m_PerDrawPreviewHeight; }
-        VkImageView GetDepthPreviewView()    const { return m_DepthPreviewView; }
-        u32         GetDepthPreviewWidth()   const { return m_DepthPreviewWidth; }
-        u32         GetDepthPreviewHeight()  const { return m_DepthPreviewHeight; }
-        void        ResetPreviewCacheKeys() { m_PerDrawPreviewKey = UINT64_MAX; m_DepthPreviewKey = UINT64_MAX; }
+        VkImageView GetPerDrawPreviewView() const { return m_PerDrawPreviewView; }
+        u64 GetPerDrawPreviewKey() const { return m_PerDrawPreviewKey; }
+        u32 GetPerDrawPreviewWidth() const { return m_PerDrawPreviewWidth; }
+        u32 GetPerDrawPreviewHeight() const { return m_PerDrawPreviewHeight; }
+        VkImageView GetDepthPreviewView() const { return m_DepthPreviewView; }
+        u32 GetDepthPreviewWidth() const { return m_DepthPreviewWidth; }
+        u32 GetDepthPreviewHeight() const { return m_DepthPreviewHeight; }
+
+        void ResetPreviewCacheKeys()
+        {
+            m_PerDrawPreviewKey = UINT64_MAX;
+            m_DepthPreviewKey = UINT64_MAX;
+        }
 
     private:
         void EnsurePerDrawPreviewTexture(u32 width, u32 height);
@@ -64,22 +73,31 @@ namespace Equinox
         void EnsureDepthPreviewTexture(u32 width, u32 height);
         void DestroyDepthPreviewTexture();
 
+        // Per-pass replay helpers. Each renders draws[0..localDrawIdx] into a
+        // pass-appropriate target then blits/copies into m_PerDrawPreviewImage
+        // and updates m_PerDrawPreviewKey on success. Unsupported pass names
+        // leave the preview untouched; the caller falls back to pass-archive.
+        void ReplayGeometry(u32 passIdx, u32 localDrawIdx);
+        void ReplayShadow(u32 passIdx, u32 localDrawIdx, int cascadeIdx);
+        void ReplayDepthPrepass(u32 passIdx, u32 localDrawIdx);
+        void ReplaySelectionMask(u32 passIdx, u32 localDrawIdx);
+
         RenderPipeline& m_Pipeline;
 
         // Per-draw replay preview (matches SceneColor format, RGBA16F)
-        VkImage       m_PerDrawPreviewImage  = VK_NULL_HANDLE;
-        VkImageView   m_PerDrawPreviewView   = VK_NULL_HANDLE;
-        VmaAllocation m_PerDrawPreviewAlloc  = nullptr;
-        u32           m_PerDrawPreviewWidth  = 0;
-        u32           m_PerDrawPreviewHeight = 0;
-        u64           m_PerDrawPreviewKey    = UINT64_MAX;
+        VkImage m_PerDrawPreviewImage = VK_NULL_HANDLE;
+        VkImageView m_PerDrawPreviewView = VK_NULL_HANDLE;
+        VmaAllocation m_PerDrawPreviewAlloc = nullptr;
+        u32 m_PerDrawPreviewWidth = 0;
+        u32 m_PerDrawPreviewHeight = 0;
+        u64 m_PerDrawPreviewKey = UINT64_MAX;
 
         // Depth archive visualization preview (RGBA8 tonemapped)
-        VkImage       m_DepthPreviewImage  = VK_NULL_HANDLE;
-        VkImageView   m_DepthPreviewView   = VK_NULL_HANDLE;
-        VmaAllocation m_DepthPreviewAlloc  = nullptr;
-        u32           m_DepthPreviewWidth  = 0;
-        u32           m_DepthPreviewHeight = 0;
-        u64           m_DepthPreviewKey    = UINT64_MAX;
+        VkImage m_DepthPreviewImage = VK_NULL_HANDLE;
+        VkImageView m_DepthPreviewView = VK_NULL_HANDLE;
+        VmaAllocation m_DepthPreviewAlloc = nullptr;
+        u32 m_DepthPreviewWidth = 0;
+        u32 m_DepthPreviewHeight = 0;
+        u64 m_DepthPreviewKey = UINT64_MAX;
     };
 }

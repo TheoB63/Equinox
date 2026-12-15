@@ -31,8 +31,7 @@ namespace Equinox::RG
         std::string DrawLabel(const CapturedDrawCall& dc, u32 globalIdx)
         {
             const char* prefix =
-                (dc.kind == DispatchKind::Compute)         ? "[C] " :
-                (dc.kind == DispatchKind::IndexedIndirect) ? "[I] " : "";
+                (dc.kind == DispatchKind::Compute) ? "[C] " : (dc.kind == DispatchKind::IndexedIndirect) ? "[I] " : "";
 
             std::string label = prefix + std::string("Draw ") + std::to_string(globalIdx) + ": " + dc.meshName;
             if (!dc.pipelineState.shaderName.empty())
@@ -49,11 +48,13 @@ namespace Equinox::RG
             const auto& pass = frame.passes[passIdx];
 
             EventNode node;
-            node.kind               = EventNodeKind::Pass;
-            node.label              = pass.name;
-            node.passIndex          = passIdx;
-            node.gpuTimeMs          = pass.gpuTimeMs;
-            node.archivedImageIndex = PickPrimaryArchive(frame, passIdx);
+            node.kind = EventNodeKind::Pass;
+            node.label = pass.name;
+            node.passIndex = passIdx;
+            node.gpuTimeMs = pass.gpuTimeMs;
+            // passArchives is keyed by graph pass index (sparse) — passIdx here
+            // is the dense passes[] index, so route through pass.graphPassIndex.
+            node.archivedImageIndex = PickPrimaryArchive(frame, pass.graphPassIndex);
 
             node.children.reserve(pass.drawCallCount);
             for (u32 di = 0; di < pass.drawCallCount; ++di)
@@ -62,17 +63,40 @@ namespace Equinox::RG
                 if (globalIdx >= frame.drawCalls.size()) break;
 
                 EventNode dn;
-                dn.kind               = EventNodeKind::Draw;
-                dn.passIndex          = passIdx;
-                dn.drawIndex          = globalIdx;
-                // Phase 14D — Draw nodes inherit the pass's primary archive
-                // (i.e. show "the pass output" while inside the pass). Phase 14E
-                // overrides this with a per-draw preview from replay-then-copy.
+                dn.kind = EventNodeKind::Draw;
+                dn.passIndex = passIdx;
+                dn.drawIndex = globalIdx;
+                // Draw nodes inherit the pass's primary archive
+                // (i.e. show "the pass output" while inside the pass).
+                // Overrides this with a per-draw preview from replay-then-copy.
                 dn.archivedImageIndex = node.archivedImageIndex;
-                dn.label              = DrawLabel(frame.drawCalls[globalIdx], globalIdx);
+                dn.label = DrawLabel(frame.drawCalls[globalIdx], globalIdx);
                 node.children.push_back(std::move(dn));
             }
             return node;
+        }
+
+        // Post-order walk: each node's lastDrawIndex = max draw index in its
+        // subtree (UINT32_MAX if no Draw descendants). Drives Unity-style
+        // tree-click snap on the panel's draw scrub slider.
+        u32 PopulateLastDrawIndex(EventNode& node)
+        {
+            if (node.kind == EventNodeKind::Draw)
+            {
+                node.lastDrawIndex = node.drawIndex;
+                return node.drawIndex;
+            }
+
+            u32 maxDraw = UINT32_MAX;
+            for (auto& child : node.children)
+            {
+                u32 childLast = PopulateLastDrawIndex(child);
+                if (childLast != UINT32_MAX &&
+                    (maxDraw == UINT32_MAX || childLast > maxDraw))
+                    maxDraw = childLast;
+            }
+            node.lastDrawIndex = maxDraw;
+            return maxDraw;
         }
 
         // Map "ShadowPass.C0" / "ShadowPass.C12" / etc. to its trailing integer.
@@ -98,11 +122,11 @@ namespace Equinox::RG
     EventNode BuildEventTree(const CapturedFrame& frame)
     {
         EventNode root;
-        root.kind  = EventNodeKind::Group;
+        root.kind = EventNodeKind::Group;
         root.label = "Frame";
 
         int shadowsGroupIdx = -1;
-        int cullGroupIdx    = -1;
+        int cullGroupIdx = -1;
 
         for (u32 pi = 0; pi < frame.passes.size(); ++pi)
         {
@@ -116,13 +140,13 @@ namespace Equinox::RG
                 if (shadowsGroupIdx < 0)
                 {
                     EventNode g;
-                    g.kind  = EventNodeKind::Group;
+                    g.kind = EventNodeKind::Group;
                     g.label = "Shadows";
                     root.children.push_back(std::move(g));
                     shadowsGroupIdx = (int)root.children.size() - 1;
                 }
-                passNode.kind         = EventNodeKind::Cascade;
-                passNode.label        = "Cascade " + std::to_string(cascadeIdx);
+                passNode.kind = EventNodeKind::Cascade;
+                passNode.label = "Cascade " + std::to_string(cascadeIdx);
                 passNode.archiveLayer = cascadeIdx;
                 root.children[shadowsGroupIdx].children.push_back(std::move(passNode));
                 continue;
@@ -133,7 +157,7 @@ namespace Equinox::RG
                 if (cullGroupIdx < 0)
                 {
                     EventNode g;
-                    g.kind  = EventNodeKind::Group;
+                    g.kind = EventNodeKind::Group;
                     g.label = "Frustum Culling";
                     root.children.push_back(std::move(g));
                     cullGroupIdx = (int)root.children.size() - 1;
@@ -145,6 +169,7 @@ namespace Equinox::RG
             root.children.push_back(std::move(passNode));
         }
 
+        PopulateLastDrawIndex(root);
         return root;
     }
 }

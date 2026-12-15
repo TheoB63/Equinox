@@ -9,7 +9,7 @@ namespace Equinox::RG
 {
     struct CapturedFrame;
 
-    // Phase 14D — Hierarchical event tree shown in the Frame Debugger panel.
+    // Hierarchical event tree shown in the Frame Debugger panel.
     //
     // Built once at capture finalize from CapturedFrame::passes + drawCalls,
     // then traversed recursively by the panel's DrawEventNode. Selection is
@@ -32,6 +32,12 @@ namespace Equinox::RG
         int  archiveLayer       = -1;           // -1 = whole image, else 2D-array slice (Cascade kind)
         float gpuTimeMs         = -1.0f;
 
+        // Last leaf draw index reachable in this subtree (Unity-style scrub
+        // semantics — clicking a Group/Pass/Cascade snaps the draw slider to
+        // this value). UINT32_MAX = no Draw descendants. For Draw nodes this
+        // equals drawIndex.
+        u32  lastDrawIndex      = UINT32_MAX;
+        
         std::vector<EventNode> children;
     };
 

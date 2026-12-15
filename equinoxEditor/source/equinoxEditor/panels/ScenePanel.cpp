@@ -10,6 +10,7 @@
 #include "equinoxEditor/viewport/ViewportRenderer.h"
 #include "equinoxEditor/viewport/GizmoController.h"
 #include "equinoxEditor/viewport/ViewportOverlays.h"
+#include "equinoxEditor/panels/FrameDebuggerPanel.h"
 #include "equinox/platform/FileDialog.h"
 #include "equinox/resources/FileSystem.h"
 #include "equinox/scene/Components.h"
@@ -311,7 +312,22 @@ namespace Equinox
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
 
             m_Viewport->BeginViewport();
-            m_Viewport->DrawSceneTexture(m_RenderingSystem);
+            
+            // Frame Debugger viewport overlay (Unity-style): when Frozen and
+            // the panel is set to overlay in the Scene viewport, render the
+            // selected pass's archived RT instead of the live LDR.
+            const FrameDebuggerPanel::OverlaySource fdOverlay =
+                []
+                {
+                    auto* fd = Editor::GetPanel<FrameDebuggerPanel>();
+                    if (fd && fd->ShouldOverlayInScene()) return fd->GetOverlaySource();
+                    return FrameDebuggerPanel::OverlaySource{};
+                }();
+
+            if (fdOverlay.view != VK_NULL_HANDLE)
+                m_Viewport->DrawSceneTextureRaw(fdOverlay.view, fdOverlay.sampler);
+            else
+                m_Viewport->DrawSceneTexture(m_RenderingSystem);
 
             // Handle gizmos
             m_Gizmo->DrawManipulator(

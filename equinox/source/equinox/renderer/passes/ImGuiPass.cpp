@@ -24,41 +24,47 @@ namespace Equinox
 
     void RenderPipeline::AddImGuiPass(RG::RenderGraph& rg, RG::ResourceHandle sceneColor)
     {
-        struct ImGuiPassData {
+        struct ImGuiPassData
+        {
             RG::ResourceHandle backbuffer;
             RG::ResourceHandle sceneTexture;
         };
 
         rg.AddPass<ImGuiPassData>("ImGuiPass",
-            [&](ImGuiPassData& data, RG::RenderPassBuilder& builder)
-            {
-                auto* vkRenderer = static_cast<VulkanBackend*>(Renderer::GetBackend());
-                VkImage     swapchainImage = vkRenderer->GetSwapchain().GetImage(vkRenderer->GetSwapchain().GetCurrentFrameIndex());
-                VkImageView swapchainView  = vkRenderer->GetSwapchain().GetImageView(vkRenderer->GetSwapchain().GetCurrentFrameIndex());
+                                  [&](ImGuiPassData& data, RG::RenderPassBuilder& builder)
+                                  {
+                                      auto* vkRenderer = static_cast<VulkanBackend*>(Renderer::GetBackend());
+                                      VkImage swapchainImage = vkRenderer->GetSwapchain().GetImage(
+                                          vkRenderer->GetSwapchain().GetCurrentFrameIndex());
+                                      VkImageView swapchainView = vkRenderer->GetSwapchain().GetImageView(
+                                          vkRenderer->GetSwapchain().GetCurrentFrameIndex());
 
-                RG::TextureDesc desc;
-                desc.name   = "Backbuffer";
-                desc.width  = vkRenderer->GetSwapchain().GetExtent().width;
-                desc.height = vkRenderer->GetSwapchain().GetExtent().height;
-                desc.format = RG::TextureFormat::BGRA8_Unorm;
+                                      RG::TextureDesc desc;
+                                      desc.name = "Backbuffer";
+                                      desc.width = vkRenderer->GetSwapchain().GetExtent().width;
+                                      desc.height = vkRenderer->GetSwapchain().GetExtent().height;
+                                      desc.format = RG::TextureFormat::BGRA8_Unorm;
 
-                data.backbuffer = rg.ImportResource(desc,
-                    (void*)swapchainImage, (void*)swapchainView,
-                    RG::ResourceState::Undefined);
+                                      data.backbuffer = rg.ImportResource(desc,
+                                                                          (void*)swapchainImage, (void*)swapchainView,
+                                                                          RG::ResourceState::Undefined);
 
-                data.backbuffer = builder.Write(data.backbuffer);
+                                      data.backbuffer = builder.Write(data.backbuffer);
 
-                if (sceneColor.IsValid())
-                    data.sceneTexture = builder.Read(sceneColor);
-            },
-            [this](ImGuiPassData& data, RG::RenderPassContext& ctx)
-            {
-                m_System.m_FrameDebugger.BeginCapturePass("ImGuiPass", "Backbuffer", false,
-                    { "imgui", 0, VK_CULL_MODE_NONE, VK_POLYGON_MODE_FILL, false, false, false, true });
-                ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), ctx.commandBuffer);
-                m_System.m_FrameDebugger.EndCapturePass();
-            }
+                                      if (sceneColor.IsValid())
+                                          data.sceneTexture = builder.Read(sceneColor);
+                                  },
+                                  [this](ImGuiPassData& data, RG::RenderPassContext& ctx)
+                                  {
+                                      m_System.m_FrameDebugger.BeginCapturePass(
+                                          ctx.passIndex, "ImGuiPass", "Backbuffer", false,
+                                          {
+                                              "imgui", 0, VK_CULL_MODE_NONE, VK_POLYGON_MODE_FILL, false, false, false,
+                                              true
+                                          });
+                                      ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), ctx.commandBuffer);
+                                      m_System.m_FrameDebugger.EndCapturePass();
+                                  }
         );
     }
-
 }
