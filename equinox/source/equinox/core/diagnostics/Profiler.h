@@ -4,7 +4,7 @@
 #if defined(TRACY_ENABLE)
     #include <tracy/Tracy.hpp>
 
-    #define EQN_PROFILE_FRAME(name)             FrameMarkNamed(name)
+    #define EQN_PROFILE_FRAME(name)             FrameMark//Named(name)
     #define EQN_PROFILE_FUNCTION()              ZoneScoped
     #define EQN_PROFILE_SCOPE(name)             ZoneScopedN(name)
     #define EQN_PROFILE_SCOPE_DYNAMIC(name)     ZoneScoped; ZoneName(name.c_str(), name.size())
