@@ -303,7 +303,10 @@ namespace Equinox
             transform.Position = pos;
             transform.Rotation = Math::Degrees(Math::EulerAngles(rot));
             transform.Scale = scl;
-            transform.IsDirty = false;
+            // The world matrix below is written directly to avoid a one-frame lag, but
+            // the cached LocalMatrix is still stale. Mark dirty so the next TransformSystem
+            // pass recomputes it from the new TRS instead of leaving it inconsistent.
+            transform.IsDirty = true;
 
             // Write directly to WorldTransform to avoid one-frame lag
             // (TransformSystem already ran this frame)

@@ -1,9 +1,12 @@
 #pragma once
 
+#include "equinox/core/diagnostics/Log.h"
 #include "equinox/core/types/EquinoxMath.h"
 #include "equinox/scene/Scene.h"
+#include "equinox/scene/components/Transform.h"
 
 #include <entt/entt.hpp>
+#include <vector>
 
 namespace Equinox
 {
@@ -54,6 +57,29 @@ namespace Equinox
         template<typename T>
         bool HasComponent() const {
             return m_Scene->Registry().all_of<T>(m_EntityHandle);
+        }
+
+        // Returns a temporary TransformAccess. Writing through Position/Rotation/Scale
+        // marks the Transform dirty when the view is destroyed. Prefer this over
+        // GetComponent<Transform>() when modifying a Transform from gameplay code.
+        Component::TransformAccess GetTransformView()
+        {
+            EQN_CORE_ASSERT(HasComponent<Component::Transform>(), "Entity does not have a Transform component!");
+            return Component::TransformAccess(GetComponent<Component::Transform>());
+        }
+
+        // Returns every entity in this entity's scene that owns all of the requested
+        // components. Useful for scripts that need to discover other scene entities
+        // without reaching into the raw entt registry.
+        template<typename... Components>
+        std::vector<Entity> GetEntitiesWith() const
+        {
+            EQN_CORE_ASSERT(m_Scene != nullptr, "Entity is not bound to a Scene!");
+            std::vector<Entity> result;
+            auto view = m_Scene->Registry().view<Components...>();
+            for (entt::entity handle : view)
+                result.emplace_back(handle, m_Scene);
+            return result;
         }
 
         template<typename T>

@@ -6,7 +6,6 @@
 #include "equinox/scene/components/Common.h"
 #include "equinox/scene/components/ScriptContainer.h"
 #include "equinox/jobs/JobSystem.h"
-#include "equinox/core/time/Time.h"
 #include "equinox/core/diagnostics/Profiler.h"
 
 namespace Equinox
@@ -18,7 +17,6 @@ namespace Equinox
             Scene* ScenePtr = nullptr;
             entt::registry* Registry = nullptr;
             const std::vector<entt::entity>* Entities = nullptr;
-            f32 DeltaTime = 0.0f;
         };
 
         static void UpdateScriptsJob(JobSystem::JobArgs args)
@@ -50,7 +48,10 @@ namespace Equinox
             for (const auto& script : container.Instances)
             {
                 if (script)
-                    script->OnUpdate(owner, data->DeltaTime);
+                {
+                    script->entity = owner;
+                    script->OnUpdate();
+                }
             }
         }
     }
@@ -118,15 +119,17 @@ namespace Equinox
                 if (!script)
                     continue;
 
+                script->entity = owner;
+
                 if (!script->m_Awoken)
                 {
-                    script->Awake(owner);
+                    script->Awake();
                     script->m_Awoken = true;
                 }
 
                 if (!script->m_Started)
                 {
-                    script->Start(owner);
+                    script->Start();
                     script->m_Started = true;
                 }
             }
@@ -142,7 +145,6 @@ namespace Equinox
         jobData.ScenePtr = scene;
         jobData.Registry = &registry;
         jobData.Entities = &entities;
-        jobData.DeltaTime = Time::DeltaTime();
 
         JobSystem::Counter counter;
         JobSystem::Dispatch(
@@ -180,17 +182,20 @@ namespace Equinox
 
             for (const auto& script : container.Instances)
             {
-                if (script && script->m_Awoken)
+                if (!script)
+                    continue;
+
+                script->entity = owner;
+
+                if (script->m_Awoken)
                 {
-                    script->OnDestroy(owner);
+                    script->OnDestroy();
                 }
+
                 // Clear the latches whether or not Awake ran, so that a script that was
                 // added while paused does not inherit a stale "already started" state.
-                if (script)
-                {
-                    script->m_Awoken = false;
-                    script->m_Started = false;
-                }
+                script->m_Awoken = false;
+                script->m_Started = false;
             }
         }
     }

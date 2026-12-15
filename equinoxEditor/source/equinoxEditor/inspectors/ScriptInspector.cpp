@@ -175,7 +175,7 @@ namespace Equinox
             {
                 Script* script = container.Instances[indexToRemove].get();
                 if (script && !isEditing)
-                    script->OnDestroy(entity);
+                    script->OnDestroy();
 
                 container.Remove(static_cast<size_t>(indexToRemove));
                 if (isEditing)

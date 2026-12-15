@@ -11364,6 +11364,58 @@
         },
         {
             "active": true,
+            "parent": "",
+            "tag": "Cube",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "b002960a-ef42-41c4-9a3d-dc35799ef3d2"
+        },
+        {
+            "active": true,
+            "meshRenderer": {
+                "isSkinned": false,
+                "materialUUID": "b6587418-9ae9-4f0b-9b64-cefa4e84e92c",
+                "meshIndex": 0,
+                "modelUUID": "fd7f6b5d-9d15-4112-9a9f-b682bf62ca40"
+            },
+            "parent": "b002960a-ef42-41c4-9a3d-dc35799ef3d2",
+            "tag": "Cube",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "uuid": "f55fb2b3-1498-44be-8c39-76ead82b4612"
+        },
+        {
+            "active": true,
             "camera": {
                 "farClip": 1000.0,
                 "nearClip": 0.009999999776482582,
@@ -11373,13 +11425,21 @@
                 "projection": 0,
                 "verticalFOV": 45.0
             },
-            "parent": "",
+            "parent": "b002960a-ef42-41c4-9a3d-dc35799ef3d2",
+            "scripts": [
+                {
+                    "properties": {
+                        "MoveSpeed": 25.0
+                    },
+                    "type": "PlayerControllerScript"
+                }
+            ],
             "tag": "Camera",
             "transform": {
                 "position": [
                     2.3399999141693115,
-                    22.42462730407715,
-                    55.330665588378906
+                    123.17398071289063,
+                    16.784048080444336
                 ],
                 "rotation": [
                     0.0,

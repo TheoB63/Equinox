@@ -122,7 +122,14 @@ namespace Equinox
         const std::filesystem::path assembliesDir = projectRoot / "Library" / "ScriptAssemblies";
 
         std::vector<std::filesystem::path> candidates;
-        candidates.push_back(projectRoot / "Library" / "ScriptBuild" / "bin" / config / "ProjectScripts.dll");
+
+        // Layout produced by the Premake script project: the DLL lives in
+        // <workspace>/bin/<system>-<arch>/<config>/ProjectScripts/ProjectScripts.dll.
+        // The project root can be either the workspace root or a project subfolder,
+        // so probe both before falling back to the legacy locations.
+        candidates.push_back(projectRoot / "bin" / "windows-x86_64" / config / "ProjectScripts" / "ProjectScripts.dll");
+        candidates.push_back(projectRoot.parent_path() / "bin" / "windows-x86_64" / config / "ProjectScripts" / "ProjectScripts.dll");
+        candidates.push_back(projectRoot / "bin" / config / "ProjectScripts.dll");
 
         wchar_t exePath[MAX_PATH]{};
         if (GetModuleFileNameW(nullptr, exePath, MAX_PATH) > 0)

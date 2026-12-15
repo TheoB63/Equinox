@@ -11,7 +11,11 @@
 #include <Windows.h>
 #endif
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
+#include <cstdlib>
+#include <fstream>
 #include <mutex>
 #include <sstream>
 
@@ -31,12 +35,18 @@ namespace Equinox
             {
                 switch (c)
                 {
-                case '&':  out += "&amp;";  break;
-                case '<':  out += "&lt;";   break;
-                case '>':  out += "&gt;";   break;
-                case '"':  out += "&quot;"; break;
-                case '\'': out += "&apos;"; break;
-                default:   out += c;        break;
+                case '&': out += "&amp;";
+                    break;
+                case '<': out += "&lt;";
+                    break;
+                case '>': out += "&gt;";
+                    break;
+                case '"': out += "&quot;";
+                    break;
+                case '\'': out += "&apos;";
+                    break;
+                default: out += c;
+                    break;
                 }
             }
             return out;
@@ -152,7 +162,8 @@ namespace Equinox
         // 1. Locate vswhere.exe (same mechanism as scripts/build/build_windows.bat)
         std::vector<std::filesystem::path> vswhereCandidates;
         if (const char* pf86 = std::getenv("ProgramFiles(x86)"))
-            vswhereCandidates.emplace_back(std::filesystem::path(pf86) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe");
+            vswhereCandidates.emplace_back(
+                std::filesystem::path(pf86) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe");
         vswhereCandidates.emplace_back("C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe");
 
         for (const auto& vswhere : vswhereCandidates)
@@ -285,31 +296,6 @@ namespace Equinox
         return true;
     }
 
-    std::string ScriptCompiler::DetectPlatformToolset(const std::filesystem::path& engineRoot)
-    {
-        const std::filesystem::path eqnVcxproj = engineRoot / "Equinox.vcxproj";
-        std::error_code ec;
-        if (std::filesystem::exists(eqnVcxproj, ec))
-        {
-            std::ifstream file(eqnVcxproj);
-            std::string line;
-            const std::string openTag = "<PlatformToolset>";
-            const std::string closeTag = "</PlatformToolset>";
-            while (std::getline(file, line))
-            {
-                auto pos = line.find(openTag);
-                if (pos != std::string::npos)
-                {
-                    pos += openTag.size();
-                    auto end = line.find(closeTag, pos);
-                    if (end != std::string::npos && end > pos)
-                        return line.substr(pos, end - pos);
-                }
-            }
-        }
-        return "$(DefaultPlatformToolset)";
-    }
-
     void ScriptCompiler::GenerateRegistryCpp(
         const std::vector<std::filesystem::path>& headerFiles,
         const std::filesystem::path& outputCppPath)
@@ -324,7 +310,8 @@ namespace Equinox
             out << "#include \"" << header.generic_string() << "\"\n";
         }
 
-        out << "\nextern \"C\" __declspec(dllexport) void Equinox_BindEngineContext(const Equinox::ScriptEngineContext* ctx)\n"
+        out <<
+            "\nextern \"C\" __declspec(dllexport) void Equinox_BindEngineContext(const Equinox::ScriptEngineContext* ctx)\n"
             << "{\n"
             << "    if (!ctx)\n"
             << "        return;\n"
@@ -350,187 +337,50 @@ namespace Equinox
         WriteFileIfChanged(outputCppPath, out.str());
     }
 
-    bool ScriptCompiler::GenerateVcxproj(
-        const std::filesystem::path& engineRoot,
-        const std::filesystem::path& vcxprojPath,
-        const std::filesystem::path& generatedCppPath,
-        const std::vector<std::filesystem::path>& headerFiles,
-        const std::vector<std::filesystem::path>& sourceFiles,
-        std::string& outError)
+    bool ScriptCompiler::GenerateRuntimeProject(
+        const std::filesystem::path& sourceProjectPath,
+        const std::filesystem::path& runtimeProjectPath,
+        const std::vector<std::filesystem::path>& sourceFiles)
     {
-        const std::string config = GetHostBuildConfiguration();
-        const bool isDebug = (config == "Debug");
-        const bool isDist  = (config == "Dist");
-        const std::filesystem::path workspaceRoot = engineRoot.parent_path();
-        const std::string toolset = DetectPlatformToolset(engineRoot);
-
-        // Locate directory containing prebuilt engine static libs (next to running exe or under workspace/bin)
-        std::vector<std::filesystem::path> binSearchRoots;
-#ifdef _WIN32
-        wchar_t exeBuf[MAX_PATH]{};
-        if (GetModuleFileNameW(nullptr, exeBuf, MAX_PATH) > 0)
-        {
-            // <Workspace>/bin/windows-x86_64/<Config>/EquinoxApp/EquinoxApp.exe -> parent.parent = <Config> root
-            const auto exeDir = std::filesystem::path(exeBuf).parent_path();
-            if (exeDir.has_parent_path())
-                binSearchRoots.push_back(exeDir.parent_path());
-        }
-#endif
-        binSearchRoots.push_back(workspaceRoot / "bin" / "windows-x86_64" / config);
-        binSearchRoots.push_back(engineRoot / "extern" / "bin" / "windows-x86_64" / config);
-
-        auto findStaticLib = [&](const char* libFolder, const char* libFile) -> std::filesystem::path
-        {
-            std::error_code ec;
-            for (const auto& root : binSearchRoots)
-            {
-                auto candidate = root / libFolder / libFile;
-                if (std::filesystem::exists(candidate, ec))
-                    return std::filesystem::absolute(candidate, ec);
-            }
-            return {};
-        };
-
-        const auto equinoxLib = findStaticLib("Equinox", "Equinox.lib");
-        if (equinoxLib.empty())
-        {
-            outError = "Equinox.lib not found for configuration '" + config +
-                       "'. Build the Equinox engine solution once before compiling scripts.";
+        std::ifstream sourceFile(sourceProjectPath, std::ios::binary);
+        if (!sourceFile.is_open())
             return false;
-        }
 
-        std::vector<std::filesystem::path> linkLibs = { equinoxLib };
-        const std::pair<const char*, const char*> optionalStaticLibs[] = {
-            { "Tracy",       "Tracy.lib"       },
-            { "glm",         "glm.lib"         },
-            { "glfw",        "glfw.lib"        },
-            { "glad",        "glad.lib"        },
-            { "imgui",       "imgui.lib"       },
-            { "imguizmo",    "imguizmo.lib"    },
-            { "spirv-cross", "spirv-cross.lib" },
-            { "assimp",      "assimp.lib"      },
-        };
+        std::ostringstream sourceBuffer;
+        sourceBuffer << sourceFile.rdbuf();
+        std::string project = sourceBuffer.str();
 
-        for (const auto& [folder, file] : optionalStaticLibs)
+        // Keep the Premake settings, but compile only the active project's sources.
+        const std::string generatedName = "ProjectScripts.generated.cpp";
+        const size_t marker = project.find(generatedName);
+        if (marker == std::string::npos)
+            return false;
+        project.replace(marker, generatedName.size(), "ProjectScripts.runtime.generated.cpp");
+
+        const std::string samplePrefix = R"(<ClCompile Include="samples\assets\scripts\)";
+        for (size_t start = project.find(samplePrefix); start != std::string::npos;
+             start = project.find(samplePrefix, start))
         {
-            auto found = findStaticLib(folder, file);
-            if (!found.empty())
-                linkLibs.push_back(found);
+            const size_t end = project.find("/>", start);
+            if (end == std::string::npos)
+                return false;
+            project.erase(start, end + 2 - start);
         }
 
-        // Include directories matching equinox/premake5.lua
-        const std::vector<std::filesystem::path> includeDirs = {
-            engineRoot / "source",
-            engineRoot / "extern" / "source",
-            engineRoot / "extern" / "config-headers",
-            engineRoot / "extern" / "source" / "assimp" / "include",
-            engineRoot / "extern" / "source" / "glad" / "include",
-            engineRoot / "extern" / "source" / "glfw" / "include",
-            engineRoot / "extern" / "source" / "glm",
-            engineRoot / "extern" / "source" / "imgui",
-            engineRoot / "extern" / "source" / "imguizmo",
-            engineRoot / "extern" / "source" / "spdlog" / "include",
-            engineRoot / "extern" / "source" / "tracy" / "public",
-            engineRoot / "extern" / "source" / "vulkan" / "include",
-            engineRoot / "extern" / "source" / "spirv-cross",
-        };
+        const size_t projectEnd = project.rfind("</Project>");
+        if (projectEnd == std::string::npos)
+            return false;
+        std::string additions = "  <ItemGroup>\n";
+        for (const auto& source : sourceFiles)
+            additions += "    <ClCompile Include=\"" + XmlEscape(source.generic_string()) + "\" />\n";
+        additions += "  </ItemGroup>\n";
+        project.insert(projectEnd, additions);
 
-        std::string includesJoined;
-        for (const auto& inc : includeDirs)
-            includesJoined += XmlEscape(inc.generic_string()) + ";";
-        includesJoined += "%(AdditionalIncludeDirectories)";
+        std::ofstream runtimeFile(runtimeProjectPath, std::ios::binary | std::ios::trunc);
+        if (!runtimeFile.is_open())
+            return false;
 
-        std::string libsJoined;
-        for (const auto& lib : linkLibs)
-            libsJoined += "\"" + XmlEscape(lib.generic_string()) + "\";";
-        libsJoined += "vulkan-1.lib;shaderc_shared.lib;ws2_32.lib;dbghelp.lib;%(AdditionalDependencies)";
-
-        std::string libDirsJoined = XmlEscape((engineRoot / "extern" / "source" / "vulkan" / "lib").generic_string()) + ";";
-        if (const char* vkSdk = std::getenv("VULKAN_SDK"))
-            libDirsJoined += XmlEscape((std::filesystem::path(vkSdk) / "Lib").generic_string()) + ";";
-        libDirsJoined += "%(AdditionalLibraryDirectories)";
-
-        std::string defines = "GLFW_INCLUDE_NONE;FMT_HEADER_ONLY=1;EQUINOX_SPIRV_CROSS_ENABLED=1;SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS;";
-        if (isDebug)
-            defines += "DEBUG;TRACY_ENABLE;TRACY_FIBERS;";
-        else if (isDist)
-            defines += "DIST;";
-        else
-            defines += "RELEASE;TRACY_ENABLE;TRACY_FIBERS;";
-        defines += "%(PreprocessorDefinitions)";
-
-        std::ostringstream xml;
-        xml << "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
-            << "<Project DefaultTargets=\"Build\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n"
-            << "  <ItemGroup Label=\"ProjectConfigurations\">\n"
-            << "    <ProjectConfiguration Include=\"" << config << "|x64\">\n"
-            << "      <Configuration>" << config << "</Configuration>\n"
-            << "      <Platform>x64</Platform>\n"
-            << "    </ProjectConfiguration>\n"
-            << "  </ItemGroup>\n"
-            << "  <PropertyGroup Label=\"Globals\">\n"
-            << "    <ProjectGuid>{D6B12A94-82E5-4B9E-9A41-7C8B5E20A411}</ProjectGuid>\n"
-            << "    <Keyword>Win32Proj</Keyword>\n"
-            << "    <RootNamespace>ProjectScripts</RootNamespace>\n"
-            << "    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>\n"
-            << "  </PropertyGroup>\n"
-            << "  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.Default.props\" />\n"
-            << "  <PropertyGroup Label=\"Configuration\">\n"
-            << "    <ConfigurationType>DynamicLibrary</ConfigurationType>\n"
-            << "    <UseDebugLibraries>" << (isDebug ? "true" : "false") << "</UseDebugLibraries>\n"
-            << "    <CharacterSet>Unicode</CharacterSet>\n"
-            << "    <PlatformToolset>" << XmlEscape(toolset) << "</PlatformToolset>\n"
-            << "  </PropertyGroup>\n"
-            << "  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.props\" />\n"
-            << "  <PropertyGroup>\n"
-            << "    <LinkIncremental>false</LinkIncremental>\n"
-            << "    <OutDir>$(ProjectDir)bin\\" << config << "\\</OutDir>\n"
-            << "    <IntDir>$(ProjectDir)obj\\" << config << "\\</IntDir>\n"
-            << "    <TargetName>ProjectScripts</TargetName>\n"
-            << "    <TargetExt>.dll</TargetExt>\n"
-            << "    <PdbOutputFile Condition=\"'$(PdbOutputFile)'==''\">$(OutDir)ProjectScripts.pdb</PdbOutputFile>\n"
-            << "  </PropertyGroup>\n"
-            << "  <ItemDefinitionGroup>\n"
-            << "    <ClCompile>\n"
-            << "      <PrecompiledHeader>NotUsing</PrecompiledHeader>\n"
-            << "      <WarningLevel>Level3</WarningLevel>\n"
-            << "      <PreprocessorDefinitions>" << defines << "</PreprocessorDefinitions>\n"
-            << "      <AdditionalIncludeDirectories>" << includesJoined << "</AdditionalIncludeDirectories>\n"
-            << "      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>\n"
-            << "      <Optimization>" << (isDebug ? "Disabled" : "Full") << "</Optimization>\n"
-            << "      <RuntimeLibrary>" << (isDebug ? "MultiThreadedDebugDLL" : "MultiThreadedDLL") << "</RuntimeLibrary>\n"
-            << "      <MultiProcessorCompilation>true</MultiProcessorCompilation>\n"
-            << "      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>\n"
-            << "      <LanguageStandard>stdcpp20</LanguageStandard>\n"
-            << "    </ClCompile>\n"
-            << "    <Link>\n"
-            << "      <SubSystem>Windows</SubSystem>\n"
-            << "      <GenerateDebugInformation>true</GenerateDebugInformation>\n"
-            << "      <ProgramDatabaseFile>$(PdbOutputFile)</ProgramDatabaseFile>\n"
-            << "      <AdditionalLibraryDirectories>" << libDirsJoined << "</AdditionalLibraryDirectories>\n"
-            << "      <AdditionalDependencies>" << libsJoined << "</AdditionalDependencies>\n"
-            << "    </Link>\n"
-            << "  </ItemDefinitionGroup>\n"
-            << "  <ItemGroup>\n"
-            << "    <ClCompile Include=\"" << XmlEscape(generatedCppPath.generic_string()) << "\" />\n";
-
-        for (const auto& cpp : sourceFiles)
-            xml << "    <ClCompile Include=\"" << XmlEscape(cpp.generic_string()) << "\" />\n";
-
-        xml << "  </ItemGroup>\n";
-
-        if (!headerFiles.empty())
-        {
-            xml << "  <ItemGroup>\n";
-            for (const auto& hdr : headerFiles)
-                xml << "    <ClInclude Include=\"" << XmlEscape(hdr.generic_string()) << "\" />\n";
-            xml << "  </ItemGroup>\n";
-        }
-
-        xml << "  <Import Project=\"$(VCTargetsPath)\\Microsoft.Cpp.targets\" />\n"
-            << "</Project>\n";
-
-        WriteFileIfChanged(vcxprojPath, xml.str());
+        runtimeFile.write(project.data(), static_cast<std::streamsize>(project.size()));
         return true;
     }
 
@@ -606,7 +456,9 @@ namespace Equinox
                             diag.Line = static_cast<u32>(std::stoul(coords));
                         }
                     }
-                    catch (...) {}
+                    catch (...)
+                    {
+                    }
                 }
                 else
                 {
@@ -652,27 +504,47 @@ namespace Equinox
         const auto startTime = Clock::now();
 
         ScriptCompileResult result;
+        std::error_code ec;
 
 #ifndef _WIN32
         result.RawOutput = "Runtime C++ MSBuild compilation is only supported on Windows.";
-        result.Diagnostics.push_back({ {}, 0, 0, "PLATFORM", result.RawOutput, true });
+        result.Diagnostics.push_back({{}, 0, 0, "PLATFORM", result.RawOutput, true});
         return result;
 #else
         const std::filesystem::path msbuild = FindMSBuildPath();
         if (msbuild.empty())
         {
-            result.RawOutput = "MSBuild.exe could not be located via vswhere.exe or PATH. Make sure Visual Studio (Desktop development with C++) is installed.";
-            result.Diagnostics.push_back({ {}, 0, 0, "MSBUILD", result.RawOutput, true });
+            result.RawOutput =
+                "MSBuild.exe could not be located via vswhere.exe or PATH. Make sure Visual Studio (Desktop development with C++) is installed.";
+            result.Diagnostics.push_back({{}, 0, 0, "MSBUILD", result.RawOutput, true});
             return result;
         }
 
-        const std::filesystem::path scriptsDir = projectRoot / "assets" / "scripts";
-        const std::filesystem::path buildDir = projectRoot / "Library" / "ScriptBuild";
-        const std::filesystem::path assembliesDir = projectRoot / "Library" / "ScriptAssemblies";
+        // The caller may pass either the engine directory or the workspace root that
+        // directly contains ProjectScripts.vcxproj. Detect which one was supplied.
+        std::filesystem::path workspaceRoot = engineRoot.lexically_normal();
+        while (!std::filesystem::exists(workspaceRoot / "ProjectScripts.vcxproj", ec))
+        {
+            const auto parent = workspaceRoot.parent_path();
+            if (parent.empty() || parent == workspaceRoot)
+                break;
 
-        std::error_code ec;
-        std::filesystem::create_directories(buildDir, ec);
-        std::filesystem::create_directories(assembliesDir, ec);
+            workspaceRoot = parent;
+        }
+
+        const std::filesystem::path scriptsDir = projectRoot / "assets" / "scripts";
+        const std::filesystem::path sourceProjectPath = workspaceRoot / "ProjectScripts.vcxproj";
+        const std::filesystem::path runtimeProjectPath = workspaceRoot / "ProjectScripts.runtime.vcxproj";
+        const std::filesystem::path generatedCppPath =
+            workspaceRoot / "bin-int" / "Generated" / "ProjectScripts.runtime.generated.cpp";
+
+        if (!std::filesystem::exists(sourceProjectPath, ec))
+        {
+            result.RawOutput = "Premake-generated ProjectScripts.vcxproj was not found at '" +
+                sourceProjectPath.string() + "'. Run premake (premake5.lua) before compiling scripts.";
+            result.Diagnostics.push_back({sourceProjectPath, 0, 0, "CONFIG", result.RawOutput, true});
+            return result;
+        }
 
         std::vector<std::filesystem::path> headerFiles;
         std::vector<std::filesystem::path> sourceFiles;
@@ -686,7 +558,8 @@ namespace Equinox
                     continue;
 
                 std::string ext = entry.path().extension().string();
-                std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+                std::transform(ext.begin(), ext.end(), ext.begin(),
+                               [](unsigned char c) { return (char)std::tolower(c); });
 
                 if (ext == ".h" || ext == ".hpp")
                     headerFiles.push_back(std::filesystem::absolute(entry.path(), ec));
@@ -698,38 +571,35 @@ namespace Equinox
         std::sort(headerFiles.begin(), headerFiles.end());
         std::sort(sourceFiles.begin(), sourceFiles.end());
 
-        const std::filesystem::path generatedCppPath = std::filesystem::absolute(buildDir / "ProjectScripts.generated.cpp", ec);
-        const std::filesystem::path vcxprojPath = std::filesystem::absolute(buildDir / "ProjectScripts.vcxproj", ec);
-
         GenerateRegistryCpp(headerFiles, generatedCppPath);
 
-        std::string genError;
-        if (!GenerateVcxproj(engineRoot, vcxprojPath, generatedCppPath, headerFiles, sourceFiles, genError))
+        // The Premake project is regenerated only when project files change. A script
+        // added through the editor is header-only by convention and is picked up by the
+        // registry; a .cpp companion is appended to this temporary runtime copy.
+        if (!GenerateRuntimeProject(sourceProjectPath, runtimeProjectPath, sourceFiles))
         {
-            result.RawOutput = genError;
-            result.Diagnostics.push_back({ vcxprojPath, 0, 0, "CONFIG", genError, true });
+            result.RawOutput = "Failed to create a runtime copy of the Premake script project.";
+            result.Diagnostics.push_back({sourceProjectPath, 0, 0, "CONFIG", result.RawOutput, true});
             return result;
         }
 
         const std::string config = GetHostBuildConfiguration();
-        const std::filesystem::path pdbPath = std::filesystem::absolute(
-            assembliesDir / ("ProjectScripts_" + std::to_string(buildEpoch) + ".pdb"), ec);
+        const std::filesystem::path outDllPath =
+            workspaceRoot / "bin" / "windows-x86_64" / config / "ProjectScripts" / "ProjectScripts.dll";
 
-        // Delete existing DLL in build output before invoking MSBuild so link.exe ALWAYS
-        // emits a fresh binary embedding the new epoch's PDB path (never locked because
-        // LoadLibraryW only ever opens copies in Library/ScriptAssemblies/).
-        const std::filesystem::path outDllPath = buildDir / "bin" / config / "ProjectScripts.dll";
         if (std::filesystem::exists(outDllPath, ec))
             std::filesystem::remove(outDllPath, ec);
 
-        std::wstring cmd = L"\"" + msbuild.wstring() + L"\" \"" + vcxprojPath.wstring() +
+        std::wstring cmd = L"\"" + msbuild.wstring() + L"\" \"" + runtimeProjectPath.wstring() +
             L"\" /t:Build /p:Configuration=" + std::wstring(config.begin(), config.end()) +
-            L" /p:Platform=x64 /p:PdbOutputFile=\"" + pdbPath.wstring() +
-            L"\" /m /nologo /v:minimal";
+            L" /p:Platform=x64 /p:BuildProjectReferences=false /m /nologo /v:minimal";
 
         i32 exitCode = -1;
         std::string rawOutput;
-        const bool launched = RunProcessCaptureOutput(cmd, buildDir, rawOutput, exitCode);
+        const bool launched = RunProcessCaptureOutput(cmd, workspaceRoot, rawOutput, exitCode);
+
+        std::error_code cleanupError;
+        std::filesystem::remove(runtimeProjectPath, cleanupError);
 
         const auto endTime = Clock::now();
         result.DurationSeconds = std::chrono::duration<f32>(endTime - startTime).count();
@@ -739,7 +609,7 @@ namespace Equinox
         if (!launched)
         {
             result.RawOutput = "Failed to launch MSBuild.exe process.";
-            result.Diagnostics.push_back({ msbuild, 0, 0, "PROCESS", result.RawOutput, true });
+            result.Diagnostics.push_back({msbuild, 0, 0, "PROCESS", result.RawOutput, true});
             return result;
         }
 
@@ -749,7 +619,7 @@ namespace Equinox
         {
             result.Success = true;
             result.BuiltDllPath = outDllPath;
-            result.BuiltPdbPath = pdbPath;
+            result.BuiltPdbPath = outDllPath.parent_path() / "ProjectScripts.pdb";
         }
         else
         {
@@ -757,8 +627,10 @@ namespace Equinox
             if (result.GetErrorCount() == 0)
             {
                 result.Diagnostics.push_back({
-                    vcxprojPath, 0, 0, "BUILD",
-                    rawOutput.empty() ? "MSBuild failed with exit code " + std::to_string(exitCode) : TrimString(rawOutput),
+                    sourceProjectPath, 0, 0, "BUILD",
+                    rawOutput.empty()
+                        ? "MSBuild failed with exit code " + std::to_string(exitCode)
+                        : TrimString(rawOutput),
                     true
                 });
             }

@@ -1,9 +1,6 @@
 #pragma once
 
-#include "equinox/scripting/Script.h"
-#include "equinox/scripting/ScriptReflection.h"
-#include "equinox/scene/Entity.h"
-#include "equinox/scene/components/Transform.h"
+#include "equinox/scripting/ScriptApi.h"
 
 #include <cmath>
 
@@ -31,21 +28,20 @@ namespace ProjectScripts
         Equinox::Vec3 m_StartPosition = Equinox::Vec3(0.0f);
 
     public:
-        void Awake(Equinox::Entity owner) override
+        void Awake() override
         {
-            if (owner.HasComponent<Equinox::Component::Transform>())
-                m_StartPosition = owner.GetComponent<Equinox::Component::Transform>().Position;
+            if (this->entity.HasComponent<Equinox::Component::Transform>())
+                m_StartPosition = this->entity.GetComponent<Equinox::Component::Transform>().Position;
         }
 
-        void OnUpdate(Equinox::Entity owner, Equinox::f32 deltaTime) override
+        void OnUpdate() override
         {
-            if (!owner.HasComponent<Equinox::Component::Transform>())
+            if (!this->entity.HasComponent<Equinox::Component::Transform>())
                 return;
 
-            m_Time += deltaTime;
+            auto&& transform = this->entity.GetTransformView();
+            m_Time += Equinox::Time::DeltaTime();
             const Equinox::f32 offset = std::sin(m_Time * FrequencyHz * 6.28318530718f) * Amplitude;
-
-            auto& transform = owner.GetComponent<Equinox::Component::Transform>();
             transform.Position = m_StartPosition + m_Axis * offset;
         }
     };

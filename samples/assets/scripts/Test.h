@@ -1,9 +1,6 @@
 #pragma once
 
-#include "equinox/scripting/Script.h"
-#include "equinox/scripting/ScriptReflection.h"
-#include "equinox/scene/Entity.h"
-#include "equinox/scene/components/Transform.h"
+#include "equinox/scripting/ScriptApi.h"
 
 namespace ProjectScripts
 {
@@ -26,30 +23,28 @@ namespace ProjectScripts
         Equinox::f32 m_ElapsedTime = 0.0f;
 
     public:
-        void Awake(Equinox::Entity owner) override
+        void Awake() override
         {
-            // Called once when the script is first initialized
+            // Called once when the script is first initialized.
         }
 
-        void Start(Equinox::Entity owner) override
+        void Start() override
         {
-            // Called once before the first OnUpdate
+            // Called once before the first OnUpdate.
         }
 
-        void OnUpdate(Equinox::Entity owner, Equinox::f32 deltaTime) override
+        void OnUpdate() override
         {
-            m_ElapsedTime += deltaTime;
-            if (!owner.HasComponent<Equinox::Component::Transform>())
-                return;
+            auto&& transform = this->entity.GetTransformView();
+            m_ElapsedTime += Equinox::Time::DeltaTime();
 
-            auto& transform = owner.GetComponent<Equinox::Component::Transform>();
             const Equinox::f32 dir = m_Reverse ? -1.0f : 1.0f;
-            transform.Rotation.y += RotationSpeed * dir * deltaTime;
+            transform.Rotation.y += RotationSpeed * dir * Equinox::Time::DeltaTime();
         }
 
-        void OnDestroy(Equinox::Entity owner) override
+        void OnDestroy() override
         {
-            // Called when the script/entity is destroyed or Play Mode stops
+            // Called when the script/entity is destroyed or Play Mode stops.
         }
     };
 }
