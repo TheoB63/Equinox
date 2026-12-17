@@ -26,7 +26,8 @@ namespace Equinox
         // deletion), so in-flight command buffers must have finished first.
         WaitForGPU();
         MaterialSystem::Shutdown();
-        if (s_Backend) {
+        if (s_Backend)
+        {
             s_Backend->Shutdown();
             s_Backend.reset();
         }
@@ -47,9 +48,9 @@ namespace Equinox
         s_FrameData = frameData;
     }
 
-    void Renderer::BeginFrame(u64 frameIndex)
+    bool Renderer::BeginFrame(u64 frameIndex)
     {
-        s_Backend->AcquireImage(frameIndex);
+        return s_Backend->AcquireImage(frameIndex);
     }
 
     void Renderer::EndFrame()
@@ -65,7 +66,7 @@ namespace Equinox
     void* Renderer::BeginPrimaryCmd(u64 frameIndex)
     {
         VkCommandBuffer primaryCmd = (VkCommandBuffer)s_Backend->GetFrameCommandBuffer(frameIndex);
-        VkCommandBufferBeginInfo beginInfo{ VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
+        VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
         beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
         vkBeginCommandBuffer(primaryCmd, &beginInfo);
         return primaryCmd;
@@ -78,24 +79,8 @@ namespace Equinox
 
     void Renderer::EndPrimaryCmdAndSubmit(void* cmd, u64 frameIndex)
     {
+        // Present transition is RG-driven, ImGuiPass imports the backbuffer with finalState=Present.
         VkCommandBuffer primaryCmd = (VkCommandBuffer)cmd;
-
-        // Present Barrier for Swapchain Image
-        auto* vkBackend = static_cast<VulkanBackend*>(s_Backend.get());
-        VkImage swapchainImage = vkBackend->GetSwapchain().GetImage(vkBackend->GetSwapchain().GetCurrentFrameIndex());
-
-        VkImageMemoryBarrier barrier{ VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER };
-        barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-        barrier.dstAccessMask = 0;
-        barrier.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        barrier.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-        barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-        barrier.image = swapchainImage;
-        barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-
-        vkCmdPipelineBarrier(primaryCmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
-
         vkEndCommandBuffer(primaryCmd);
         s_Backend->SubmitFrame(frameIndex, primaryCmd);
     }

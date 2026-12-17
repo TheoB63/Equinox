@@ -8,7 +8,11 @@
 
 namespace Equinox
 {
-    namespace RG { class RenderGraph; }
+    namespace RG
+    {
+        class RenderGraph;
+    }
+
     class GPUTimerPool;
 
     class Renderer
@@ -24,10 +28,10 @@ namespace Equinox
         // Frame management — Renderer uses FrameData owned by App
         static void SetFrameData(FrameData* frameData);
 
-        // New Frame Logic
-        static void BeginFrame(u64 frameIndex);
+        // false = skip this frame (caller yields + retries).
+        static bool BeginFrame(u64 frameIndex);
         static void EndFrame();
-        
+
         // Single-graph convenience: Begin + Record + End in one call.
         static void ExecuteGraph(RG::RenderGraph& graph, u64 frameIndex, GPUTimerPool* timers = nullptr);
 
@@ -37,8 +41,8 @@ namespace Equinox
         //     for (view : views) Renderer::RecordGraph(cmd, rg, timers);
         //     Renderer::EndPrimaryCmdAndSubmit(cmd, frameIndex);
         static void* BeginPrimaryCmd(u64 frameIndex);
-        static void  RecordGraph(void* cmd, RG::RenderGraph& graph, GPUTimerPool* timers = nullptr);
-        static void  EndPrimaryCmdAndSubmit(void* cmd, u64 frameIndex);
+        static void RecordGraph(void* cmd, RG::RenderGraph& graph, GPUTimerPool* timers = nullptr);
+        static void EndPrimaryCmdAndSubmit(void* cmd, u64 frameIndex);
 
         static void OnResize(u32 width, u32 height);
 

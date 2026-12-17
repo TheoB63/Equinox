@@ -13,13 +13,13 @@ namespace Equinox
         VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
         VkDebugUtilsMessageTypeFlagsEXT messageType,
         const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
-        void* pUserData) 
+        void* pUserData)
     {
         if (messageSeverity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
             EQN_CORE_ERROR("Validation Layer: {0}", pCallbackData->pMessage);
         else if (messageSeverity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
             EQN_CORE_WARN("Validation Layer: {0}", pCallbackData->pMessage);
-        
+
         return VK_FALSE;
     }
 
@@ -28,7 +28,7 @@ namespace Equinox
         EQN_CORE_ASSERT(!s_Instance, "VulkanContext already initialized!");
         s_Instance = EQN_NEW(Memory::Category::Rendering, VulkanContext);
         s_Instance->m_WindowHandle = windowHandle;
-        
+
         s_Instance->CreateInstance();
         s_Instance->SetupDebugMessenger();
         s_Instance->PickPhysicalDevice();
@@ -43,13 +43,7 @@ namespace Equinox
     {
         if (!s_Instance) return;
 
-        // Flush all deletion queues
-        for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-            for (auto& func : s_Instance->m_DeletionQueues[i].deletors) {
-                func();
-            }
-            s_Instance->m_DeletionQueues[i].deletors.clear();
-        }
+        s_Instance->FlushAllDeletionQueues();
 
         s_Instance->m_ResourceCache.Shutdown();
         s_Instance->m_BindlessSet.Shutdown();
@@ -58,13 +52,15 @@ namespace Equinox
         vkDestroyCommandPool(s_Instance->m_Device, s_Instance->m_CommandPool, nullptr);
         vkDestroyDevice(s_Instance->m_Device, nullptr);
 
-        if (s_Instance->m_EnableValidationLayers) {
-            auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(s_Instance->m_Instance, "vkDestroyDebugUtilsMessengerEXT");
+        if (s_Instance->m_EnableValidationLayers)
+        {
+            auto func = (PFN_vkDestroyDebugUtilsMessengerEXT)vkGetInstanceProcAddr(
+                s_Instance->m_Instance, "vkDestroyDebugUtilsMessengerEXT");
             if (func) func(s_Instance->m_Instance, s_Instance->m_DebugMessenger, nullptr);
         }
 
         vkDestroyInstance(s_Instance->m_Instance, nullptr);
-        
+
         EQN_DELETE(Memory::Category::Rendering, s_Instance);
     }
 
@@ -76,7 +72,8 @@ namespace Equinox
 
     void VulkanContext::CreateInstance()
     {
-        if (m_EnableValidationLayers && !CheckValidationLayerSupport()) {
+        if (m_EnableValidationLayers && !CheckValidationLayerSupport())
+        {
             EQN_CORE_ERROR("Validation layers requested, but not available!");
             m_EnableValidationLayers = false;
         }
@@ -98,7 +95,8 @@ namespace Equinox
         const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
         std::vector<const char*> extensions(glfwExtensions, glfwExtensions + glfwExtensionCount);
 
-        if (m_EnableValidationLayers) {
+        if (m_EnableValidationLayers)
+        {
             extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
         }
 
@@ -106,14 +104,18 @@ namespace Equinox
         createInfo.ppEnabledExtensionNames = extensions.data();
 
         // Layers
-        if (m_EnableValidationLayers) {
+        if (m_EnableValidationLayers)
+        {
             createInfo.enabledLayerCount = static_cast<uint32_t>(m_ValidationLayers.size());
             createInfo.ppEnabledLayerNames = m_ValidationLayers.data();
-        } else {
+        }
+        else
+        {
             createInfo.enabledLayerCount = 0;
         }
 
-        if (vkCreateInstance(&createInfo, nullptr, &m_Instance) != VK_SUCCESS) {
+        if (vkCreateInstance(&createInfo, nullptr, &m_Instance) != VK_SUCCESS)
+        {
             EQN_CORE_CRITICAL("Failed to create Vulkan instance!");
         }
     }
@@ -124,49 +126,90 @@ namespace Equinox
 
         VkDebugUtilsMessengerCreateInfoEXT createInfo{};
         createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
-        createInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT | 
-                                     VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | 
-                                     VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-        createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | 
-                                 VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | 
-                                 VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+        createInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+        createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
         createInfo.pfnUserCallback = DebugCallback;
 
-        auto func = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(m_Instance, "vkCreateDebugUtilsMessengerEXT");
-        if (func) {
+        auto func = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(
+            m_Instance, "vkCreateDebugUtilsMessengerEXT");
+        if (func)
+        {
             func(m_Instance, &createInfo, nullptr, &m_DebugMessenger);
         }
+    }
+
+    // Renderer baseline: VK_KHR_swapchain + a graphics queue family.
+    static bool DeviceMeetsBaseline(VkPhysicalDevice device)
+    {
+        u32 extCount = 0;
+        vkEnumerateDeviceExtensionProperties(device, nullptr, &extCount, nullptr);
+        std::vector<VkExtensionProperties> extensions(extCount);
+        vkEnumerateDeviceExtensionProperties(device, nullptr, &extCount, extensions.data());
+
+        bool hasSwapchain = false;
+        for (const auto& ext : extensions)
+        {
+            if (strcmp(ext.extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0)
+            {
+                hasSwapchain = true;
+                break;
+            }
+        }
+        if (!hasSwapchain) return false;
+
+        u32 famCount = 0;
+        vkGetPhysicalDeviceQueueFamilyProperties(device, &famCount, nullptr);
+        std::vector<VkQueueFamilyProperties> families(famCount);
+        vkGetPhysicalDeviceQueueFamilyProperties(device, &famCount, families.data());
+        for (const auto& f : families)
+            if (f.queueFlags & VK_QUEUE_GRAPHICS_BIT) return true;
+
+        return false;
     }
 
     void VulkanContext::PickPhysicalDevice()
     {
         uint32_t deviceCount = 0;
         vkEnumeratePhysicalDevices(m_Instance, &deviceCount, nullptr);
-        if (deviceCount == 0) EQN_CORE_CRITICAL("Failed to find GPUs with Vulkan support!");
+        if (deviceCount == 0)
+            EQN_CORE_CRITICAL("Failed to find GPUs with Vulkan support!");
 
         std::vector<VkPhysicalDevice> devices(deviceCount);
         vkEnumeratePhysicalDevices(m_Instance, &deviceCount, devices.data());
 
-        // Simple selection: Pick the first discrete GPU, fallback to first available
-        for (const auto& device : devices) {
+        // Prefer discrete; fall back to first eligible. Surface-presentation support is checked in VulkanSwapchain.
+        VkPhysicalDevice fallback = VK_NULL_HANDLE;
+        for (const auto& device : devices)
+        {
+            if (!DeviceMeetsBaseline(device)) continue;
             VkPhysicalDeviceProperties props;
             vkGetPhysicalDeviceProperties(device, &props);
-            
-            if (props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
+
+            if (props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU)
+            {
                 m_PhysicalDevice = device;
                 m_PhysicalDeviceProperties = props;
                 EQN_CORE_INFO("Vulkan GPU: {0}", props.deviceName);
-                break;
+                return;
             }
+            if (fallback == VK_NULL_HANDLE) fallback = device;
         }
 
-        if (m_PhysicalDevice == VK_NULL_HANDLE) {
-            m_PhysicalDevice = devices[0];
+        if (fallback != VK_NULL_HANDLE)
+        {
+            m_PhysicalDevice = fallback;
             VkPhysicalDeviceProperties props;
             vkGetPhysicalDeviceProperties(m_PhysicalDevice, &props);
             m_PhysicalDeviceProperties = props;
-            EQN_CORE_WARN("Vulkan GPU (Integrated): {0}", props.deviceName);
+            EQN_CORE_WARN("Vulkan GPU (non-discrete): {0}", props.deviceName);
+            return;
         }
+
+        EQN_CORE_CRITICAL("No Vulkan device meets baseline (VK_KHR_swapchain + graphics queue)");
     }
 
     void VulkanContext::CreateLogicalDevice()
@@ -178,15 +221,53 @@ namespace Equinox
         vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyCount, queueFamilies.data());
 
         int i = 0;
-        for (const auto& queueFamily : queueFamilies) {
-            if (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT) {
+        for (const auto& queueFamily : queueFamilies)
+        {
+            if (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT)
+            {
                 m_GraphicsFamily = i;
                 break;
             }
             i++;
         }
 
-        if (m_GraphicsFamily == -1) EQN_CORE_CRITICAL("Failed to find Graphics Queue Family!");
+        if (m_GraphicsFamily == -1)
+            EQN_CORE_CRITICAL("Failed to find Graphics Queue Family!");
+
+        // Verify required 1.1/1.2/1.3 features before enabling them in vkCreateDevice.
+        VkPhysicalDeviceVulkan11Features avail11{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES};
+        VkPhysicalDeviceVulkan12Features avail12{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
+        VkPhysicalDeviceVulkan13Features avail13{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
+        avail12.pNext = &avail11;
+        avail13.pNext = &avail12;
+        VkPhysicalDeviceFeatures2 avail2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+        avail2.pNext = &avail13;
+        vkGetPhysicalDeviceFeatures2(m_PhysicalDevice, &avail2);
+
+        const bool ok = avail11.shaderDrawParameters
+            && avail12.descriptorBindingPartiallyBound
+            && avail12.descriptorBindingSampledImageUpdateAfterBind
+            && avail12.runtimeDescriptorArray
+            && avail12.shaderSampledImageArrayNonUniformIndexing
+            && avail12.timelineSemaphore
+            && avail13.dynamicRendering
+            && avail13.synchronization2;
+        if (!ok)
+        {
+            EQN_CORE_CRITICAL("Required Vulkan 1.1/1.2/1.3 features missing on selected device — "
+                              "shaderDrawParameters={} descriptorBindingPartiallyBound={} "
+                              "descriptorBindingSampledImageUpdateAfterBind={} runtimeDescriptorArray={} "
+                              "shaderSampledImageArrayNonUniformIndexing={} timelineSemaphore={} "
+                              "dynamicRendering={} synchronization2={}",
+                              (bool)avail11.shaderDrawParameters,
+                              (bool)avail12.descriptorBindingPartiallyBound,
+                              (bool)avail12.descriptorBindingSampledImageUpdateAfterBind,
+                              (bool)avail12.runtimeDescriptorArray,
+                              (bool)avail12.shaderSampledImageArrayNonUniformIndexing,
+                              (bool)avail12.timelineSemaphore,
+                              (bool)avail13.dynamicRendering,
+                              (bool)avail13.synchronization2);
+        }
 
         float queuePriority = 1.0f;
         VkDeviceQueueCreateInfo queueCreateInfo{};
@@ -214,7 +295,7 @@ namespace Equinox
         features12.descriptorBindingSampledImageUpdateAfterBind = VK_TRUE;
         features12.runtimeDescriptorArray = VK_TRUE;
         features12.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
-        
+
         // Enable Timeline Semaphores (Vulkan 1.2 feature)
         features12.timelineSemaphore = VK_TRUE;
 
@@ -240,7 +321,8 @@ namespace Equinox
         createInfo.enabledExtensionCount = static_cast<uint32_t>(deviceExtensions.size());
         createInfo.ppEnabledExtensionNames = deviceExtensions.data();
 
-        if (vkCreateDevice(m_PhysicalDevice, &createInfo, nullptr, &m_Device) != VK_SUCCESS) {
+        if (vkCreateDevice(m_PhysicalDevice, &createInfo, nullptr, &m_Device) != VK_SUCCESS)
+        {
             EQN_CORE_CRITICAL("Failed to create logical device!");
         }
 
@@ -251,7 +333,7 @@ namespace Equinox
         poolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
         poolInfo.queueFamilyIndex = m_GraphicsFamily;
         poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
-        
+
         vkCreateCommandPool(m_Device, &poolInfo, nullptr, &m_CommandPool);
     }
 
@@ -268,10 +350,13 @@ namespace Equinox
         std::vector<VkLayerProperties> availableLayers(layerCount);
         vkEnumerateInstanceLayerProperties(&layerCount, availableLayers.data());
 
-        for (const char* layerName : m_ValidationLayers) {
+        for (const char* layerName : m_ValidationLayers)
+        {
             bool layerFound = false;
-            for (const auto& layerProperties : availableLayers) {
-                if (strcmp(layerName, layerProperties.layerName) == 0) {
+            for (const auto& layerProperties : availableLayers)
+            {
+                if (strcmp(layerName, layerProperties.layerName) == 0)
+                {
                     layerFound = true;
                     break;
                 }
@@ -286,8 +371,10 @@ namespace Equinox
         VkPhysicalDeviceMemoryProperties memProperties;
         vkGetPhysicalDeviceMemoryProperties(m_PhysicalDevice, &memProperties);
 
-        for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++) {
-            if ((typeFilter & (1 << i)) && (memProperties.memoryTypes[i].propertyFlags & properties) == properties) {
+        for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
+        {
+            if ((typeFilter & (1 << i)) && (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
+            {
                 return i;
             }
         }
@@ -329,12 +416,12 @@ namespace Equinox
         fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
         VkFence fence;
         vkCreateFence(m_Device, &fenceInfo, nullptr, &fence);
-        
+
         {
             std::lock_guard<std::mutex> lock(m_QueueMutex);
             vkQueueSubmit(m_GraphicsQueue, 1, &submitInfo, fence);
         }
-        
+
         vkWaitForFences(m_Device, 1, &fence, VK_TRUE, UINT64_MAX);
         vkDestroyFence(m_Device, fence, nullptr);
 
@@ -355,6 +442,17 @@ namespace Equinox
         return true;
     }
 
+    bool VulkanContext::Submit2(const VkSubmitInfo2& submitInfo, VkFence fence)
+    {
+        std::lock_guard<std::mutex> lock(m_QueueMutex);
+        if (vkQueueSubmit2(m_GraphicsQueue, 1, &submitInfo, fence) != VK_SUCCESS)
+        {
+            EQN_CORE_ERROR("VulkanContext: Queue Submit2 Failed!");
+            return false;
+        }
+        return true;
+    }
+
     VkResult VulkanContext::Present(const VkPresentInfoKHR& presentInfo)
     {
         std::lock_guard<std::mutex> lock(m_QueueMutex);
@@ -363,26 +461,31 @@ namespace Equinox
 
     void VulkanContext::PushDeletion(std::function<void()>&& function)
     {
-        m_DeletionQueues[m_CurrentFrameIndex].deletors.push_back(function);
+        SpinLockGuard lock(m_DeletionLock);
+        m_DeletionQueues[m_CurrentFrameIndex].deletors.push_back(std::move(function));
     }
 
     void VulkanContext::FlushDeletionQueue()
     {
-        auto& queue = m_DeletionQueues[m_CurrentFrameIndex];
-        for (auto& func : queue.deletors) {
-            func();
+        // Drain under lock, run outside, a deletor may push (nested resource release).
+        std::deque<std::function<void()>> drained;
+        {
+            SpinLockGuard lock(m_DeletionLock);
+            drained.swap(m_DeletionQueues[m_CurrentFrameIndex].deletors);
         }
-        // Swap with empty deque to actually free memory (clear() keeps capacity in deque)
-        std::deque<std::function<void()>>{}.swap(queue.deletors);
+        for (auto& func : drained) func();
     }
 
     void VulkanContext::FlushAllDeletionQueues()
     {
-        for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-            for (auto& func : m_DeletionQueues[i].deletors) {
-                func();
+        for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+        {
+            std::deque<std::function<void()>> drained;
+            {
+                SpinLockGuard lock(m_DeletionLock);
+                drained.swap(m_DeletionQueues[i].deletors);
             }
-            m_DeletionQueues[i].deletors.clear();
+            for (auto& func : drained) func();
         }
     }
 }

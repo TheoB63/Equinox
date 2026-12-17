@@ -44,13 +44,14 @@ namespace Equinox
 
         // Thread-safe queue submission
         bool Submit(const VkSubmitInfo& submitInfo, VkFence fence);
+        bool Submit2(const VkSubmitInfo2& submitInfo, VkFence fence);
         VkResult Present(const VkPresentInfoKHR& presentInfo);
 
         // Safe Resource Deletion
         void PushDeletion(std::function<void()>&& function);
         void FlushDeletionQueue();
         void FlushAllDeletionQueues();
-        
+
         // Called by RendererAPI
         void SetCurrentFrameIndex(u32 index) { m_CurrentFrameIndex = index; }
 
@@ -64,7 +65,7 @@ namespace Equinox
         // Validation layers gated by EQN_ENABLE_VALIDATION
         // Default: on in Debug, off in Release/Dist. Override per-config in premake.
         bool CheckValidationLayerSupport();
-        std::vector<const char*> m_ValidationLayers = { "VK_LAYER_KHRONOS_validation" };
+        std::vector<const char*> m_ValidationLayers = {"VK_LAYER_KHRONOS_validation"};
         bool m_EnableValidationLayers = (EQN_ENABLE_VALIDATION != 0);
 
         VkInstance m_Instance = VK_NULL_HANDLE;
@@ -72,7 +73,7 @@ namespace Equinox
         VkPhysicalDevice m_PhysicalDevice = VK_NULL_HANDLE;
         VkPhysicalDeviceProperties m_PhysicalDeviceProperties;
         VkDevice m_Device = VK_NULL_HANDLE;
-        
+
         VkQueue m_GraphicsQueue = VK_NULL_HANDLE;
         std::mutex m_QueueMutex;
         u32 m_GraphicsFamily = -1;
@@ -85,13 +86,14 @@ namespace Equinox
         VmaAllocator m_Allocator = VK_NULL_HANDLE;
         void* m_WindowHandle = nullptr; // Raw GLFW window handle
 
-        // Resource Deletion Queue
+        // Per-frame ring; resource dtors push from any thread (SpinLock, push/swap stays under <100 cycles).
         struct DeletionQueue
         {
             std::deque<std::function<void()>> deletors;
         };
-        // Uses global MAX_FRAMES_IN_FLIGHT from FrameData.h
+
         DeletionQueue m_DeletionQueues[MAX_FRAMES_IN_FLIGHT];
+        SpinLock m_DeletionLock;
         u32 m_CurrentFrameIndex = 0;
     };
 }

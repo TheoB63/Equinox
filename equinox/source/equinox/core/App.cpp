@@ -131,20 +131,25 @@ namespace Equinox
         }
 
         // Subscribe to events
-        EventBus::Subscribe<WindowResizeEvent>(BusType::MainThread, [this](Event& e) {
+        EventBus::Subscribe<WindowResizeEvent>(BusType::MainThread, [this](Event& e)
+        {
             OnWindowResize(static_cast<WindowResizeEvent&>(e));
         });
 
-        EventBus::Subscribe<WindowCloseEvent>(BusType::MainThread, [this](Event& e) {
+        EventBus::Subscribe<WindowCloseEvent>(BusType::MainThread, [this](Event& e)
+        {
             OnWindowClose(static_cast<WindowCloseEvent&>(e));
         });
 
-        EventBus::Subscribe<FileDropEvent>(BusType::MainThread, [this](Event& e) {
+        EventBus::Subscribe<FileDropEvent>(BusType::MainThread, [this](Event& e)
+        {
             OnFileDrop(static_cast<FileDropEvent&>(e));
         });
     }
 
-    App::~App() {}
+    App::~App()
+    {
+    }
 
     // ===============================================================================
     // Pipelined Engine Loop — Game(N) | Render(N-1) | GPU(N-2)
@@ -197,7 +202,12 @@ namespace Equinox
             }
 
             // ── Step 3: Begin Vulkan Frame ──
-            Renderer::BeginFrame(frameIndex);
+            // Skip on swapchain rebuild (resize / DPI change); same frameIndex retries (Advance is at end of loop).
+            if (!Renderer::BeginFrame(frameIndex))
+            {
+                std::this_thread::yield();
+                continue;
+            }
 
             currentFrame.Reset();
             currentFrame.Params.DeltaTime = Time::DeltaTime();
@@ -239,15 +249,15 @@ namespace Equinox
             // hook) leaves defaults: hasCamera=false, playState=Editing,
             // previewAnimationInEditor=true → game systems always tick.
             EditorViewportState viewState;
-            bool haveEditor  = false;
+            bool haveEditor = false;
             PlayState playState = PlayState::Editing;
             bool stepThisFrame = false;
             if (auto* h = EditorHooks::Get())
             {
                 h->GetViewportState(viewState);
-                playState     = h->GetPlayState();
+                playState = h->GetPlayState();
                 stepThisFrame = h->ConsumeStepRequest();
-                haveEditor    = true;
+                haveEditor = true;
             }
 
             // Feed camera/editor state into RenderingSystem before its Update
@@ -258,14 +268,14 @@ namespace Equinox
                 {
                     if (viewState.hasCamera)
                     {
-                        cp.view       = viewState.view;
+                        cp.view = viewState.view;
                         cp.projection = viewState.projection;
-                        cp.position   = viewState.position;
-                        cp.nearZ      = viewState.nearZ;
-                        cp.farZ       = viewState.farZ;
+                        cp.position = viewState.position;
+                        cp.nearZ = viewState.nearZ;
+                        cp.farZ = viewState.farZ;
                     }
-                    cp.iblIntensity     = viewState.iblIntensity;
-                    cp.skyboxIntensity  = viewState.skyboxIntensity;
+                    cp.iblIntensity = viewState.iblIntensity;
+                    cp.skyboxIntensity = viewState.skyboxIntensity;
                     cp.selectedEntities = std::move(viewState.selectedEntities);
                 }
                 rs->SetCameraParams(cp);
@@ -395,7 +405,8 @@ namespace Equinox
         Renderer::FlushDeletionQueues();
         Renderer::Shutdown();
 
-        if (m_Window) {
+        if (m_Window)
+        {
             m_Window->Shutdown();
         }
 
@@ -485,13 +496,13 @@ namespace Equinox
 
     void App::SetAppTitle(WindowSpec& ws)
     {
-		std::string title = Equinox::GetFullTitleString();
+        std::string title = Equinox::GetFullTitleString();
 
 #ifdef _WIN32
-		title += " - Windows";
+        title += " - Windows";
 #endif
 
-		ws.Title = title;
+        ws.Title = title;
     }
 
     void App::OnWindowResize(WindowResizeEvent& e)
@@ -513,7 +524,8 @@ namespace Equinox
 
     void App::OnFileDrop(FileDropEvent& e)
     {
-        for (const auto& srcPath : e.GetPaths()) {
+        for (const auto& srcPath : e.GetPaths())
+        {
             if (srcPath.extension() == ".eqnproj")
             {
                 if (auto* h = EditorHooks::Get())
@@ -534,7 +546,8 @@ namespace Equinox
             if (!dir.empty()) destDir = dir;
         }
 
-        for (const auto& srcPath : e.GetPaths()) {
+        for (const auto& srcPath : e.GetPaths())
+        {
             if (srcPath.extension() == ".eqnproj") continue;
             AssetDatabase::IngestFile(srcPath, destDir);
         }

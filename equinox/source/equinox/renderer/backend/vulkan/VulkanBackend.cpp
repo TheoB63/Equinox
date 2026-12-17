@@ -19,7 +19,8 @@ namespace Equinox
         // Init Command Allocator Pools
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
         {
-            m_CommandAllocatorPools[i] = std::make_unique<CommandAllocatorPool>(VulkanContext::Get().GetGraphicsFamily());
+            m_CommandAllocatorPools[i] = std::make_unique<CommandAllocatorPool>(
+                VulkanContext::Get().GetGraphicsFamily());
             m_CommandAllocatorPools[i]->Init();
         }
     }
@@ -29,7 +30,8 @@ namespace Equinox
         vkDeviceWaitIdle(VulkanContext::Get().GetDevice());
 
         DestroySyncObjects();
-        for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+        for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+        {
             m_CommandAllocatorPools[i]->Shutdown();
         }
 
@@ -41,7 +43,7 @@ namespace Equinox
         VulkanContext::Shutdown();
     }
 
-    u32 VulkanBackend::AcquireImage(u64 frameIndex)
+    bool VulkanBackend::AcquireImage(u64 frameIndex)
     {
         m_CurrentFrameIndex = frameIndex % MAX_FRAMES_IN_FLIGHT;
 
@@ -74,7 +76,10 @@ namespace Equinox
 
         u32 imageIndex = m_Swapchain->AcquireNextImage(m_ImageAvailableSemaphores[m_CurrentAcquireSemIndex]);
         m_AcquiredImageIndex = imageIndex;
-        return imageIndex;
+
+        // Same frameIndex retries next iteration (App skips before Advance), so SubmitFrame still signals frameIndex+1.
+        if (imageIndex == UINT32_MAX) return false;
+        return true;
     }
 
     void* VulkanBackend::GetFrameCommandBuffer(u64 frameIndex)
@@ -85,46 +90,43 @@ namespace Equinox
 
     void VulkanBackend::SubmitFrame(u64 frameIndex, void* commandBuffer)
     {
+        if (m_AcquiredImageIndex == UINT32_MAX) return;
+
         VkCommandBuffer cmd = (VkCommandBuffer)commandBuffer;
 
-        VkSubmitInfo submitInfo{};
-        submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+        VkSemaphoreSubmitInfo waitSem{VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO};
+        waitSem.semaphore = m_ImageAvailableSemaphores[m_CurrentAcquireSemIndex];
+        waitSem.value = 0;
+        waitSem.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
 
-        // Wait on the imageAvailable semaphore used for this frame's acquire
-        VkSemaphore waitSemaphores[] = { m_ImageAvailableSemaphores[m_CurrentAcquireSemIndex] };
-        VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
-        submitInfo.waitSemaphoreCount = 1;
-        submitInfo.pWaitSemaphores = waitSemaphores;
-        submitInfo.pWaitDstStageMask = waitStages;
+        // renderFinished is per-image (safe: acquiring image N means presentation released its sem); timeline tracks frame.
+        VkSemaphoreSubmitInfo signalSems[2]{};
+        signalSems[0].sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+        signalSems[0].semaphore = m_RenderFinishedSemaphores[m_AcquiredImageIndex];
+        signalSems[0].value = 0;
+        signalSems[0].stageMask = VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT;
 
-        submitInfo.commandBufferCount = 1;
-        submitInfo.pCommandBuffers = &cmd;
+        signalSems[1].sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+        signalSems[1].semaphore = m_FrameTimeline.GetHandle();
+        signalSems[1].value = frameIndex + 1;
+        signalSems[1].stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
 
-        // Signal renderFinished for this swapchain image + timeline semaphore
-        // renderFinished is per-swapchain-image: safe because acquiring image N
-        // means presentation released the semaphore previously associated with N.
-        u64 signalValue = frameIndex + 1;
-        VkSemaphore allSignalSemaphores[2] = {
-            m_RenderFinishedSemaphores[m_AcquiredImageIndex],
-            m_FrameTimeline.GetHandle()
-        };
-        u64 allSignalValues[2] = { 0, signalValue }; // 0 is ignored for binary semaphores
+        VkCommandBufferSubmitInfo cmdInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO};
+        cmdInfo.commandBuffer = cmd;
 
-        VkTimelineSemaphoreSubmitInfo timelineInfo{};
-        timelineInfo.sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO;
-        timelineInfo.signalSemaphoreValueCount = 2;
-        timelineInfo.pSignalSemaphoreValues = allSignalValues;
+        VkSubmitInfo2 submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO_2};
+        submitInfo.waitSemaphoreInfoCount = 1;
+        submitInfo.pWaitSemaphoreInfos = &waitSem;
+        submitInfo.commandBufferInfoCount = 1;
+        submitInfo.pCommandBufferInfos = &cmdInfo;
+        submitInfo.signalSemaphoreInfoCount = 2;
+        submitInfo.pSignalSemaphoreInfos = signalSems;
 
-        submitInfo.signalSemaphoreCount = 2;
-        submitInfo.pSignalSemaphores = allSignalSemaphores;
-        submitInfo.pNext = &timelineInfo;
-
-        if (!VulkanContext::Get().Submit(submitInfo, VK_NULL_HANDLE))
+        if (!VulkanContext::Get().Submit2(submitInfo, VK_NULL_HANDLE))
         {
             EQN_CORE_ERROR("Failed to submit frame!");
         }
 
-        // Present waits on this image's renderFinished semaphore
         m_Swapchain->Present(m_RenderFinishedSemaphores[m_AcquiredImageIndex]);
     }
 
@@ -169,11 +171,15 @@ namespace Equinox
         VkSemaphoreCreateInfo semaphoreInfo{};
         semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 
-        for (u32 i = 0; i < m_ImageAvailableSemCount; i++) {
-            vkCreateSemaphore(VulkanContext::Get().GetDevice(), &semaphoreInfo, nullptr, &m_ImageAvailableSemaphores[i]);
+        for (u32 i = 0; i < m_ImageAvailableSemCount; i++)
+        {
+            vkCreateSemaphore(VulkanContext::Get().GetDevice(), &semaphoreInfo, nullptr,
+                              &m_ImageAvailableSemaphores[i]);
         }
-        for (u32 i = 0; i < m_RenderFinishedSemCount; i++) {
-            vkCreateSemaphore(VulkanContext::Get().GetDevice(), &semaphoreInfo, nullptr, &m_RenderFinishedSemaphores[i]);
+        for (u32 i = 0; i < m_RenderFinishedSemCount; i++)
+        {
+            vkCreateSemaphore(VulkanContext::Get().GetDevice(), &semaphoreInfo, nullptr,
+                              &m_RenderFinishedSemaphores[i]);
         }
     }
 
@@ -197,7 +203,9 @@ namespace Equinox
         poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
         poolInfo.queueFamilyIndex = VulkanContext::Get().GetGraphicsFamily();
 
-        if (vkCreateCommandPool(VulkanContext::Get().GetDevice(), &poolInfo, nullptr, &m_PrimaryCommandPool) != VK_SUCCESS) {
+        if (vkCreateCommandPool(VulkanContext::Get().GetDevice(), &poolInfo, nullptr, &m_PrimaryCommandPool) !=
+            VK_SUCCESS)
+        {
             EQN_CORE_CRITICAL("Failed to create primary command pool!");
         }
 
@@ -208,10 +216,13 @@ namespace Equinox
         allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
         allocInfo.commandBufferCount = (uint32_t)m_PrimaryCommandBuffers.size();
 
-        if (vkAllocateCommandBuffers(VulkanContext::Get().GetDevice(), &allocInfo, m_PrimaryCommandBuffers.data()) != VK_SUCCESS) {
+        if (vkAllocateCommandBuffers(VulkanContext::Get().GetDevice(), &allocInfo, m_PrimaryCommandBuffers.data()) !=
+            VK_SUCCESS)
+        {
             EQN_CORE_CRITICAL("Failed to allocate primary command buffers!");
         }
     }
+
     bool VulkanBackend::IsFrameComplete(u64 frameIndex)
     {
         // Non-blocking check: has GPU finished this frame?
