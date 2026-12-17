@@ -450,7 +450,7 @@ namespace Equinox
             libDirsJoined += XmlEscape((std::filesystem::path(vkSdk) / "Lib").generic_string()) + ";";
         libDirsJoined += "%(AdditionalLibraryDirectories)";
 
-        std::string defines = "GLFW_INCLUDE_NONE;FMT_HEADER_ONLY=1;EQUINOX_SPIRV_CROSS_ENABLED=1;SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS;";
+        std::string defines = "GLFW_INCLUDE_NONE;FMT_HEADER_ONLY=1;EQN_SPIRV_CROSS_ENABLED=1;SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS;";
         if (isDebug)
             defines += "DEBUG;TRACY_ENABLE;TRACY_FIBERS;";
         else if (isDist)

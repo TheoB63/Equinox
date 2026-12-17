@@ -1,36 +1,38 @@
 #include "eqnpch.h"
 #include "VulkanShader.h"
+
 #include "equinox/renderer/shader/ShaderCompiler.h"
 #include "equinox/renderer/backend/vulkan/VulkanContext.h"
 #include "equinox/core/diagnostics/Log.h"
 
-#if EQUINOX_SPIRV_CROSS_ENABLED
+
+#if EQN_SPIRV_CROSS_ENABLED
 #include <spirv_cross.hpp>
 #include <spirv_glsl.hpp>
 #endif
 
 namespace Equinox
 {
-#if EQUINOX_SPIRV_CROSS_ENABLED
+#if EQN_SPIRV_CROSS_ENABLED
     static ShaderDataType SpirvTypeToShaderDataType(const spirv_cross::SPIRType& type)
     {
         switch (type.basetype)
         {
-            case spirv_cross::SPIRType::Boolean: return ShaderDataType::Bool;
-            case spirv_cross::SPIRType::Int:
-                if (type.vecsize == 1) return ShaderDataType::Int;
-                if (type.vecsize == 2) return ShaderDataType::Int2;
-                if (type.vecsize == 3) return ShaderDataType::Int3;
-                if (type.vecsize == 4) return ShaderDataType::Int4;
-                break;
-            case spirv_cross::SPIRType::Float:
-                if (type.columns == 3) return ShaderDataType::Mat3;
-                if (type.columns == 4) return ShaderDataType::Mat4;
-                if (type.vecsize == 1) return ShaderDataType::Float;
-                if (type.vecsize == 2) return ShaderDataType::Float2;
-                if (type.vecsize == 3) return ShaderDataType::Float3;
-                if (type.vecsize == 4) return ShaderDataType::Float4;
-                break;
+        case spirv_cross::SPIRType::Boolean: return ShaderDataType::Bool;
+        case spirv_cross::SPIRType::Int:
+            if (type.vecsize == 1) return ShaderDataType::Int;
+            if (type.vecsize == 2) return ShaderDataType::Int2;
+            if (type.vecsize == 3) return ShaderDataType::Int3;
+            if (type.vecsize == 4) return ShaderDataType::Int4;
+            break;
+        case spirv_cross::SPIRType::Float:
+            if (type.columns == 3) return ShaderDataType::Mat3;
+            if (type.columns == 4) return ShaderDataType::Mat4;
+            if (type.vecsize == 1) return ShaderDataType::Float;
+            if (type.vecsize == 2) return ShaderDataType::Float2;
+            if (type.vecsize == 3) return ShaderDataType::Float3;
+            if (type.vecsize == 4) return ShaderDataType::Float4;
+            break;
         }
         return ShaderDataType::None;
     }
@@ -40,10 +42,10 @@ namespace Equinox
     {
         switch (stage)
         {
-            case ShaderStage::Vertex:   return VK_SHADER_STAGE_VERTEX_BIT;
-            case ShaderStage::Fragment: return VK_SHADER_STAGE_FRAGMENT_BIT;
-            case ShaderStage::Compute:  return VK_SHADER_STAGE_COMPUTE_BIT;
-            default:                    return VkShaderStageFlagBits(0);
+        case ShaderStage::Vertex: return VK_SHADER_STAGE_VERTEX_BIT;
+        case ShaderStage::Fragment: return VK_SHADER_STAGE_FRAGMENT_BIT;
+        case ShaderStage::Compute: return VK_SHADER_STAGE_COMPUTE_BIT;
+        default: return VkShaderStageFlagBits(0);
         }
     }
 
@@ -104,7 +106,7 @@ namespace Equinox
 
     void VulkanShader::Reflect()
     {
-#if EQUINOX_SPIRV_CROSS_ENABLED
+#if EQN_SPIRV_CROSS_ENABLED
         spirv_cross::Compiler compiler(m_SpirV.data(), m_SpirV.size());
         spirv_cross::ShaderResources resources = compiler.get_shader_resources();
 
@@ -125,7 +127,8 @@ namespace Equinox
             buffer.Binding = binding;
             buffer.Size = bufferSize;
 
-            EQN_CORE_TRACE("  Uniform Buffer: {0} (Set: {1}, Binding: {2}, Size: {3})", resource.name, set, binding, bufferSize);
+            EQN_CORE_TRACE("  Uniform Buffer: {0} (Set: {1}, Binding: {2}, Size: {3})", resource.name, set, binding,
+                           bufferSize);
 
             for (int i = 0; i < memberCount; i++)
             {
@@ -199,7 +202,8 @@ namespace Equinox
             EQN_CORE_TRACE("  Texture: {0} (Set: {1}, Binding: {2})", resource.name, set, binding);
         }
 #else
-        EQN_CORE_WARN("VulkanShader::Reflect() disabled — spirv-cross not linked (ABI mismatch with Vulkan SDK pre-built libs)");
+        EQN_CORE_WARN(
+            "VulkanShader::Reflect() disabled — spirv-cross not linked (ABI mismatch with Vulkan SDK pre-built libs)");
 #endif
     }
 

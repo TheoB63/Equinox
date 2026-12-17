@@ -89,7 +89,7 @@ group "Project"
       {
          "GLFW_INCLUDE_NONE",
          "FMT_HEADER_ONLY=1",
-         "EQUINOX_SPIRV_CROSS_ENABLED=1",
+         "EQN_SPIRV_CROSS_ENABLED=1",
          "SPIRV_CROSS_EXCEPTIONS_TO_ASSERTIONS"
       }
 
