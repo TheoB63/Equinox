@@ -15,6 +15,7 @@ namespace Equinox
         Shader,
         Font,
         Scene,
+        Animation,
         Script
     };
 

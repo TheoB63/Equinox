@@ -1,41 +1,53 @@
 #pragma once
 
 #include "equinox/core/types/EquinoxMath.h"
+#include "equinox/resources/Asset.h"
 
 #include <string>
 #include <vector>
 
 namespace Equinox
 {
-    struct VectorKey {
-        f32  Time;
+    struct VectorKey
+    {
+        f32 Time;
         Vec3 Value;
     };
 
-    struct QuatKey {
-        f32  Time;
+    struct QuatKey
+    {
+        f32 Time;
         Quat Value;
     };
 
-    struct BoneTrack {
+    struct BoneTrack
+    {
         i32 BoneIndex = -1;
         std::vector<VectorKey> Positions;
-        std::vector<QuatKey>   Rotations;
+        std::vector<QuatKey> Rotations;
         std::vector<VectorKey> Scales;
     };
 
-    struct AnimationEvent {
-        f32 Time;               // Timestamp in ticks
-        std::string Name;       // e.g. "FootstepL", "AttackHit"
+    struct AnimationEvent
+    {
+        f32 Time; // Timestamp in ticks
+        std::string Name; // e.g. "FootstepL", "AttackHit"
     };
 
-    struct AnimationClip {
+    // First-class UUID-addressable asset. Inheriting Asset adds a vtable +
+    // Handle/Flags/LastAccessedTime; size growth is irrelevant to the
+    // existing field-by-field serializer.
+    class AnimationClip : public Asset
+    {
+    public:
         std::string Name;
-        f32 Duration        = 0.0f;  // In ticks
-        f32 TicksPerSecond  = 0.0f;
+        f32 Duration = 0.0f; // In ticks
+        f32 TicksPerSecond = 0.0f;
         std::vector<BoneTrack> Tracks;
         std::vector<AnimationEvent> Events;
         bool HasRootMotion = false;
+
+        AssetType GetType() const override { return AssetType::Animation; }
 
         f32 GetDurationSeconds() const
         {

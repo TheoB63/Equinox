@@ -82,7 +82,7 @@ namespace Equinox
                 auto& a = entity.GetComponent<Animation>();
                 json aj;
                 aj["modelUUID"] = a.ModelUUID.ToString();
-                aj["animationIndex"] = a.AnimationIndex;
+                aj["clipUUID"] = a.ClipUUID.ToString();
                 aj["speed"] = a.Speed;
                 aj["loopMode"] = static_cast<int>(a.LoopMode);
                 aj["playing"] = a.Playing;
@@ -93,7 +93,7 @@ namespace Equinox
             {
                 auto& ctrl = entity.GetComponent<AnimationController>();
                 json cj;
-                cj["currentClipIndex"] = ctrl.CurrentClipIndex;
+                cj["currentClipUUID"] = ctrl.CurrentClipUUID.ToString();
                 cj["applyRootMotion"] = ctrl.ApplyRootMotion;
                 cj["defaultTransitionDuration"] = ctrl.DefaultTransitionDuration;
 
@@ -101,7 +101,7 @@ namespace Equinox
                 for (const auto& layer : ctrl.Layers)
                 {
                     json lj;
-                    lj["clipIndex"] = layer.ClipIndex;
+                    lj["clipUUID"] = layer.ClipUUID.ToString();
                     lj["speed"] = layer.Speed;
                     lj["weight"] = layer.Weight;
                     lj["loop"] = layer.Loop;
@@ -246,7 +246,7 @@ namespace Equinox
                     const auto& aj = ej["animation"];
                     auto& a = entity.AddComponent<Animation>();
                     a.ModelUUID = UUID::FromString(aj.value("modelUUID", ""));
-                    a.AnimationIndex = aj.value("animationIndex", 0);
+                    a.ClipUUID = UUID::FromString(aj.value("clipUUID", ""));
                     a.Speed = aj.value("speed", 1.0f);
                     if (aj.contains("loopMode"))
                         a.LoopMode = static_cast<AnimationLoopMode>(aj.value("loopMode", 1));
@@ -260,7 +260,7 @@ namespace Equinox
                 {
                     const auto& cj = ej["animationController"];
                     auto& ctrl = entity.AddComponent<AnimationController>();
-                    ctrl.CurrentClipIndex = cj.value("currentClipIndex", 0);
+                    ctrl.CurrentClipUUID = UUID::FromString(cj.value("currentClipUUID", ""));
                     ctrl.ApplyRootMotion = cj.value("applyRootMotion", false);
                     ctrl.DefaultTransitionDuration = cj.value("defaultTransitionDuration", 0.2f);
 
@@ -269,7 +269,7 @@ namespace Equinox
                         for (const auto& lj : cj["layers"])
                         {
                             BlendLayer layer;
-                            layer.ClipIndex = lj.value("clipIndex", -1);
+                            layer.ClipUUID = UUID::FromString(lj.value("clipUUID", ""));
                             layer.Speed = lj.value("speed", 1.0f);
                             layer.Weight = lj.value("weight", 1.0f);
                             layer.Loop = lj.value("loop", true);

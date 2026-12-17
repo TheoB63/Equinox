@@ -14,7 +14,8 @@
 
 namespace Equinox
 {
-    struct Vertex {
+    struct Vertex
+    {
         Vec3 Position;
         Vec3 Normal;
         Vec2 TexCoord0;
@@ -22,17 +23,19 @@ namespace Equinox
         Vec3 Tangent;
     };
 
-    struct SkinnedVertex {
-        Vec3  Position;
-        Vec3  Normal;
-        Vec2  TexCoord0;
-        Vec2  TexCoord1;
-        Vec3  Tangent;
-        IVec4 BoneIDs    = IVec4(-1);
-        Vec4  BoneWeights = Vec4(0.0f);
+    struct SkinnedVertex
+    {
+        Vec3 Position;
+        Vec3 Normal;
+        Vec2 TexCoord0;
+        Vec2 TexCoord1;
+        Vec3 Tangent;
+        IVec4 BoneIDs = IVec4(-1);
+        Vec4 BoneWeights = Vec4(0.0f);
     };
 
-    struct MeshData {
+    struct MeshData
+    {
         std::vector<Vertex> Vertices;
         std::vector<SkinnedVertex> SkinnedVertices;
         std::vector<uint32_t> Indices;
@@ -42,26 +45,30 @@ namespace Equinox
         AABB BindPoseAABB;
     };
 
-    struct MeshInfo {
+    struct MeshInfo
+    {
         std::string Name;
         uint32_t VertexCount = 0;
         uint32_t IndexCount = 0;
         uint32_t MaterialIndex = 0;
     };
 
-    struct BoneNodeInfo {
+    struct BoneNodeInfo
+    {
         std::string Name;
         int ParentIndex = -1; // Index in BoneHierarchy vector
-        int BoneIndex = -1;   // -1 if not a bone
+        int BoneIndex = -1; // -1 if not a bone
     };
 
-    struct AnimationInfo {
+    struct AnimationInfo
+    {
         std::string Name;
         double Duration = 0.0;
         double TicksPerSecond = 0.0;
     };
 
-    struct ModelInfo {
+    struct ModelInfo
+    {
         fs::path Path;
         bool IsSkinned = false;
         uint32_t TotalMeshCount = 0;
@@ -83,44 +90,45 @@ namespace Equinox
         struct CreateParams; // Forward decl
 
         virtual AssetType GetType() const override { return AssetType::Model; }
-        
+
         Model() = default;
         virtual ~Model() = default;
 
         static std::shared_ptr<Model> Create(const std::vector<MeshData>& meshData, const std::vector<UUID>& materials);
         static std::shared_ptr<Model> Create(const std::vector<MeshData>& meshData, const std::vector<UUID>& materials,
-            const Skeleton& skeleton, const std::vector<AnimationClip>& clips, bool isSkinned);
-        
+                                             const Skeleton& skeleton, const std::vector<UUID>& clipUUIDs,
+                                             bool isSkinned);
+
         std::vector<MeshData>& GetMeshesData() { return m_MeshesData; }
         const std::vector<std::shared_ptr<Mesh>>& GetMeshes() const { return m_Meshes; }
         std::shared_ptr<Mesh> GetMesh(u32 index) const { return (index < m_Meshes.size()) ? m_Meshes[index] : nullptr; }
         const ModelInfo& GetCachedModelInfo() const { return m_ModelInfo; }
 
-        void AddMaterial(UUID uuid, u32 index) {
-            if (index >= m_Materials.size()) {
+        void AddMaterial(UUID uuid, u32 index)
+        {
+            if (index >= m_Materials.size())
+            {
                 m_Materials.resize(index + 1);
             }
             m_Materials[index] = uuid;
         }
+
         std::vector<UUID>& GetMaterials() { return m_Materials; }
 
         bool IsSkinned() const { return m_IsSkinned; }
         void SetIsSkinned(bool value) { m_IsSkinned = value; }
 
-        // Skeleton & Animation
+        // Skeleton & Animation. Clips are first-class assets, lookup via
+        // AssetManager::GetAsset<AnimationClip>(uuid) using indices into the UUID list.
         const Skeleton& GetSkeleton() const { return m_Skeleton; }
         Skeleton& GetSkeleton() { return m_Skeleton; }
-        const std::vector<AnimationClip>& GetAnimationClips() const { return m_AnimationClips; }
-        std::vector<AnimationClip>& GetAnimationClips() { return m_AnimationClips; }
-        const AnimationClip* GetAnimationClip(u32 index) const {
-            return (index < m_AnimationClips.size()) ? &m_AnimationClips[index] : nullptr;
-        }
+        const std::vector<UUID>& GetAnimationClipUUIDs() const { return m_AnimationClipUUIDs; }
+        std::vector<UUID>& GetAnimationClipUUIDs() { return m_AnimationClipUUIDs; }
 
         void Serialize(nlohmann::json& json) const;
         void Deserialize(const nlohmann::json& json);
 
     private:
-
         virtual void ProcessMeshData();
 
     protected:
@@ -136,6 +144,6 @@ namespace Equinox
         bool m_IsSkinned = false;
 
         Skeleton m_Skeleton;
-        std::vector<AnimationClip> m_AnimationClips;
+        std::vector<UUID> m_AnimationClipUUIDs;
     };
 }

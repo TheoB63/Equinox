@@ -13,22 +13,29 @@ namespace Equinox
     struct ModelImportSettings
     {
         // Geometry
-        bool ImportNormals    = true;
-        bool ImportTangents   = false;
-        bool OptimizeMesh     = true;
-        float ScaleFactor     = 1.0f;
+        bool ImportNormals = true;
+        bool ImportTangents = false;
+        bool OptimizeMesh = true;
+        float ScaleFactor = 1.0f;
 
         // Axis
-        int UpAxis            = -1;   // -1 = auto-detect from scene metadata, 0=X, 1=Y, 2=Z
+        int UpAxis = -1; // -1 = auto-detect from scene metadata, 0=X, 1=Y, 2=Z
         bool BakeAxisConversion = true;
 
         // Skinning: how to handle mesh-node transforms relative to skeleton
-        enum class MeshTransformMode : int {
-            Auto     = 0,  // Detect: apply mesh-node correction if non-identity
-            Bake     = 1,  // Always bake mesh-node transform into skeleton
-            Identity = 2,  // Ignore mesh-node transform (legacy behavior)
+        enum class MeshTransformMode : int
+        {
+            Auto = 0, // Detect: apply mesh-node correction if non-identity
+            Bake = 1, // Always bake mesh-node transform into skeleton
+            Identity = 2, // Ignore mesh-node transform (legacy behavior)
         };
+
         MeshTransformMode SkinMeshTransform = MeshTransformMode::Auto;
+
+        // When true, each animation clip from the source becomes its own .anim
+        // sibling asset (UUID-addressable, shareable across rigs). Disable to
+        // skip clip extraction entirely.
+        bool ExtractClipsAsSeparateAssets = true;
 
         static ModelImportSettings FromJson(const nlohmann::json& j);
         nlohmann::json ToJson() const;
@@ -39,7 +46,7 @@ namespace Equinox
         std::vector<MeshData> Meshes;
         std::vector<UUID> Materials;
         Skeleton SkeletonData;
-        std::vector<AnimationClip> AnimationClips;
+        std::vector<UUID> AnimationClipUUIDs;
         bool IsSkinned = false;
     };
 

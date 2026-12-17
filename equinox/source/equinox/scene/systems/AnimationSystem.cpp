@@ -108,7 +108,8 @@ namespace Equinox
             auto model = AssetManager::GetAsset<Model>(anim.ModelUUID);
             if (!model) continue;
 
-            const AnimationClip* clip = model->GetAnimationClip(anim.AnimationIndex);
+            auto clipPtr = AssetManager::GetAsset<AnimationClip>(anim.ClipUUID);
+            const AnimationClip* clip = clipPtr.get();
             if (!clip) continue;
 
             f32 duration = clip->GetDurationSeconds();
@@ -124,7 +125,22 @@ namespace Equinox
             {
                 if (anim.CurrentTime >= duration)
                 {
-                    anim.AnimationIndex = (anim.AnimationIndex + 1) % model->GetAnimationClips().size();
+                    // Cycle to the next clip in the model's list. With UUID storage we no
+                    // longer carry an index — find the current UUID and advance.
+                    const auto& clipUUIDs = model->GetAnimationClipUUIDs();
+                    if (!clipUUIDs.empty())
+                    {
+                        u32 cur = 0;
+                        for (u32 i = 0; i < (u32)clipUUIDs.size(); i++)
+                        {
+                            if (clipUUIDs[i] == anim.ClipUUID)
+                            {
+                                cur = i;
+                                break;
+                            }
+                        }
+                        anim.ClipUUID = clipUUIDs[(cur + 1) % clipUUIDs.size()];
+                    }
                     anim.CurrentTime = 0.0f;
                 }
             }
@@ -152,13 +168,12 @@ namespace Equinox
             auto model = AssetManager::GetAsset<Model>(anim.ModelUUID);
             if (!model) continue;
 
-            const auto& clips = model->GetAnimationClips();
-
             // Helper to advance a layer's time
             auto advanceLayerTime = [&](BlendLayer& layer)
             {
-                if (layer.ClipIndex < 0 || (u32)layer.ClipIndex >= clips.size()) return;
-                f32 dur = clips[layer.ClipIndex].GetDurationSeconds();
+                auto cl = AssetManager::GetAsset<AnimationClip>(layer.ClipUUID);
+                if (!cl) return;
+                f32 dur = cl->GetDurationSeconds();
                 layer.CurrentTime += dt * layer.Speed;
                 if (layer.Loop)
                 {
@@ -183,9 +198,9 @@ namespace Equinox
                 t.Elapsed += dt;
 
                 // Advance from-clip time
-                if (t.FromClip >= 0 && (u32)t.FromClip < clips.size())
+                if (auto cl = AssetManager::GetAsset<AnimationClip>(t.FromClipUUID))
                 {
-                    f32 fromDur = clips[t.FromClip].GetDurationSeconds();
+                    f32 fromDur = cl->GetDurationSeconds();
                     t.FromTime += dt * t.FromSpeed;
                     if (t.FromLoop && fromDur > 0.0f)
                         t.FromTime = std::fmod(t.FromTime, fromDur);
@@ -205,7 +220,10 @@ namespace Equinox
             anim.PreviousTime = anim.CurrentTime;
             if (!ctrl.Layers.empty())
                 anim.CurrentTime = ctrl.Layers[0].CurrentTime;
-            anim.AnimationIndex = ctrl.CurrentClipIndex;
+
+            // Mirror controller's selection onto Animation so the single-clip
+            // path / inspector show the live clip.
+            anim.ClipUUID = ctrl.CurrentClipUUID;
         }
 
         // Dispatch evaluation jobs (one entity per job)
@@ -226,7 +244,8 @@ namespace Equinox
 
             auto model = AssetManager::GetAsset<Model>(anim.ModelUUID);
             if (!model) continue;
-            const AnimationClip* clip = model->GetAnimationClip(anim.AnimationIndex);
+            auto clipPtr = AssetManager::GetAsset<AnimationClip>(anim.ClipUUID);
+            const AnimationClip* clip = clipPtr.get();
             if (!clip || clip->Events.empty()) continue;
 
             f32 tps = (clip->TicksPerSecond > 0.0f) ? clip->TicksPerSecond : 25.0f;
@@ -352,9 +371,10 @@ namespace Equinox
             return;
         }
 
-        // --- Single-clip path (unchanged from 7C) ---
+        // --- Single-clip path ---
         u32 boneCount = skeleton.BoneCount();
-        const AnimationClip* clip = model->GetAnimationClip(anim.AnimationIndex);
+        auto clipPtr = AssetManager::GetAsset<AnimationClip>(anim.ClipUUID);
+        const AnimationClip* clip = clipPtr.get();
 
         std::vector<Mat4> localTransforms(boneCount, Mat4(1.0f));
 
@@ -545,7 +565,6 @@ namespace Equinox
     {
         auto& ctrl = registry.get<AnimationController>(entity);
         u32 boneCount = skeleton.BoneCount();
-        const auto& clips = model->GetAnimationClips();
 
         if (ctrl.Layers.empty())
         {
@@ -568,8 +587,8 @@ namespace Equinox
 
             std::vector<BonePose> fromPoses, toPoses;
 
-            if (t.FromClip >= 0 && (u32)t.FromClip < clips.size())
-                SampleClipSQT(clips[t.FromClip], skeleton, t.FromTime, fromPoses);
+            if (auto cl = AssetManager::GetAsset<AnimationClip>(t.FromClipUUID))
+                SampleClipSQT(*cl, skeleton, t.FromTime, fromPoses);
             else
             {
                 fromPoses.resize(boneCount);
@@ -578,8 +597,8 @@ namespace Equinox
                                        fromPoses[i].Position, fromPoses[i].Rotation, fromPoses[i].Scale);
             }
 
-            if (ctrl.Layers[0].ClipIndex >= 0 && (u32)ctrl.Layers[0].ClipIndex < clips.size())
-                SampleClipSQT(clips[ctrl.Layers[0].ClipIndex], skeleton, ctrl.Layers[0].CurrentTime, toPoses);
+            if (auto cl = AssetManager::GetAsset<AnimationClip>(ctrl.Layers[0].ClipUUID))
+                SampleClipSQT(*cl, skeleton, ctrl.Layers[0].CurrentTime, toPoses);
             else
                 toPoses = fromPoses;
 
@@ -588,8 +607,8 @@ namespace Equinox
         else
         {
             // No transition — sample base layer directly
-            if (ctrl.Layers[0].ClipIndex >= 0 && (u32)ctrl.Layers[0].ClipIndex < clips.size())
-                SampleClipSQT(clips[ctrl.Layers[0].ClipIndex], skeleton, ctrl.Layers[0].CurrentTime, basePoses);
+            if (auto cl = AssetManager::GetAsset<AnimationClip>(ctrl.Layers[0].ClipUUID))
+                SampleClipSQT(*cl, skeleton, ctrl.Layers[0].CurrentTime, basePoses);
             else
             {
                 basePoses.resize(boneCount);
@@ -603,21 +622,22 @@ namespace Equinox
         for (u32 layerIdx = 1; layerIdx < (u32)ctrl.Layers.size(); layerIdx++)
         {
             const auto& layer = ctrl.Layers[layerIdx];
-            if (layer.Weight <= 0.0f || layer.ClipIndex < 0 || (u32)layer.ClipIndex >= clips.size())
-                continue;
+            if (layer.Weight <= 0.0f) continue;
+            auto cl = AssetManager::GetAsset<AnimationClip>(layer.ClipUUID);
+            if (!cl) continue;
 
             std::vector<BonePose> layerPoses;
-            SampleClipSQT(clips[layer.ClipIndex], skeleton, layer.CurrentTime, layerPoses);
+            SampleClipSQT(*cl, skeleton, layer.CurrentTime, layerPoses);
             BlendPoses(basePoses, layerPoses, layer.Weight, basePoses, layer.BoneMask);
         }
 
         // --- Step 3: Root motion ---
         if (ctrl.ApplyRootMotion && boneCount > 0)
         {
-            i32 baseClipIdx = ctrl.Layers[0].ClipIndex;
-            if (baseClipIdx >= 0 && (u32)baseClipIdx < clips.size() && clips[baseClipIdx].HasRootMotion)
+            auto baseClipPtr = AssetManager::GetAsset<AnimationClip>(ctrl.Layers[0].ClipUUID);
+            if (baseClipPtr && baseClipPtr->HasRootMotion)
             {
-                const AnimationClip& baseClip = clips[baseClipIdx];
+                const AnimationClip& baseClip = *baseClipPtr;
                 f32 tps = (baseClip.TicksPerSecond > 0.0f) ? baseClip.TicksPerSecond : 25.0f;
 
                 // Find root bone's position track

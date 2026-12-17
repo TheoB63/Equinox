@@ -14,7 +14,7 @@ namespace Equinox
     // Header for all binary assets
     struct AssetHeader
     {
-        char Magic[4] = { 'L', 'U', 'T', 'H' };
+        char Magic[4] = {'L', 'U', 'T', 'H'};
         u32 Version = 1;
         AssetType Type = AssetType::None;
     };
@@ -27,9 +27,9 @@ namespace Equinox
         u32 Format; // TextureFormat enum
         u32 SizeBytes;
         u32 GenerateMipmaps; // bool as u32 for alignment
-        u32 WrapMode;        // TextureWrapMode enum
-        u32 MinFilter;       // TextureFilterMode enum
-        u32 MagFilter;       // TextureFilterMode enum
+        u32 WrapMode; // TextureWrapMode enum
+        u32 MinFilter; // TextureFilterMode enum
+        u32 MagFilter; // TextureFilterMode enum
     };
 
     struct MeshHeader
@@ -37,7 +37,7 @@ namespace Equinox
         u32 VertexCount;
         u32 IndexCount;
         u32 MaterialIndex;
-        u32 IsSkinned;    // bool as u32 for alignment
+        u32 IsSkinned; // bool as u32 for alignment
         // Followed by:
         // - Vertex Data (VertexCount * sizeof(Vertex) or sizeof(SkinnedVertex))
         // - Index Data (IndexCount * sizeof(u32))
@@ -47,9 +47,9 @@ namespace Equinox
     {
         u32 MeshCount;
         u32 MaterialCount;
-        u32 IsSkinned;       // V2+: model-level skinned flag
-        u32 BoneCount;       // V2+: number of bones in skeleton
-        u32 AnimationCount;  // V2+: number of animation clips
+        u32 IsSkinned; // V2+: model-level skinned flag
+        u32 BoneCount; // V2+: number of bones in skeleton
+        u32 AnimationCount; // V2+: number of animation clips
         // Followed by:
         // - Material UUIDs [MaterialCount]
         // - MeshHeader + Data [MeshCount]
@@ -59,8 +59,8 @@ namespace Equinox
 
     struct ShaderHeader
     {
-        u32 Stage;      // ShaderStage enum as u32
-        u32 SpirVSize;  // u32 count (not byte count)
+        u32 Stage; // ShaderStage enum as u32
+        u32 SpirVSize; // u32 count (not byte count)
         // Followed by:
         // - SpirV [SpirVSize * sizeof(u32)]
     };
@@ -79,5 +79,8 @@ namespace Equinox
 
         static bool SerializeShader(const fs::path& path, const ShaderAssetData& data);
         static bool DeserializeShader(const fs::path& path, ShaderAssetData& outData);
+
+        static bool SerializeAnimation(const fs::path& path, const struct AnimationAssetData& data);
+        static bool DeserializeAnimation(const fs::path& path, struct AnimationAssetData& outData);
     };
 }

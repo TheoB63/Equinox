@@ -6,8 +6,10 @@
 #include "equinox/resources/importers/ModelImporter.h"
 #include "equinox/resources/importers/MaterialImporter.h"
 #include "equinox/resources/importers/ShaderImporter.h"
+#include "equinox/resources/importers/AnimationClipImporter.h"
 #include "equinox/renderer/resources/Texture.h"
 #include "equinox/renderer/resources/Model.h"
+#include "equinox/renderer/resources/AnimationClip.h"
 #include "equinox/renderer/material/Material.h"
 #include "equinox/renderer/shader/Shader.h"
 #include "equinox/core/time/Time.h"
@@ -30,6 +32,7 @@ namespace Equinox
         s_Importers[AssetType::Model] = std::make_unique<ModelImporter>();
         s_Importers[AssetType::Material] = std::make_unique<MaterialImporter>();
         s_Importers[AssetType::Shader] = std::make_unique<ShaderImporter>();
+        s_Importers[AssetType::Animation] = std::make_unique<AnimationClipImporter>();
     }
 
     void AssetManager::Shutdown()
@@ -213,6 +216,11 @@ namespace Equinox
             auto d = std::make_unique<ShaderAssetData>();
             if (AssetSerializer::DeserializeShader(artifactPath, *d)) return d;
         }
+        else if (type == AssetType::Animation)
+        {
+            auto d = std::make_unique<AnimationAssetData>();
+            if (AssetSerializer::DeserializeAnimation(artifactPath, *d)) return d;
+        }
         return nullptr;
     }
 
@@ -227,7 +235,7 @@ namespace Equinox
         {
             auto* d = static_cast<ModelAssetData*>(data);
             if (d->IsSkinned)
-                return Model::Create(d->Meshes, d->Materials, d->SkeletonData, d->AnimationClips, true);
+                return Model::Create(d->Meshes, d->Materials, d->SkeletonData, d->AnimationClipUUIDs, true);
             else
                 return Model::Create(d->Meshes, d->Materials);
         }
@@ -242,6 +250,11 @@ namespace Equinox
         {
             auto* d = static_cast<ShaderAssetData*>(data);
             return Shader::Create(d->Stage, d->SpirV, sourcePath);
+        }
+        else if (type == AssetType::Animation)
+        {
+            auto* d = static_cast<AnimationAssetData*>(data);
+            return std::make_shared<AnimationClip>(d->Clip);
         }
         return nullptr;
     }
@@ -323,6 +336,18 @@ namespace Equinox
                     {
                         if (map.Uuid.IsValid())
                             LoadAsync(map.Uuid);
+                    }
+                }
+
+                // Model-specific: trigger async load for the model's animation clips
+                // so AnimationSystem can sample them on the next frame.
+                if (upload.Type == AssetType::Model && newAsset)
+                {
+                    auto* model = static_cast<Model*>(newAsset.get());
+                    for (const auto& clipUUID : model->GetAnimationClipUUIDs())
+                    {
+                        if (clipUUID.IsValid())
+                            LoadAsync(clipUUID);
                     }
                 }
             }

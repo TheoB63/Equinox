@@ -1,8 +1,11 @@
 #include "eqnpch.h"
+#include "equinox/core/diagnostics/Log.h"
+
 #include "equinox/renderer/resources/Model.h"
 #include "equinox/renderer/Renderer.h"
-#include "equinox/core/diagnostics/Log.h"
 #include "equinox/renderer/backend/vulkan/VulkanBuffer.h"
+
+#include  "equinox/resources/AssetManager.h"
 
 namespace Equinox
 {
@@ -16,13 +19,13 @@ namespace Equinox
     }
 
     std::shared_ptr<Model> Model::Create(const std::vector<MeshData>& meshData, const std::vector<UUID>& materials,
-        const Skeleton& skeleton, const std::vector<AnimationClip>& clips, bool isSkinned)
+                                         const Skeleton& skeleton, const std::vector<UUID>& clipUUIDs, bool isSkinned)
     {
         auto model = std::make_shared<Model>();
         model->m_MeshesData = meshData;
         model->m_Materials = materials;
         model->m_Skeleton = skeleton;
-        model->m_AnimationClips = clips;
+        model->m_AnimationClipUUIDs = clipUUIDs;
         model->m_IsSkinned = isSkinned;
         model->ProcessMeshData();
         return model;
@@ -38,29 +41,29 @@ namespace Equinox
             if (data.IsSkinned && !data.SkinnedVertices.empty())
             {
                 vb = VertexBuffer::Create(data.SkinnedVertices.data(),
-                    data.SkinnedVertices.size() * sizeof(SkinnedVertex));
+                                          data.SkinnedVertices.size() * sizeof(SkinnedVertex));
 
                 vb->SetLayout({
-                    { ShaderDataType::Float3, "a_Position"    },
-                    { ShaderDataType::Float3, "a_Normal"      },
-                    { ShaderDataType::Float2, "a_TexCoord0"   },
-                    { ShaderDataType::Float2, "a_TexCoord1"   },
-                    { ShaderDataType::Float3, "a_Tangent"     },
-                    { ShaderDataType::Int4,   "a_BoneIDs"     },
-                    { ShaderDataType::Float4, "a_BoneWeights" }
+                    {ShaderDataType::Float3, "a_Position"},
+                    {ShaderDataType::Float3, "a_Normal"},
+                    {ShaderDataType::Float2, "a_TexCoord0"},
+                    {ShaderDataType::Float2, "a_TexCoord1"},
+                    {ShaderDataType::Float3, "a_Tangent"},
+                    {ShaderDataType::Int4, "a_BoneIDs"},
+                    {ShaderDataType::Float4, "a_BoneWeights"}
                 });
             }
             else
             {
                 vb = VertexBuffer::Create(data.Vertices.data(),
-                    data.Vertices.size() * sizeof(Vertex));
+                                          data.Vertices.size() * sizeof(Vertex));
 
                 vb->SetLayout({
-                    { ShaderDataType::Float3, "a_Position"  },
-                    { ShaderDataType::Float3, "a_Normal"    },
-                    { ShaderDataType::Float2, "a_TexCoord0" },
-                    { ShaderDataType::Float2, "a_TexCoord1" },
-                    { ShaderDataType::Float3, "a_Tangent"   }
+                    {ShaderDataType::Float3, "a_Position"},
+                    {ShaderDataType::Float3, "a_Normal"},
+                    {ShaderDataType::Float2, "a_TexCoord0"},
+                    {ShaderDataType::Float2, "a_TexCoord1"},
+                    {ShaderDataType::Float3, "a_Tangent"}
                 });
             }
 
@@ -79,10 +82,11 @@ namespace Equinox
         info.MaterialCount = (u32)m_Materials.size();
 
         // Calculate totals
-        for (const auto& meshData : m_MeshesData) {
+        for (const auto& meshData : m_MeshesData)
+        {
             u32 vertCount = meshData.IsSkinned
-                ? static_cast<u32>(meshData.SkinnedVertices.size())
-                : static_cast<u32>(meshData.Vertices.size());
+                                ? static_cast<u32>(meshData.SkinnedVertices.size())
+                                : static_cast<u32>(meshData.Vertices.size());
 
             info.TotalVertexCount += vertCount;
             info.TotalIndexCount += static_cast<u32>(meshData.Indices.size());
@@ -97,9 +101,10 @@ namespace Equinox
 
         // Populate skeleton info
         info.BoneCount = m_Skeleton.BoneCount();
-        info.AnimationCount = static_cast<u32>(m_AnimationClips.size());
+        info.AnimationCount = static_cast<u32>(m_AnimationClipUUIDs.size());
 
-        for (const auto& bone : m_Skeleton.Bones) {
+        for (const auto& bone : m_Skeleton.Bones)
+        {
             BoneNodeInfo bni;
             bni.Name = bone.Name;
             bni.ParentIndex = bone.ParentIndex;
@@ -107,11 +112,22 @@ namespace Equinox
             info.BoneHierarchy.push_back(bni);
         }
 
-        for (const auto& clip : m_AnimationClips) {
+        // Best-effort clip metadata. Cached on first GetModelInfo() call (during
+        // ProcessMeshData), so async-loaded clips show as "<not loaded>" until
+        // CacheModelInfo() runs again.
+        for (const auto& uuid : m_AnimationClipUUIDs)
+        {
             AnimationInfo ai;
-            ai.Name = clip.Name;
-            ai.Duration = static_cast<double>(clip.Duration);
-            ai.TicksPerSecond = static_cast<double>(clip.TicksPerSecond);
+            if (auto clip = AssetManager::GetAsset<AnimationClip>(uuid))
+            {
+                ai.Name = clip->Name;
+                ai.Duration = static_cast<double>(clip->Duration);
+                ai.TicksPerSecond = static_cast<double>(clip->TicksPerSecond);
+            }
+            else
+            {
+                ai.Name = "<not loaded>";
+            }
             info.Animations.push_back(ai);
         }
 
@@ -121,8 +137,10 @@ namespace Equinox
     void Model::Serialize(nlohmann::json& json) const
     {
         nlohmann::json materials_json;
-        for (size_t i = 0; i < m_Materials.size(); ++i) {
-            if (m_Materials[i].IsValid()) {
+        for (size_t i = 0; i < m_Materials.size(); ++i)
+        {
+            if (m_Materials[i].IsValid())
+            {
                 materials_json[std::to_string(i)] = m_Materials[i].ToString();
             }
         }
@@ -133,31 +151,39 @@ namespace Equinox
     {
         m_Materials.clear();
 
-        if (!json.contains("dependencies")) {
+        if (!json.contains("dependencies"))
+        {
             return;
         }
 
         const auto& dependencies = json["dependencies"];
-        if (!dependencies.is_object()) {
+        if (!dependencies.is_object())
+        {
             return;
         }
 
         u32 max_index = 0;
         std::unordered_map<u32, UUID> temp_map;
 
-        for (const auto& [key_str, value] : dependencies.items()) {
-            try {
+        for (const auto& [key_str, value] : dependencies.items())
+        {
+            try
+            {
                 u32 index = static_cast<u32>(std::stoul(key_str));
                 UUID uuid = UUID::FromString(value.get<std::string>());
                 temp_map[index] = uuid;
                 max_index = std::max(max_index, index);
             }
-            catch (...) {}
+            catch (...)
+            {
+            }
         }
 
         m_Materials.resize(max_index + 1);
-        for (const auto& [index, uuid] : temp_map) {
-            if (index < m_Materials.size()) {
+        for (const auto& [index, uuid] : temp_map)
+        {
+            if (index < m_Materials.size())
+            {
                 m_Materials[index] = uuid;
             }
         }

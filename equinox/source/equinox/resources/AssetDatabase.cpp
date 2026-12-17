@@ -70,7 +70,7 @@ namespace Equinox
                 EQN_CORE_INFO("AssetDatabase: Generated meta for engine asset {}", path.filename().string());
             }
 
-            s_Assets[uuid] = { path, type };
+            s_Assets[uuid] = {path, type};
             s_PathToUuid[path] = uuid;
             s_EngineUUIDs.insert(uuid);
             engineAssetCount++;
@@ -78,7 +78,8 @@ namespace Equinox
             // Check hash and mark dirty if artifact is stale or missing
             if (AssetManager::HasImporter(type))
             {
-                fs::path metaP = path; metaP += ".meta";
+                fs::path metaP = path;
+                metaP += ".meta";
                 u64 currentHash = CalculateAssetHash(path, metaP);
                 if (s_ArtifactHashes[uuid] != currentHash || !fs::exists(GetArtifactPath(uuid)))
                 {
@@ -160,10 +161,11 @@ namespace Equinox
             if (!uuid.IsValid())
             {
                 uuid = MetaFile::Create(path, type);
-                EQN_CORE_INFO("AssetDatabase: Generated meta file for {} -> UUID {}", path.filename().string(), uuid.ToString());
+                EQN_CORE_INFO("AssetDatabase: Generated meta file for {} -> UUID {}", path.filename().string(),
+                              uuid.ToString());
             }
 
-            s_Assets[uuid] = { path, type };
+            s_Assets[uuid] = {path, type};
             s_PathToUuid[path] = uuid;
             projectAssetCount++;
 
@@ -300,7 +302,7 @@ namespace Equinox
 
     void AssetDatabase::RegisterAsset_Unlocked(const std::filesystem::path& path, UUID uuid, AssetType type)
     {
-        s_Assets[uuid] = { path, type };
+        s_Assets[uuid] = {path, type};
         s_PathToUuid[path] = uuid;
     }
 
@@ -324,7 +326,7 @@ namespace Equinox
     // Library State Persistence
     // ================================================================
 
-    void AssetDatabase::LoadLibraryState_Unlocked()  // caller must hold s_Mutex
+    void AssetDatabase::LoadLibraryState_Unlocked() // caller must hold s_Mutex
     {
         fs::path path = FileSystem::ProjectPath("Library/State.json");
         if (!fs::exists(path)) return;
@@ -333,17 +335,19 @@ namespace Equinox
         nlohmann::json json;
         file >> json;
 
-        for (auto& [key, value] : json.items()) {
+        for (auto& [key, value] : json.items())
+        {
             s_ArtifactHashes[UUID::FromString(key)] = value.get<u64>();
         }
     }
 
-    void AssetDatabase::SaveLibraryState_Unlocked()  // caller must hold s_Mutex
+    void AssetDatabase::SaveLibraryState_Unlocked() // caller must hold s_Mutex
     {
         if (!FileSystem::HasProject()) return;
 
         nlohmann::json json;
-        for (const auto& [uuid, hash] : s_ArtifactHashes) {
+        for (const auto& [uuid, hash] : s_ArtifactHashes)
+        {
             json[uuid.ToString()] = hash;
         }
 
@@ -355,29 +359,35 @@ namespace Equinox
     u64 AssetDatabase::CalculateAssetHash(const fs::path& source, const fs::path& meta)
     {
         // FNV-1a over timestamps and file size — order-dependent, no information loss.
-        u64 hash = 14695981039346656037ULL;  // FNV-1a offset basis
-        auto mix = [&hash](u64 val) {
+        u64 hash = 14695981039346656037ULL; // FNV-1a offset basis
+        auto mix = [&hash](u64 val)
+        {
             const u8* bytes = reinterpret_cast<const u8*>(&val);
-            for (size_t i = 0; i < sizeof(u64); ++i) {
+            for (size_t i = 0; i < sizeof(u64); ++i)
+            {
                 hash ^= bytes[i];
-                hash *= 1099511628211ULL;  // FNV-1a prime
+                hash *= 1099511628211ULL; // FNV-1a prime
             }
         };
 
-        if (fs::exists(source)) {
+        if (fs::exists(source))
+        {
             mix(static_cast<u64>(fs::last_write_time(source).time_since_epoch().count()));
             mix(fs::file_size(source));
         }
-        if (fs::exists(meta)) {
+        if (fs::exists(meta))
+        {
             mix(static_cast<u64>(fs::last_write_time(meta).time_since_epoch().count()));
         }
 
         // For .vert shaders, include the companion .frag in the hash so that
         // cold-start reimport detects when only the .frag changed.
-        if (source.extension() == ".vert") {
+        if (source.extension() == ".vert")
+        {
             fs::path fragPath = source;
             fragPath.replace_extension(".frag");
-            if (fs::exists(fragPath)) {
+            if (fs::exists(fragPath))
+            {
                 mix(static_cast<u64>(fs::last_write_time(fragPath).time_since_epoch().count()));
                 mix(fs::file_size(fragPath));
             }
@@ -402,14 +412,17 @@ namespace Equinox
 
     void AssetDatabase::IngestFile(const fs::path& sourcePath, const fs::path& destDir)
     {
-        try {
-            if (!fs::exists(sourcePath)) {
+        try
+        {
+            if (!fs::exists(sourcePath))
+            {
                 EQN_CORE_ERROR("IngestFile: source not found: {0}", sourcePath.string());
                 return;
             }
 
             AssetType resType = FileSystem::ClassifyFileType(sourcePath);
-            if (resType == AssetType::None) {
+            if (resType == AssetType::None)
+            {
                 EQN_CORE_WARN("IngestFile: unsupported file type: {0}", sourcePath.string());
                 return;
             }
@@ -420,29 +433,34 @@ namespace Equinox
             EQN_CORE_INFO("Imported {0} to {1}", sourcePath.filename().string(), destPath.string());
 
             // For model assets, discover and copy adjacent textures
-            if (resType == AssetType::Model) {
+            if (resType == AssetType::Model)
+            {
                 fs::path texDestDir = destDir / (sourcePath.stem().string() + "_Textures");
                 fs::path srcDir = sourcePath.parent_path();
 
-                std::vector<fs::path> scanDirs = { srcDir };
+                std::vector<fs::path> scanDirs = {srcDir};
                 static const char* k_SiblingDirs[] = {
                     "textures", "Textures", "texture", "Texture",
-                    "tex",      "Tex",      "maps",   "Maps",
-                    "images",   "Images"
+                    "tex", "Tex", "maps", "Maps",
+                    "images", "Images"
                 };
-                for (const char* sub : k_SiblingDirs) {
+                for (const char* sub : k_SiblingDirs)
+                {
                     fs::path candidate = srcDir / sub;
                     if (fs::exists(candidate) && fs::is_directory(candidate))
                         scanDirs.push_back(candidate);
                 }
 
                 bool copiedAny = false;
-                for (const auto& dir : scanDirs) {
-                    for (const auto& entry : fs::directory_iterator(dir)) {
+                for (const auto& dir : scanDirs)
+                {
+                    for (const auto& entry : fs::directory_iterator(dir))
+                    {
                         if (!entry.is_regular_file()) continue;
                         if (!IsImageExtension(entry.path().extension())) continue;
 
-                        if (!copiedAny) {
+                        if (!copiedAny)
+                        {
                             fs::create_directories(texDestDir);
                             copiedAny = true;
                         }
@@ -464,10 +482,12 @@ namespace Equinox
 
             EQN_CORE_INFO("Created asset {0} with UUID {1}", destPath.filename().string(), newUuid.ToString());
         }
-        catch (const fs::filesystem_error& err) {
+        catch (const fs::filesystem_error& err)
+        {
             EQN_CORE_ERROR("IngestFile failed: {0} - {1}", sourcePath.string(), err.what());
         }
-        catch (const std::exception& ex) {
+        catch (const std::exception& ex)
+        {
             EQN_CORE_ERROR("IngestFile error: {0} - {1}", sourcePath.string(), ex.what());
         }
     }
@@ -488,12 +508,13 @@ namespace Equinox
         if (!s_EngineAssetsRoot.empty() && fs::exists(s_EngineAssetsRoot))
             s_FileWatcher->AddWatch(s_EngineAssetsRoot);
 
-        s_FileWatcher->SetCallback([](const fs::path& path, FileWatcher::FileStatus status) {
+        s_FileWatcher->SetCallback([](const fs::path& path, FileWatcher::FileStatus status)
+        {
             if (path.extension() == ".meta") return;
             if (path.string().find("Library") != std::string::npos) return;
 
             std::lock_guard<std::mutex> lock(s_PendingMutex);
-            s_PendingChanges.push_back({ path, status });
+            s_PendingChanges.push_back({path, status});
         });
 
         s_FileWatcher->Start(true);
@@ -502,7 +523,8 @@ namespace Equinox
 
     void AssetDatabase::StopWatching()
     {
-        if (s_FileWatcher) {
+        if (s_FileWatcher)
+        {
             s_FileWatcher->Stop();
             s_FileWatcher.reset();
         }
@@ -536,8 +558,10 @@ namespace Equinox
                     if (GetUUID_Unlocked(path).IsValid()) continue;
 
                     UUID uuid = UUID::Invalid();
-                    fs::path metaPath = path; metaPath += ".meta";
-                    if (fs::exists(metaPath)) {
+                    fs::path metaPath = path;
+                    metaPath += ".meta";
+                    if (fs::exists(metaPath))
+                    {
                         MetaFile meta(UUID::Invalid());
                         if (meta.Load(metaPath))
                             uuid = meta.GetUUID();
@@ -558,7 +582,8 @@ namespace Equinox
                     UUID uuid = GetUUID_Unlocked(path);
                     if (!uuid.IsValid()) continue;
 
-                    fs::path metaPath = path; metaPath += ".meta";
+                    fs::path metaPath = path;
+                    metaPath += ".meta";
                     u64 newHash = CalculateAssetHash(path, metaPath);
 
                     if (s_ArtifactHashes[uuid] == newHash) continue;
@@ -566,6 +591,12 @@ namespace Equinox
 
                     fs::path artifact = GetArtifactPath(uuid);
                     if (fs::exists(artifact)) fs::remove(artifact);
+
+                    // Drop the in-memory asset so the next GetAsset/LoadAsync
+                    // picks up the freshly-cooked artifact. Anything still
+                    // holding a shared_ptr keeps the old data alive until
+                    // it lets go (no use-after-free).
+                    AssetManager::Evict(uuid);
 
                     s_DirtyAssets.push_back(uuid);
                     EQN_CORE_INFO("AssetDatabase: Hot-modified '{}', queued for reimport", path.filename().string());
@@ -582,7 +613,8 @@ namespace Equinox
                             fs::path vertArtifact = GetArtifactPath(vertUuid);
                             if (fs::exists(vertArtifact)) fs::remove(vertArtifact);
                             s_DirtyAssets.push_back(vertUuid);
-                            EQN_CORE_INFO("AssetDatabase: .frag changed, cascading reimport to paired '{}'", vertPath.filename().string());
+                            EQN_CORE_INFO("AssetDatabase: .frag changed, cascading reimport to paired '{}'",
+                                          vertPath.filename().string());
                         }
                     }
                 }
@@ -594,7 +626,8 @@ namespace Equinox
                     fs::path artifact = GetArtifactPath(uuid);
                     if (fs::exists(artifact)) fs::remove(artifact);
 
-                    fs::path metaPath = path; metaPath += ".meta";
+                    fs::path metaPath = path;
+                    metaPath += ".meta";
                     if (fs::exists(metaPath)) fs::remove(metaPath);
 
                     UnregisterAsset_Unlocked(uuid);
@@ -608,7 +641,8 @@ namespace Equinox
         }
 
         // Callbacks run outside s_Mutex to avoid holding the lock during user code
-        if (anyChange) {
+        if (anyChange)
+        {
             for (auto& cb : s_ChangeCallbacks)
                 cb();
         }

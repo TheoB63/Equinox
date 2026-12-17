@@ -7,6 +7,7 @@
 #include "equinox/resources/AssetSerializer.h"
 #include "equinox/resources/importers/TextureResolver.h"
 #include "equinox/resources/importers/ImportReport.h"
+#include "equinox/resources/importers/AnimationClipImporter.h"
 #include "equinox/renderer/material/Material.h"
 #include "equinox/renderer/resources/Skeleton.h"
 #include "equinox/renderer/resources/AnimationClip.h"
@@ -33,26 +34,28 @@ namespace Equinox
     ModelImportSettings ModelImportSettings::FromJson(const nlohmann::json& j)
     {
         ModelImportSettings s;
-        s.ImportNormals       = j.value("import_normals", true);
-        s.ImportTangents      = j.value("import_tangents", false);
-        s.OptimizeMesh        = j.value("optimize_mesh", true);
-        s.ScaleFactor         = j.value("scale_factor", 1.0f);
-        s.UpAxis              = j.value("up_axis", -1);
-        s.BakeAxisConversion  = j.value("bake_axis_conversion", true);
-        s.SkinMeshTransform   = static_cast<MeshTransformMode>(j.value("skin_mesh_transform", 0));
+        s.ImportNormals = j.value("import_normals", true);
+        s.ImportTangents = j.value("import_tangents", false);
+        s.OptimizeMesh = j.value("optimize_mesh", true);
+        s.ScaleFactor = j.value("scale_factor", 1.0f);
+        s.UpAxis = j.value("up_axis", -1);
+        s.BakeAxisConversion = j.value("bake_axis_conversion", true);
+        s.SkinMeshTransform = static_cast<MeshTransformMode>(j.value("skin_mesh_transform", 0));
+        s.ExtractClipsAsSeparateAssets = j.value("extract_clips_as_separate_assets", true);
         return s;
     }
 
     nlohmann::json ModelImportSettings::ToJson() const
     {
         return {
-            { "import_normals",       ImportNormals },
-            { "import_tangents",      ImportTangents },
-            { "optimize_mesh",        OptimizeMesh },
-            { "scale_factor",         ScaleFactor },
-            { "up_axis",              UpAxis },
-            { "bake_axis_conversion", BakeAxisConversion },
-            { "skin_mesh_transform",  static_cast<int>(SkinMeshTransform) }
+            {"import_normals", ImportNormals},
+            {"import_tangents", ImportTangents},
+            {"optimize_mesh", OptimizeMesh},
+            {"scale_factor", ScaleFactor},
+            {"up_axis", UpAxis},
+            {"bake_axis_conversion", BakeAxisConversion},
+            {"skin_mesh_transform", static_cast<int>(SkinMeshTransform)},
+            {"extract_clips_as_separate_assets", ExtractClipsAsSeparateAssets}
         };
     }
 
@@ -61,7 +64,8 @@ namespace Equinox
     {
         Mat4 correction = Mat4(1.0f);
 
-        if (scene->mMetaData) {
+        if (scene->mMetaData)
+        {
             int upAxis = 1, frontAxis = 1;
             int upSign = 1, frontSign = 1;
             bool hasUp = false, hasFront = false;
@@ -69,20 +73,33 @@ namespace Equinox
             hasUp = scene->mMetaData->Get("UpAxis", upAxis);
             hasFront = scene->mMetaData->Get("FrontAxis", frontAxis);
 
-            if (hasUp) { upSign = upAxis >= 0 ? 1 : -1; upAxis = abs(upAxis); }
-            if (hasFront) { frontSign = frontAxis >= 0 ? 1 : -1; frontAxis = abs(frontAxis); }
+            if (hasUp)
+            {
+                upSign = upAxis >= 0 ? 1 : -1;
+                upAxis = abs(upAxis);
+            }
+            if (hasFront)
+            {
+                frontSign = frontAxis >= 0 ? 1 : -1;
+                frontAxis = abs(frontAxis);
+            }
 
-            if (hasUp && upAxis == 2) {
+            if (hasUp && upAxis == 2)
+            {
                 correction = Math::Rotate(correction, Math::Radians(-90.0f), Vec3(1.0f, 0.0f, 0.0f));
-                if (hasFront && frontAxis == 1) {
+                if (hasFront && frontAxis == 1)
+                {
                     correction = Math::Rotate(correction, Math::Radians(90.0f), Vec3(0.0f, 0.0f, 1.0f));
                 }
             }
 
-            if (scene->mMetaData->HasKey("AxisMode")) {
+            if (scene->mMetaData->HasKey("AxisMode"))
+            {
                 int axisMode;
-                if (scene->mMetaData->Get("AxisMode", axisMode)) {
-                    if (axisMode == 2) {
+                if (scene->mMetaData->Get("AxisMode", axisMode))
+                {
+                    if (axisMode == 2)
+                    {
                         correction = Math::Scale(correction, Vec3(-1.0f, 1.0f, 1.0f));
                     }
                 }
@@ -108,16 +125,20 @@ namespace Equinox
     static Mat4 ComputeMeshSpaceCorrection(const aiScene* scene)
     {
         // Find the first mesh that has bones
-        for (unsigned int mi = 0; mi < scene->mNumMeshes; ++mi) {
+        for (unsigned int mi = 0; mi < scene->mNumMeshes; ++mi)
+        {
             if (!scene->mMeshes[mi]->HasBones()) continue;
 
             // Find which node hosts this mesh
             std::function<const aiNode*(const aiNode*, unsigned int)> FindMeshNode;
-            FindMeshNode = [&](const aiNode* node, unsigned int meshIndex) -> const aiNode* {
-                for (unsigned int i = 0; i < node->mNumMeshes; ++i) {
+            FindMeshNode = [&](const aiNode* node, unsigned int meshIndex) -> const aiNode*
+            {
+                for (unsigned int i = 0; i < node->mNumMeshes; ++i)
+                {
                     if (node->mMeshes[i] == meshIndex) return node;
                 }
-                for (unsigned int i = 0; i < node->mNumChildren; ++i) {
+                for (unsigned int i = 0; i < node->mNumChildren; ++i)
+                {
                     auto result = FindMeshNode(node->mChildren[i], meshIndex);
                     if (result) return result;
                 }
@@ -130,13 +151,15 @@ namespace Equinox
             // Accumulate transforms from root to mesh node (inclusive)
             std::vector<const aiNode*> chain;
             const aiNode* current = meshNode;
-            while (current) {
+            while (current)
+            {
                 chain.push_back(current);
                 current = current->mParent;
             }
 
             Mat4 accumulated(1.0f);
-            for (int i = static_cast<int>(chain.size()) - 1; i >= 0; --i) {
+            for (int i = static_cast<int>(chain.size()) - 1; i >= 0; --i)
+            {
                 accumulated = accumulated * AiMat4ToGLM(chain[i]->mTransformation);
             }
             return accumulated;
@@ -148,7 +171,8 @@ namespace Equinox
 
     static bool SceneHasBones(const aiScene* scene)
     {
-        for (unsigned int i = 0; i < scene->mNumMeshes; ++i) {
+        for (unsigned int i = 0; i < scene->mNumMeshes; ++i)
+        {
             if (scene->mMeshes[i]->HasBones())
                 return true;
         }
@@ -157,16 +181,19 @@ namespace Equinox
 
     // Collect all bone names and inverse bind poses from all meshes
     static void CollectBoneData(const aiScene* scene,
-        std::unordered_map<std::string, Mat4>& boneInvBindPoses)
+                                std::unordered_map<std::string, Mat4>& boneInvBindPoses)
     {
-        for (unsigned int mi = 0; mi < scene->mNumMeshes; ++mi) {
+        for (unsigned int mi = 0; mi < scene->mNumMeshes; ++mi)
+        {
             aiMesh* mesh = scene->mMeshes[mi];
             if (!mesh->HasBones()) continue;
 
-            for (unsigned int bi = 0; bi < mesh->mNumBones; ++bi) {
+            for (unsigned int bi = 0; bi < mesh->mNumBones; ++bi)
+            {
                 aiBone* bone = mesh->mBones[bi];
                 std::string name = bone->mName.C_Str();
-                if (boneInvBindPoses.find(name) == boneInvBindPoses.end()) {
+                if (boneInvBindPoses.find(name) == boneInvBindPoses.end())
+                {
                     boneInvBindPoses[name] = AiMat4ToGLM(bone->mOffsetMatrix);
                 }
             }
@@ -178,7 +205,7 @@ namespace Equinox
     // meshSpaceCorrection: accumulated transform from root to the skinned mesh node,
     // used to lift bone poses from mesh-local space into engine space.
     static void ExtractSkeleton(const aiScene* scene, Skeleton& skeleton,
-        const Mat4& axisCorrection, const Mat4& meshSpaceCorrection)
+                                const Mat4& axisCorrection, const Mat4& meshSpaceCorrection)
     {
         std::unordered_map<std::string, Mat4> boneInvBindPoses;
         CollectBoneData(scene, boneInvBindPoses);
@@ -190,18 +217,22 @@ namespace Equinox
 
         // Find all bone nodes and mark their ancestor chains
         std::function<const aiNode*(const aiNode*, const std::string&)> FindNode;
-        FindNode = [&](const aiNode* node, const std::string& name) -> const aiNode* {
+        FindNode = [&](const aiNode* node, const std::string& name) -> const aiNode*
+        {
             if (std::string(node->mName.C_Str()) == name) return node;
-            for (unsigned int i = 0; i < node->mNumChildren; ++i) {
+            for (unsigned int i = 0; i < node->mNumChildren; ++i)
+            {
                 auto result = FindNode(node->mChildren[i], name);
                 if (result) return result;
             }
             return nullptr;
         };
 
-        auto MarkNodeAndAncestors = [&](const aiNode* node) {
+        auto MarkNodeAndAncestors = [&](const aiNode* node)
+        {
             const aiNode* current = node;
-            while (current) {
+            while (current)
+            {
                 if (relevantNodes.count(current)) break; // Already marked
                 relevantNodes.insert(current);
                 current = current->mParent;
@@ -209,16 +240,19 @@ namespace Equinox
         };
 
         // Mark actual bone nodes and their ancestors
-        for (const auto& [boneName, _] : boneInvBindPoses) {
+        for (const auto& [boneName, _] : boneInvBindPoses)
+        {
             const aiNode* boneNode = FindNode(scene->mRootNode, boneName);
             if (!boneNode) continue;
             MarkNodeAndAncestors(boneNode);
         }
 
         // Mark nodes targeted by animation channels (handles $AssimpFbx$ intermediate nodes)
-        for (unsigned int ai = 0; ai < scene->mNumAnimations; ++ai) {
+        for (unsigned int ai = 0; ai < scene->mNumAnimations; ++ai)
+        {
             const aiAnimation* anim = scene->mAnimations[ai];
-            for (unsigned int ci = 0; ci < anim->mNumChannels; ++ci) {
+            for (unsigned int ci = 0; ci < anim->mNumChannels; ++ci)
+            {
                 std::string channelName = anim->mChannels[ci]->mNodeName.C_Str();
                 const aiNode* channelNode = FindNode(scene->mRootNode, channelName);
                 if (channelNode)
@@ -227,15 +261,17 @@ namespace Equinox
         }
 
         // BFS to build skeleton in topological order (parents before children)
-        struct QueueEntry {
+        struct QueueEntry
+        {
             const aiNode* node;
             i32 parentIndex;
         };
 
         std::queue<QueueEntry> bfsQueue;
-        bfsQueue.push({ scene->mRootNode, -1 });
+        bfsQueue.push({scene->mRootNode, -1});
 
-        while (!bfsQueue.empty()) {
+        while (!bfsQueue.empty())
+        {
             auto [node, parentIdx] = bfsQueue.front();
             bfsQueue.pop();
 
@@ -249,12 +285,14 @@ namespace Equinox
             info.LocalBindPose = AiMat4ToGLM(node->mTransformation);
 
             // Apply axis correction to root node's local bind pose
-            if (parentIdx == -1) {
+            if (parentIdx == -1)
+            {
                 info.LocalBindPose = axisCorrection * info.LocalBindPose;
             }
 
             auto it = boneInvBindPoses.find(name);
-            if (it != boneInvBindPoses.end()) {
+            if (it != boneInvBindPoses.end())
+            {
                 info.InverseBindPose = it->second;
             }
             // else: structural node (armature), keep identity inverse bind pose
@@ -264,34 +302,42 @@ namespace Equinox
             skeleton.Bones.push_back(info);
 
             // Enqueue children
-            for (unsigned int i = 0; i < node->mNumChildren; ++i) {
-                if (relevantNodes.count(node->mChildren[i])) {
-                    bfsQueue.push({ node->mChildren[i], currentIndex });
+            for (unsigned int i = 0; i < node->mNumChildren; ++i)
+            {
+                if (relevantNodes.count(node->mChildren[i]))
+                {
+                    bfsQueue.push({node->mChildren[i], currentIndex});
                 }
             }
         }
-        
+
         // --- Fix FBX Export Pose Issue ---
         // FBX files store the current timeline frame in mTransformation, NOT the T-pose.
         // We must reverse-engineer the true T-pose from mOffsetMatrix to fix the "double animation" glitch.
-        
+
         // 1. Strip the axis correction off the root temporarily so we are in pure Assimp space
-        for (auto& bone : skeleton.Bones) {
-            if (bone.ParentIndex == -1) {
+        for (auto& bone : skeleton.Bones)
+        {
+            if (bone.ParentIndex == -1)
+            {
                 bone.LocalBindPose = Math::Inverse(axisCorrection) * bone.LocalBindPose;
             }
         }
 
         // 2. Reconstruct true global poses from Assimp's Offset matrices
         std::vector<Mat4> trueGlobalBindPoses(skeleton.BoneCount(), Mat4(1.0f));
-        for (u32 i = 0; i < skeleton.BoneCount(); ++i) {
+        for (u32 i = 0; i < skeleton.BoneCount(); ++i)
+        {
             auto it = boneInvBindPoses.find(skeleton.Bones[i].Name);
-            if (it != boneInvBindPoses.end()) {
+            if (it != boneInvBindPoses.end())
+            {
                 // mOffsetMatrix transforms from Mesh-local to Bone space. Its inverse is the
                 // Bone Global Transform in mesh-local space. Multiply by meshSpaceCorrection
                 // to lift into engine space (matching the space where vertices are baked).
                 trueGlobalBindPoses[i] = meshSpaceCorrection * Math::Inverse(it->second);
-            } else {
+            }
+            else
+            {
                 // Structural node (no offset matrix): fallback to the exported pose
                 i32 parent = skeleton.Bones[i].ParentIndex;
                 Mat4 local = skeleton.Bones[i].LocalBindPose;
@@ -300,17 +346,21 @@ namespace Equinox
         }
 
         // 3. Convert true global poses back to true local poses, and re-apply axis correction to root
-        for (u32 i = 0; i < skeleton.BoneCount(); ++i) {
+        for (u32 i = 0; i < skeleton.BoneCount(); ++i)
+        {
             i32 parent = skeleton.Bones[i].ParentIndex;
-            if (parent >= 0) {
+            if (parent >= 0)
+            {
                 skeleton.Bones[i].LocalBindPose = Math::Inverse(trueGlobalBindPoses[parent]) * trueGlobalBindPoses[i];
-            } else {
+            }
+            else
+            {
                 skeleton.Bones[i].LocalBindPose = axisCorrection * trueGlobalBindPoses[i];
             }
         }
 
         EQN_CORE_INFO("ModelImporter: Extracted skeleton with {0} bones ({1} actual bones, rest structural)",
-            skeleton.BoneCount(), boneInvBindPoses.size());
+                      skeleton.BoneCount(), boneInvBindPoses.size());
     }
 
     // Recompute InverseBindPose from our own hierarchy to guarantee consistency.
@@ -328,8 +378,8 @@ namespace Equinox
         {
             i32 parent = skeleton.Bones[i].ParentIndex;
             globalBindPose[i] = (parent >= 0)
-                ? globalBindPose[parent] * skeleton.Bones[i].LocalBindPose
-                : skeleton.Bones[i].LocalBindPose;
+                                    ? globalBindPose[parent] * skeleton.Bones[i].LocalBindPose
+                                    : skeleton.Bones[i].LocalBindPose;
 
             skeleton.Bones[i].InverseBindPose = Math::Inverse(globalBindPose[i]);
         }
@@ -344,24 +394,28 @@ namespace Equinox
         // Temporary per-vertex bone influence counters
         std::vector<u32> influenceCount(vertexCount, 0);
 
-        for (unsigned int bi = 0; bi < mesh->mNumBones; ++bi) {
+        for (unsigned int bi = 0; bi < mesh->mNumBones; ++bi)
+        {
             aiBone* bone = mesh->mBones[bi];
             std::string boneName = bone->mName.C_Str();
             i32 boneIndex = skeleton.FindBone(boneName);
 
-            if (boneIndex < 0) {
+            if (boneIndex < 0)
+            {
                 EQN_CORE_WARN("ModelImporter: Bone '{0}' not found in skeleton", boneName);
                 continue;
             }
 
-            for (unsigned int wi = 0; wi < bone->mNumWeights; ++wi) {
+            for (unsigned int wi = 0; wi < bone->mNumWeights; ++wi)
+            {
                 u32 vertexId = bone->mWeights[wi].mVertexId;
                 f32 weight = bone->mWeights[wi].mWeight;
 
                 if (vertexId >= vertexCount || weight <= 0.0f) continue;
 
                 u32& count = influenceCount[vertexId];
-                if (count < MAX_BONES_PER_VERTEX) {
+                if (count < MAX_BONES_PER_VERTEX)
+                {
                     data.SkinnedVertices[vertexId].BoneIDs[count] = boneIndex;
                     data.SkinnedVertices[vertexId].BoneWeights[count] = weight;
                     count++;
@@ -370,10 +424,12 @@ namespace Equinox
         }
 
         // Normalize weights and fix vertices with no influences
-        for (u32 i = 0; i < vertexCount; ++i) {
+        for (u32 i = 0; i < vertexCount; ++i)
+        {
             auto& sv = data.SkinnedVertices[i];
 
-            if (influenceCount[i] == 0) {
+            if (influenceCount[i] == 0)
+            {
                 // No bone influences — bind to first bone with full weight
                 sv.BoneIDs = IVec4(0, 0, 0, 0);
                 sv.BoneWeights = Vec4(1.0f, 0.0f, 0.0f, 0.0f);
@@ -382,7 +438,8 @@ namespace Equinox
 
             // Normalize weights to sum to 1.0
             f32 total = sv.BoneWeights.x + sv.BoneWeights.y + sv.BoneWeights.z + sv.BoneWeights.w;
-            if (total > 0.0f && std::abs(total - 1.0f) > 0.001f) {
+            if (total > 0.0f && std::abs(total - 1.0f) > 0.001f)
+            {
                 sv.BoneWeights /= total;
             }
         }
@@ -391,9 +448,10 @@ namespace Equinox
     // --- Animation Clip Extraction ---
 
     static void ExtractAnimationClips(const aiScene* scene, const Skeleton& skeleton,
-        std::vector<AnimationClip>& clips)
+                                      std::vector<AnimationClip>& clips)
     {
-        for (unsigned int ai = 0; ai < scene->mNumAnimations; ++ai) {
+        for (unsigned int ai = 0; ai < scene->mNumAnimations; ++ai)
+        {
             aiAnimation* anim = scene->mAnimations[ai];
 
             AnimationClip clip;
@@ -403,12 +461,14 @@ namespace Equinox
             clip.TicksPerSecond = static_cast<f32>(anim->mTicksPerSecond);
             if (clip.TicksPerSecond <= 0.0f) clip.TicksPerSecond = 25.0f;
 
-            for (unsigned int ci = 0; ci < anim->mNumChannels; ++ci) {
+            for (unsigned int ci = 0; ci < anim->mNumChannels; ++ci)
+            {
                 aiNodeAnim* channel = anim->mChannels[ci];
                 std::string nodeName = channel->mNodeName.C_Str();
 
                 i32 boneIndex = skeleton.FindBone(nodeName);
-                if (boneIndex < 0) {
+                if (boneIndex < 0)
+                {
                     EQN_CORE_WARN("ModelImporter: Animation channel '{}' not found in skeleton — skipping", nodeName);
                     continue;
                 }
@@ -418,7 +478,8 @@ namespace Equinox
 
                 // Position keyframes
                 track.Positions.reserve(channel->mNumPositionKeys);
-                for (unsigned int k = 0; k < channel->mNumPositionKeys; ++k) {
+                for (unsigned int k = 0; k < channel->mNumPositionKeys; ++k)
+                {
                     VectorKey key;
                     key.Time = static_cast<f32>(channel->mPositionKeys[k].mTime);
                     key.Value = AiVec3ToGLM(channel->mPositionKeys[k].mValue);
@@ -427,7 +488,8 @@ namespace Equinox
 
                 // Rotation keyframes
                 track.Rotations.reserve(channel->mNumRotationKeys);
-                for (unsigned int k = 0; k < channel->mNumRotationKeys; ++k) {
+                for (unsigned int k = 0; k < channel->mNumRotationKeys; ++k)
+                {
                     QuatKey key;
                     key.Time = static_cast<f32>(channel->mRotationKeys[k].mTime);
                     key.Value = AiQuatToGLM(channel->mRotationKeys[k].mValue);
@@ -436,7 +498,8 @@ namespace Equinox
 
                 // Scale keyframes
                 track.Scales.reserve(channel->mNumScalingKeys);
-                for (unsigned int k = 0; k < channel->mNumScalingKeys; ++k) {
+                for (unsigned int k = 0; k < channel->mNumScalingKeys; ++k)
+                {
                     VectorKey key;
                     key.Time = static_cast<f32>(channel->mScalingKeys[k].mTime);
                     key.Value = AiVec3ToGLM(channel->mScalingKeys[k].mValue);
@@ -446,7 +509,8 @@ namespace Equinox
                 clip.Tracks.push_back(std::move(track));
 
                 // Detect root motion: root bone (index 0 or 1) has translation keyframes
-                if (boneIndex <= 1 && channel->mNumPositionKeys > 1) {
+                if (boneIndex <= 1 && channel->mNumPositionKeys > 1)
+                {
                     clip.HasRootMotion = true;
                 }
             }
@@ -467,7 +531,8 @@ namespace Equinox
         data.IsSkinned = false;
 
         data.Vertices.reserve(mesh->mNumVertices);
-        for (unsigned int i = 0; i < mesh->mNumVertices; i++) {
+        for (unsigned int i = 0; i < mesh->mNumVertices; i++)
+        {
             Vertex vertex;
 
             Vec4 pos = transform * Vec4(AiVec3ToGLM(mesh->mVertices[i]), 1.0f);
@@ -496,7 +561,8 @@ namespace Equinox
         for (const auto& v : data.Vertices)
             data.BindPoseAABB.Expand(v.Position);
 
-        for (unsigned int i = 0; i < mesh->mNumFaces; i++) {
+        for (unsigned int i = 0; i < mesh->mNumFaces; i++)
+        {
             aiFace face = mesh->mFaces[i];
             for (unsigned int j = 0; j < face.mNumIndices; j++)
                 data.Indices.push_back(face.mIndices[j]);
@@ -508,7 +574,7 @@ namespace Equinox
     // For skinned meshes: bake mesh node transform into vertices so they match
     // the skeleton's coordinate space (InverseBindPose is recomputed from our hierarchy).
     static MeshData ProcessSkinnedMesh(aiMesh* mesh, const aiScene* scene,
-        const Skeleton& skeleton, const Mat4& meshTransform)
+                                       const Skeleton& skeleton, const Mat4& meshTransform)
     {
         MeshData data;
         data.Name = mesh->mName.C_Str();
@@ -518,7 +584,8 @@ namespace Equinox
         Mat3 normalMatrix = ConvertToNormalMatrix(meshTransform);
 
         data.SkinnedVertices.reserve(mesh->mNumVertices);
-        for (unsigned int i = 0; i < mesh->mNumVertices; i++) {
+        for (unsigned int i = 0; i < mesh->mNumVertices; i++)
+        {
             SkinnedVertex vertex;
 
             Vec4 pos = meshTransform * Vec4(AiVec3ToGLM(mesh->mVertices[i]), 1.0f);
@@ -548,14 +615,16 @@ namespace Equinox
             data.BindPoseAABB.Expand(v.Position);
 
         // Indices
-        for (unsigned int i = 0; i < mesh->mNumFaces; i++) {
+        for (unsigned int i = 0; i < mesh->mNumFaces; i++)
+        {
             aiFace face = mesh->mFaces[i];
             for (unsigned int j = 0; j < face.mNumIndices; j++)
                 data.Indices.push_back(face.mIndices[j]);
         }
 
         // Extract bone weights
-        if (mesh->HasBones()) {
+        if (mesh->HasBones())
+        {
             ExtractBoneWeights(mesh, data, skeleton);
         }
 
@@ -563,43 +632,50 @@ namespace Equinox
     }
 
     static void ProcessNode(aiNode* node, const aiScene* scene, const Mat4& parentTransform,
-        std::vector<MeshData>& outMeshes, bool isSkinned, const Skeleton& skeleton)
+                            std::vector<MeshData>& outMeshes, bool isSkinned, const Skeleton& skeleton)
     {
         Mat4 transform = parentTransform * AiMat4ToGLM(node->mTransformation);
 
-        for (unsigned int i = 0; i < node->mNumMeshes; i++) {
+        for (unsigned int i = 0; i < node->mNumMeshes; i++)
+        {
             aiMesh* mesh = scene->mMeshes[node->mMeshes[i]];
 
-            if (isSkinned && mesh->HasBones()) {
+            if (isSkinned && mesh->HasBones())
+            {
                 outMeshes.push_back(ProcessSkinnedMesh(mesh, scene, skeleton, transform));
-            } else {
+            }
+            else
+            {
                 outMeshes.push_back(ProcessStaticMesh(mesh, scene, transform));
             }
         }
 
-        for (unsigned int i = 0; i < node->mNumChildren; i++) {
+        for (unsigned int i = 0; i < node->mNumChildren; i++)
+        {
             ProcessNode(node->mChildren[i], scene, transform, outMeshes, isSkinned, skeleton);
         }
     }
 
     static MapType AssimpToEquinoxMapType(aiTextureType type)
     {
-        switch (type) {
-            case aiTextureType_DIFFUSE:             return MapType::Diffuse;
-            case aiTextureType_BASE_COLOR:          return MapType::Diffuse;
-            case aiTextureType_NORMALS:             return MapType::Normal;
-            case aiTextureType_NORMAL_CAMERA:       return MapType::Normal;
-            case aiTextureType_METALNESS:           return MapType::Metalness;
-            case aiTextureType_DIFFUSE_ROUGHNESS:   return MapType::Roughness;
-            case aiTextureType_EMISSIVE:            return MapType::Emissive;
-            case aiTextureType_AMBIENT:             return MapType::Occlusion;
-            default:                                return MapType::Diffuse;
+        switch (type)
+        {
+        case aiTextureType_DIFFUSE: return MapType::Diffuse;
+        case aiTextureType_BASE_COLOR: return MapType::Diffuse;
+        case aiTextureType_NORMALS: return MapType::Normal;
+        case aiTextureType_NORMAL_CAMERA: return MapType::Normal;
+        case aiTextureType_METALNESS: return MapType::Metalness;
+        case aiTextureType_DIFFUSE_ROUGHNESS: return MapType::Roughness;
+        case aiTextureType_EMISSIVE: return MapType::Emissive;
+        case aiTextureType_AMBIENT: return MapType::Occlusion;
+        default: return MapType::Diffuse;
         }
     }
 
     // --- Importer Logic ---
 
-    struct ImportContext {
+    struct ImportContext
+    {
         fs::path SourcePath;
         fs::path TextureDir;
         fs::path MaterialDir;
@@ -621,21 +697,27 @@ namespace Equinox
         {
             aiTexture* texture = ctx.Scene->mTextures[i];
             std::string fileName = ctx.SourcePath.stem().string() + "_Tex_" + std::to_string(i) + ".png";
-            
+
             // If hint is available, use it for extension
-            if (texture->achFormatHint[0] != 0) {
-                fileName = ctx.SourcePath.stem().string() + "_Tex_" + std::to_string(i) + "." + std::string(texture->achFormatHint);
+            if (texture->achFormatHint[0] != 0)
+            {
+                fileName = ctx.SourcePath.stem().string() + "_Tex_" + std::to_string(i) + "." + std::string(
+                    texture->achFormatHint);
             }
 
             fs::path destPath = ctx.TextureDir / fileName;
 
             // Write to disk if not exists
-            if (!fs::exists(destPath)) {
-                if (texture->mHeight == 0) {
+            if (!fs::exists(destPath))
+            {
+                if (texture->mHeight == 0)
+                {
                     // Compressed format (jpg/png), write directly
                     std::ofstream file(destPath, std::ios::binary);
                     file.write((const char*)texture->pcData, texture->mWidth);
-                } else {
+                }
+                else
+                {
                     // Raw ARGB8888, would need encoding (skip for now or use stbi_write)
                     EQN_CORE_WARN("Raw embedded textures not fully supported yet: {0}", fileName);
                     continue;
@@ -646,7 +728,7 @@ namespace Equinox
             UUID uuid = AssetDatabase::GetUUID(destPath);
             if (!uuid.IsValid()) uuid = MetaFile::Create(destPath, AssetType::Texture);
             AssetDatabase::RegisterAsset(destPath, uuid, AssetType::Texture);
-            
+
             // Map "*0", "*1" to this UUID
             ctx.TexturePathToUUID["*" + std::to_string(i)] = uuid;
         }
@@ -679,10 +761,13 @@ namespace Equinox
         // Properties
         nlohmann::json uniforms;
         aiColor4D color;
-        if (aiMat->Get(AI_MATKEY_BASE_COLOR, color) == AI_SUCCESS) {
-            uniforms["u_AlbedoColor"] = { color.r, color.g, color.b, color.a };
-        } else if (aiMat->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS) {
-            uniforms["u_AlbedoColor"] = { color.r, color.g, color.b, color.a };
+        if (aiMat->Get(AI_MATKEY_BASE_COLOR, color) == AI_SUCCESS)
+        {
+            uniforms["u_AlbedoColor"] = {color.r, color.g, color.b, color.a};
+        }
+        else if (aiMat->Get(AI_MATKEY_COLOR_DIFFUSE, color) == AI_SUCCESS)
+        {
+            uniforms["u_AlbedoColor"] = {color.r, color.g, color.b, color.a};
         }
 
         float floatVal;
@@ -693,32 +778,41 @@ namespace Equinox
         // Textures
         matJson["textures"] = nlohmann::json::array();
 
-        auto TryAddTexture = [&](aiTextureType aiType, MapType equinoxType) {
-            if (aiMat->GetTextureCount(aiType) > 0) {
+        auto TryAddTexture = [&](aiTextureType aiType, MapType equinoxType)
+        {
+            if (aiMat->GetTextureCount(aiType) > 0)
+            {
                 aiString path;
-                if (aiMat->GetTexture(aiType, 0, &path) == AI_SUCCESS) {
+                if (aiMat->GetTexture(aiType, 0, &path) == AI_SUCCESS)
+                {
                     std::string pathStr = path.C_Str();
                     UUID texUUID = UUID::Invalid();
 
                     // 1. Check embedded textures ("*0", "*1", ...)
-                    if (ctx.TexturePathToUUID.count(pathStr)) {
+                    if (ctx.TexturePathToUUID.count(pathStr))
+                    {
                         texUUID = ctx.TexturePathToUUID[pathStr];
                     }
-                    else {
+                    else
+                    {
                         // 2. Multi-strategy filesystem search
                         ResolveResult result = ResolveTexturePath(ctx.SourcePath.parent_path(), pathStr);
-                        if (!result.ResolvedPath.empty()) {
+                        if (!result.ResolvedPath.empty())
+                        {
                             texUUID = AssetDatabase::GetUUID(result.ResolvedPath);
-                            if (!texUUID.IsValid()) {
+                            if (!texUUID.IsValid())
+                            {
                                 texUUID = MetaFile::Create(result.ResolvedPath, AssetType::Texture);
                                 AssetDatabase::RegisterAsset(result.ResolvedPath, texUUID, AssetType::Texture);
                             }
-                            if (result.Strategy != "direct") {
+                            if (result.Strategy != "direct")
+                            {
                                 EQN_CORE_INFO("ModelImporter: Found texture via '{}' strategy: {} -> {}",
-                                    result.Strategy, pathStr, result.ResolvedPath.filename().string());
+                                              result.Strategy, pathStr, result.ResolvedPath.filename().string());
                             }
                         }
-                        else {
+                        else
+                        {
                             // EQN_CORE_WARN("ModelImporter: Could not find texture '{}' for material '{}' ({})",
                             //     pathStr, matName, Material::ToString(equinoxType));
                             s_LastImportReport.Unresolved.push_back({
@@ -727,7 +821,8 @@ namespace Equinox
                         }
                     }
 
-                    if (texUUID.IsValid()) {
+                    if (texUUID.IsValid())
+                    {
                         nlohmann::json texNode;
                         texNode["type"] = (int)equinoxType;
                         texNode["uuid"] = texUUID.ToString();
@@ -748,7 +843,7 @@ namespace Equinox
 
         // Save Material
         if (!fs::exists(ctx.MaterialDir)) fs::create_directories(ctx.MaterialDir);
-        
+
         std::ofstream file(matPath);
         file << matJson.dump(4);
         file.close();
@@ -756,7 +851,7 @@ namespace Equinox
         // Register
         matUUID = MetaFile::Create(matPath, AssetType::Material);
         AssetDatabase::RegisterAsset(matPath, matUUID, AssetType::Material);
-        
+
         return matUUID;
     }
 
@@ -789,13 +884,14 @@ namespace Equinox
         // Build Assimp post-process flags from settings
         u32 flags = aiProcess_Triangulate | aiProcess_FlipUVs
             | aiProcess_JoinIdenticalVertices | aiProcess_LimitBoneWeights;
-        if (settings.ImportNormals)  flags |= aiProcess_GenSmoothNormals;
+        if (settings.ImportNormals) flags |= aiProcess_GenSmoothNormals;
         if (settings.ImportTangents) flags |= aiProcess_CalcTangentSpace;
-        if (settings.OptimizeMesh)   flags |= aiProcess_OptimizeMeshes;
+        if (settings.OptimizeMesh) flags |= aiProcess_OptimizeMeshes;
 
         const aiScene* scene = importer.ReadFile(source.string(), flags);
 
-        if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
+        if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
+        {
             EQN_CORE_ERROR("ModelImporter: Failed to load model {0} : {1}", source.string(), importer.GetErrorString());
             return false;
         }
@@ -807,14 +903,16 @@ namespace Equinox
 
         // 2. Process Materials
         ctx.MaterialUUIDs.resize(scene->mNumMaterials);
-        for (unsigned int i = 0; i < scene->mNumMaterials; i++) {
+        for (unsigned int i = 0; i < scene->mNumMaterials; i++)
+        {
             ctx.MaterialUUIDs[i] = ProcessMaterial(ctx, scene->mMaterials[i], i);
         }
 
-        if (s_LastImportReport.HasUnresolved()) {
+        if (s_LastImportReport.HasUnresolved())
+        {
             EQN_CORE_WARN("ModelImporter: {} texture(s) could not be resolved for '{}'."
-                " Use the Texture Remap dialog to assign them.",
-                s_LastImportReport.Unresolved.size(), source.filename().string());
+                          " Use the Texture Remap dialog to assign them.",
+                          s_LastImportReport.Unresolved.size(), source.filename().string());
         }
 
         // 3. Extract Skeleton (if model has bones)
@@ -828,15 +926,19 @@ namespace Equinox
         bool isSkinned = SceneHasBones(scene);
         modelData.IsSkinned = isSkinned;
 
-        if (isSkinned) {
+        if (isSkinned)
+        {
             // Compute mesh-space correction based on import settings.
             // This captures DCC-baked rotations on mesh nodes that mOffsetMatrix
             // (which lives in mesh-local space) doesn't account for.
             Mat4 meshSpaceCorrection(1.0f);
             using Mode = ModelImportSettings::MeshTransformMode;
-            if (settings.SkinMeshTransform == Mode::Bake) {
+            if (settings.SkinMeshTransform == Mode::Bake)
+            {
                 meshSpaceCorrection = ComputeMeshSpaceCorrection(scene);
-            } else if (settings.SkinMeshTransform == Mode::Auto) {
+            }
+            else if (settings.SkinMeshTransform == Mode::Auto)
+            {
                 Mat4 candidate = ComputeMeshSpaceCorrection(scene);
                 if (!IsNearIdentity(candidate))
                     meshSpaceCorrection = candidate;
@@ -845,7 +947,62 @@ namespace Equinox
 
             ExtractSkeleton(scene, modelData.SkeletonData, axisCorrection, meshSpaceCorrection);
             RecomputeInverseBindPoses(modelData.SkeletonData);
-            ExtractAnimationClips(scene, modelData.SkeletonData, modelData.AnimationClips);
+
+            std::vector<AnimationClip> extractedClips;
+            ExtractAnimationClips(scene, modelData.SkeletonData, extractedClips);
+
+            if (settings.ExtractClipsAsSeparateAssets && !extractedClips.empty())
+            {
+                fs::path animDir = source.parent_path() / (source.stem().string() + "_Animations");
+                if (!fs::exists(animDir))
+                    fs::create_directories(animDir);
+
+                std::unordered_set<std::string> usedNames;
+                modelData.AnimationClipUUIDs.reserve(extractedClips.size());
+
+                for (const auto& clip : extractedClips)
+                {
+                    std::string clipName = clip.Name.empty() ? "Animation" : clip.Name;
+                    std::replace(clipName.begin(), clipName.end(), ':', '_');
+                    std::replace(clipName.begin(), clipName.end(), '/', '_');
+                    std::replace(clipName.begin(), clipName.end(), '\\', '_');
+                    std::replace(clipName.begin(), clipName.end(), '|', '_');
+                    std::replace(clipName.begin(), clipName.end(), '?', '_');
+                    std::replace(clipName.begin(), clipName.end(), '*', '_');
+                    std::replace(clipName.begin(), clipName.end(), '<', '_');
+                    std::replace(clipName.begin(), clipName.end(), '>', '_');
+                    std::replace(clipName.begin(), clipName.end(), '"', '_');
+
+                    // Uniquify within this import — duplicate clip names from a single FBX are rare
+                    // but uniqueness is required for stable .anim file paths.
+                    std::string finalName = clipName;
+                    int counter = 1;
+                    while (usedNames.count(finalName))
+                    {
+                        finalName = clipName + "_" + std::to_string(counter++);
+                    }
+                    usedNames.insert(finalName);
+
+                    fs::path clipPath = animDir / (finalName + ".anim");
+
+                    AnimationAssetData animData;
+                    animData.Clip = clip;
+                    if (!AssetSerializer::SerializeAnimation(clipPath, animData))
+                    {
+                        EQN_CORE_WARN("ModelImporter: Failed to write clip '{}'", clipPath.string());
+                        continue;
+                    }
+
+                    // Get-or-create UUID; keep existing one across re-imports so scene
+                    // references to remain stable when only the FBX changed.
+                    UUID clipUUID = AssetDatabase::GetUUID(clipPath);
+                    if (!clipUUID.IsValid())
+                        clipUUID = MetaFile::Create(clipPath, AssetType::Animation);
+                    AssetDatabase::RegisterAsset(clipPath, clipUUID, AssetType::Animation);
+
+                    modelData.AnimationClipUUIDs.push_back(clipUUID);
+                }
+            }
         }
 
         // 4. Process Geometry
