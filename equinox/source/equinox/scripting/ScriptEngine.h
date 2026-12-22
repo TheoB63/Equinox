@@ -114,6 +114,9 @@ namespace Equinox
         static inline bool s_ProjectInitialized = false;
         static inline std::filesystem::path s_ProjectRoot;
         static inline std::filesystem::path s_ScriptsDir;
+        // Root that contains the Premake-generated ProjectScripts.vcxproj. Defaults to
+        // FileSystem::EnginePath(); the editor overrides it with the workspace root.
+        static inline std::filesystem::path s_DllSourcePath;
 
         // File watcher + debounce (coalesces multi-write IDE saves)
         static inline std::unique_ptr<FileWatcher> s_ScriptWatcher;

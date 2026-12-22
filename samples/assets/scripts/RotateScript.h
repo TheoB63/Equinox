@@ -1,9 +1,6 @@
 #pragma once
 
-#include "equinox/scripting/Script.h"
-#include "equinox/scripting/ScriptReflection.h"
-#include "equinox/scene/Entity.h"
-#include "equinox/scene/components/Transform.h"
+#include "equinox/scripting/ScriptApi.h"
 
 namespace ProjectScripts
 {
@@ -17,7 +14,7 @@ namespace ProjectScripts
             EQN_HEADER("Rotation Settings"),
             EQN_RANGE(-360.0f, 360.0f),
             EQN_TOOLTIP("Rotation speed around the Y axis in degrees/sec"))
-        
+
         EQN_PROPERTY(Equinox::f32, JustTest, 32.0f,
             EQN_HEADER("Test"))
 
@@ -29,32 +26,31 @@ namespace ProjectScripts
         Equinox::f32 m_ElapsedTime = 0.0f;
 
     public:
-        void Awake(Equinox::Entity owner) override
+        void Awake() override
         {
-            // Called once when the script is first initialized
+            // Called once when the script is first initialized.
         }
 
-        void Start(Equinox::Entity owner) override
+        void Start() override
         {
-            // Called once before the first OnUpdate
+            // Called once before the first OnUpdate.
         }
 
-        void OnUpdate(Equinox::Entity owner, Equinox::f32 deltaTime) override
+        void OnUpdate() override
         {
-            //EQN_CORE_INFO("Test log '{}'", Time::DeltaTime);
+            // GetTransformView() returns a short-lived view. Its destructor marks the
+            // underlying Transform as dirty, so UpdateTransformsJob will recompute the
+            // cached LocalMatrix on the next transform pass.
+            auto&& transform = this->entity.GetTransformView();
 
-            m_ElapsedTime += deltaTime;
-            if (!owner.HasComponent<Equinox::Component::Transform>())
-                return;
-
-            auto& transform = owner.GetComponent<Equinox::Component::Transform>();
             const Equinox::f32 dir = m_Reverse ? -1.0f : 1.0f;
-            transform.Rotation.y += DegreesPerSecond * dir * deltaTime;
+            transform.Rotation.y += DegreesPerSecond * dir * Equinox::Time::DeltaTime();
+            m_ElapsedTime += Equinox::Time::DeltaTime();
         }
 
-        void OnDestroy(Equinox::Entity owner) override
+        void OnDestroy() override
         {
-            // Called when the script/entity is destroyed or Play Mode stops
+            // Called when the script/entity is destroyed or Play Mode stops.
         }
     };
 }

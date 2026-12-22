@@ -58,9 +58,8 @@ namespace Equinox
         // in <projectRoot>/assets/scripts so cold-start knows if a rebuild is needed.
         static u64 ComputeScriptsHash(const std::filesystem::path& scriptsDir);
 
-        // Generate ProjectScripts.generated.cpp and ProjectScripts.vcxproj inside
-        // <projectRoot>/Library/ScriptBuild/ and invoke MSBuild.exe synchronously
-        // (intended to be called from ScriptEngine's background worker thread).
+        // Generate ProjectScripts.generated.cpp and invoke MSBuild on the Premake-generated
+        // ProjectScripts.vcxproj (intended to be called from ScriptEngine's background worker thread).
         static ScriptCompileResult BuildProjectScripts(
             const std::filesystem::path& engineRoot,
             const std::filesystem::path& projectRoot,
@@ -68,20 +67,13 @@ namespace Equinox
 
     private:
         static bool WriteFileIfChanged(const std::filesystem::path& path, const std::string& content);
-        static std::string DetectPlatformToolset(const std::filesystem::path& engineRoot);
-
         static void GenerateRegistryCpp(
             const std::vector<std::filesystem::path>& headerFiles,
             const std::filesystem::path& outputCppPath);
-
-        static bool GenerateVcxproj(
-            const std::filesystem::path& engineRoot,
-            const std::filesystem::path& vcxprojPath,
-            const std::filesystem::path& generatedCppPath,
-            const std::vector<std::filesystem::path>& headerFiles,
-            const std::vector<std::filesystem::path>& sourceFiles,
-            std::string& outError);
-
+        static bool GenerateRuntimeProject(
+            const std::filesystem::path& sourceProjectPath,
+            const std::filesystem::path& runtimeProjectPath,
+            const std::vector<std::filesystem::path>& sourceFiles);
         static void ParseDiagnostics(
             const std::string& rawOutput,
             std::vector<ScriptDiagnostic>& outDiagnostics);

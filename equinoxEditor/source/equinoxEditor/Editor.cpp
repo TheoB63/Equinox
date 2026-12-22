@@ -44,10 +44,14 @@
 #include <backends/imgui_impl_vulkan.h>
 #include <GLFW/glfw3.h>
 
+#include "PlayModeController.h"
+
 namespace Equinox
 {
     // Cached so Style → Save Current As can round-trip the live style.
     static std::optional<StyleFile> s_CurrentStyle;
+
+    static std::atomic<bool> s_GameMouseCapturedByUI{false};
 
     static void ApplyStyleFile(std::optional<StyleFile> sf)
     {
@@ -389,13 +393,26 @@ namespace Equinox
         if (!ProjectLauncher::IsVisible())
             ScriptReloadOverlay::Draw();
 
+        const bool playing = PlayModeController::GetState() == PlayState::Playing;
+        const auto* game = ProjectLauncher::IsVisible() ? nullptr : GetPanel<GamePanel>();
+        const bool popupOpen = ImGui::IsPopupOpen(
+            nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+
+        const bool captured = playing
+                                  ? (!game || !game->AcceptsGameMouse() || popupOpen)
+                                  : ImGui::GetIO().WantCaptureMouse;
+
+        s_GameMouseCapturedByUI.store(captured, std::memory_order_relaxed);
+
         ImGui::End();
     }
 
     bool Editor::WantCaptureMouse()
     {
-        if (!s_Context) return false;
-        return ImGui::GetIO().WantCaptureMouse;
+        // if (!s_Context) return false;
+        // return ImGui::GetIO().WantCaptureMouse;
+
+        return s_GameMouseCapturedByUI.load(std::memory_order_relaxed);
     }
 
     bool Editor::WantCaptureKeyboard()

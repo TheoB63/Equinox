@@ -68,12 +68,12 @@ project "Equinox"
    }
    
    filter "configurations:Debug"
-      defines { "EQN_BUILD_DEBUG", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND" }
+      defines { "EQN_BUILD_DEBUG", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND", "TRACY_IMPORTS" }
       runtime "Debug"
       symbols "on"
 
    filter "configurations:Release"
-      defines { "EQN_BUILD_RELEASE", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND" }
+      defines { "EQN_BUILD_RELEASE", "TRACY_ENABLE", "TRACY_FIBERS", "TRACY_ON_DEMAND", "TRACY_IMPORTS" }
       runtime "Release"
       optimize "on"
 

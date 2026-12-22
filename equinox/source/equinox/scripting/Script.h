@@ -11,7 +11,12 @@ namespace Equinox
     class ScriptSystem;
     class ScriptEngine;
 
-    // Base class for runtime scripts
+    // Base class for runtime scripts.
+    //
+    // The owning entity is injected by ScriptSystem before every lifecycle callback.
+    // Scripts should use this->entity instead of receiving the owner as a parameter;
+    // this keeps the callback signatures stable and lets a script refer to its owner
+    // naturally, the same way a component refers to its GameObject.
     class Script
     {
     public:
@@ -19,12 +24,18 @@ namespace Equinox
 
         virtual std::unique_ptr<Script> Clone() const = 0;
         virtual const char* GetTypeName() const = 0;
-        
-        virtual void Awake(Entity owner) {}
-        virtual void Start(Entity owner) {}
-        virtual void OnUpdate(Entity owner, f32 deltaTime) {}
-        virtual void OnDestroy(Entity owner) {}
-        virtual void OnReload(Entity owner) {}
+
+        // The entity that owns this script. Set by ScriptSystem before Awake(), Start(),
+        // OnUpdate(), OnDestroy() and OnReload(). Do not reassign it manually.
+        Entity entity;
+
+        virtual void Awake() {}
+        virtual void Start() {}
+        virtual void OnUpdate() {}
+        virtual void OnDestroy() {}
+        virtual void OnReload() {}
+
+        Entity GetEntity() const { return entity; }
 
     private:
         friend class ScriptSystem;

@@ -21,7 +21,8 @@ namespace Equinox::Component
 
         ScriptContainer() = default;
 
-        // Copie profonde du conteneur et de ses scripts.
+        // Deep copy: clones every script instance so that an entity can be
+        // duplicated without sharing script state.
         ScriptContainer(const ScriptContainer& other)
             : UnresolvedScriptsJson(other.UnresolvedScriptsJson)
         {
@@ -48,7 +49,7 @@ namespace Equinox::Component
             return *this;
         }
 
-        // Déplacement : transfère les instances sans les copier.
+        // Move: transfers ownership of the instances without cloning them.
         ScriptContainer(ScriptContainer&&) noexcept = default;
         ScriptContainer& operator=(ScriptContainer&&) noexcept = default;
 

@@ -95,6 +95,9 @@ namespace Equinox
     void GamePanel::OnRender()
     {
         EQN_PROFILE_FUNCTION();
+
+        m_AcceptsGameMouse = false;
+
         ImGui::PushFont(Editor::GetFASolid());
         std::string title = ICON_FA_GAMEPAD + std::string("  Game");
 
@@ -146,6 +149,10 @@ namespace Equinox
                 {
                     const auto& ldr = m_Targets.GetLDROutput();
                     m_Viewport->DrawSceneTexture(ldr ? ldr : m_Targets.GetSceneColor());
+
+                    m_AcceptsGameMouse = m_Viewport->IsFocused()
+                        && m_Viewport->IsHovered()
+                        && ImGui::IsItemHovered();
                 }
             }
             else

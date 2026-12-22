@@ -23,11 +23,15 @@ namespace Equinox
 
         void OnInit() override;
         void OnRender() override;
+        
+        bool AcceptsGameMouse() const { return m_AcceptsGameMouse; }
 
     private:
         RenderingSystem* m_RenderingSystem = nullptr;
         FrameTargets m_Targets;
         bool m_TargetsAllocated = false;
         std::unique_ptr<ViewportRenderer> m_Viewport;
+        
+        bool m_AcceptsGameMouse = false;
     };
 }
