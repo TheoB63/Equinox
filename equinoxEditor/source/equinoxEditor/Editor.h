@@ -69,6 +69,8 @@ namespace Equinox
         static void NewScene();
         static void OpenScene();
         static void OpenScene(const std::filesystem::path& path);
+        static std::filesystem::path GetScenePath() { return s_ScenePath; }
+        static void RestoreScenePath(const std::filesystem::path& path);
         static void SaveScene();
         static void SaveSceneAs();
         static void MarkDirty();

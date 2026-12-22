@@ -64,6 +64,12 @@ namespace Equinox
             // Play-mode state forwarded from PlayModeController
             PlayState GetPlayState() const override { return PlayModeController::GetState(); }
             bool ConsumeStepRequest() override { return PlayModeController::ConsumeStepRequest(); }
+            bool RequestSceneLoad(const std::filesystem::path& path) override
+            {
+                if (PlayModeController::GetState() != PlayState::Playing) return false;
+                PlayModeController::RequestSceneLoad(path);
+                return true;
+            }
 
             std::filesystem::path GetProjectCurrentDir() override
             {

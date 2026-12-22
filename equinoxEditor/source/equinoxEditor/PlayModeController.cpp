@@ -6,6 +6,7 @@
 #include "equinox/scene/SceneSerializer.h"
 #include "equinox/scene/systems/SystemRegistry.h"
 #include "equinox/scene/systems/ScriptSystem.h"
+#include "equinox/resources/FileSystem.h"
 #include "equinox/scripting/ScriptEngine.h"
 
 namespace Equinox
@@ -35,6 +36,7 @@ namespace Equinox
 
 		s_Snapshot = SceneSerializer::SaveToString(*scene);
 		s_SavedDirtyFlag = Editor::IsDirty();
+		s_SavedScenePath = Editor::GetScenePath();
 		CommandHistory::Clear();
 		CommandHistory::SetBlocked(true);
 
@@ -85,6 +87,8 @@ namespace Equinox
 			}
 		}
 		s_Snapshot.clear();
+		Editor::RestoreScenePath(s_SavedScenePath);
+		s_SavedScenePath.clear();
 
 		CommandHistory::SetBlocked(false);
 		Editor::ResetDirtyState(s_SavedDirtyFlag);
@@ -99,6 +103,39 @@ namespace Equinox
 	{
 		if (s_State != PlayState::Paused) return;
 		s_StepRequested = true;
+	}
+
+	void PlayModeController::RequestSceneLoad(const std::filesystem::path& path)
+	{
+		if (path.empty()) return;
+		std::lock_guard<std::mutex> lock(s_SceneRequestMutex);
+		s_PendingScenePath = path;
+	}
+
+	void PlayModeController::ProcessPendingSceneLoad()
+	{
+		if (s_State != PlayState::Playing) return;
+
+		std::filesystem::path path;
+		{
+			std::lock_guard<std::mutex> lock(s_SceneRequestMutex);
+			path.swap(s_PendingScenePath);
+		}
+		if (path.empty()) return;
+		if (path.is_relative()) path = FileSystem::ProjectPath(path);
+		if (!std::filesystem::exists(path))
+		{
+			EQN_CORE_ERROR("Play: requested scene '{}' does not exist", path.string());
+			return;
+		}
+
+		auto scene = Editor::GetActiveScene();
+		if (!scene) return;
+		auto* scripts = SystemRegistry::GetSystem<ScriptSystem>();
+		if (scripts) scripts->EndPlay(scene.get());
+		Editor::OpenScene(path);
+		if (scripts) scripts->BeginPlay(scene.get());
+		EQN_CORE_INFO("Play: switched scene to '{}'", path.filename().string());
 	}
 
 	bool PlayModeController::ConsumeStepRequest()

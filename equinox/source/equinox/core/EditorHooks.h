@@ -81,6 +81,10 @@ namespace Equinox
         virtual PlayState GetPlayState() const { return PlayState::Editing; }
         virtual bool ConsumeStepRequest() { return false; }
 
+        // Queue a scene change requested by a gameplay script. The editor executes
+        // it on the main thread at the next frame boundary.
+        virtual bool RequestSceneLoad(const std::filesystem::path&) { return false; }
+
         // ProjectPanel: current directory for file-drop ingestion.
         // Returns empty path if no panel is available.
         virtual std::filesystem::path GetProjectCurrentDir() = 0;

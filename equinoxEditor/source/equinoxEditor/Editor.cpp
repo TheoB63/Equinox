@@ -257,6 +257,8 @@ namespace Equinox
 
     void Editor::BeginFrame()
     {
+        PlayModeController::ProcessPendingSceneLoad();
+
         // Apply deferred style change (fonts can't be rebuilt between NewFrame/Render)
         if (!s_PendingStyle.empty())
         {
@@ -578,6 +580,13 @@ namespace Equinox
                 }
             }
         }
+    }
+
+    void Editor::RestoreScenePath(const fs::path& path)
+    {
+        s_ScenePath = path;
+        s_Settings.lastSceneUUID = path.empty() ? std::string{} : AssetDatabase::GetUUID(path).ToString();
+        s_LastHierarchyVersion = s_ActiveScene ? s_ActiveScene->GetHierarchyVersion() : 0;
     }
 
     void Editor::SaveScene()

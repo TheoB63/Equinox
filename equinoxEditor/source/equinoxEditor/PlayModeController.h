@@ -2,6 +2,8 @@
 
 #include "equinox/core/EditorHooks.h"
 
+#include <filesystem>
+#include <mutex>
 #include <string>
 
 namespace Equinox
@@ -22,6 +24,8 @@ namespace Equinox
         static void Resume();
         static void Stop();
         static void RequestStep();
+        static void RequestSceneLoad(const std::filesystem::path& path);
+        static void ProcessPendingSceneLoad();
 
         static PlayState GetState() { return s_State; }
         static bool ConsumeStepRequest();
@@ -31,5 +35,8 @@ namespace Equinox
         static inline std::string s_Snapshot;
         static inline bool s_StepRequested = false;
         static inline bool s_SavedDirtyFlag = false;
+        static inline std::filesystem::path s_SavedScenePath;
+        static inline std::mutex s_SceneRequestMutex;
+        static inline std::filesystem::path s_PendingScenePath;
     };
 }
