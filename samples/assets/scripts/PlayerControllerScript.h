@@ -58,13 +58,14 @@ namespace ProjectScripts
             if (Input::IsKeyPressed(Key::E)) movement -= up;
 
             const float length = Math::Length(movement);
+            // if (length > 0.0f)
+            //     transform.Position += (movement / length)
+            //         * MoveSpeed * Time::DeltaTime();
+
             if (length > 0.0f)
-                transform.Position += (movement / length)
-                    * MoveSpeed * Time::DeltaTime();
-            
-            if (this->entity.GetParent().HasComponent<Component::Transform>())
-                entity.GetParent().GetComponent<Component::Transform>().Position += transform.Position;
-                
+                if (this->entity.GetParent().HasComponent<Component::Transform>())
+                    entity.GetParent().GetComponent<Component::Transform>().Position += (movement / length)
+                        * MoveSpeed * Time::DeltaTime();
         }
 
     private:

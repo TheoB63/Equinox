@@ -47,7 +47,7 @@ namespace Equinox
                 // 1. Update Local. Only recompute the cached matrix when the TRS changed;
                 // the world matrix below is still refreshed every pass so children follow
                 // a parent that moved even if their own local transform is clean.
-                if (transform.IsDirty)
+                //if (transform.IsDirty)
                 {
                     Mat4 rotation = Math::ToMat4(Quat(Math::Radians(transform.Rotation)));
                     transform.LocalMatrix = Math::Translate(Mat4(1.0f), transform.Position)

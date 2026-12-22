@@ -185,7 +185,7 @@
         {
             "active": true,
             "animation": {
-                "animationIndex": 13,
+                "clipUUID": "04985713-9a02-418d-a8ea-3b586f4b370e",
                 "loopMode": 1,
                 "modelUUID": "2285d8d1-b66b-4ce1-aab9-c5f6a0665140",
                 "playing": true,
@@ -5644,7 +5644,7 @@
         {
             "active": true,
             "animation": {
-                "animationIndex": 0,
+                "clipUUID": "fa3a6723-7eea-4921-ae31-7f5bae1d82d4",
                 "loopMode": 1,
                 "modelUUID": "9fe27f26-1130-4ae3-94c5-50790091ec54",
                 "playing": true,
@@ -8404,7 +8404,7 @@
         {
             "active": true,
             "animation": {
-                "animationIndex": 0,
+                "clipUUID": "54e24745-8f2d-465e-a3c6-897af38a2d81",
                 "loopMode": 1,
                 "modelUUID": "2413f729-c48b-4e51-b95b-a8175495ed09",
                 "playing": true,
@@ -11370,11 +11370,11 @@
                 "position": [
                     0.0,
                     0.0,
-                    0.0
+                    53.93143081665039
                 ],
                 "rotation": [
                     0.0,
-                    0.0,
+                    -0.0,
                     0.0
                 ],
                 "scale": [
@@ -11407,9 +11407,9 @@
                     0.0
                 ],
                 "scale": [
-                    1.0,
-                    1.0,
-                    1.0
+                    0.10000000149011612,
+                    0.10000000149011612,
+                    0.10000000149011612
                 ]
             },
             "uuid": "f55fb2b3-1498-44be-8c39-76ead82b4612"
@@ -11437,9 +11437,9 @@
             "tag": "Camera",
             "transform": {
                 "position": [
-                    2.3399999141693115,
-                    123.17398071289063,
-                    16.784048080444336
+                    0.0,
+                    0.0,
+                    0.0
                 ],
                 "rotation": [
                     0.0,
