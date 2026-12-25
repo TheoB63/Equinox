@@ -1,0 +1,13 @@
+{
+    "shader": "dce001da-6901-4c29-bfd5-0ba5df122c23",
+    "color": [
+        0.25,
+        0.075,
+        0.11,
+        1.0
+    ],
+    "textures": [],
+    "uniforms": {},
+    "render_mode": 0,
+    "cull_mode": 0
+}

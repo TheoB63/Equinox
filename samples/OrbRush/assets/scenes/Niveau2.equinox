@@ -1,0 +1,3105 @@
+{
+    "version": 1,
+    "entities": [
+        {
+            "uuid": "14349611-714e-5104-8b7f-df7f172f25d5",
+            "tag": "--- Jeu ---",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            }
+        },
+        {
+            "uuid": "82a55c50-16b3-5437-9010-b8257b7c2a7a",
+            "tag": "GameManager",
+            "active": true,
+            "parent": "14349611-714e-5104-8b7f-df7f172f25d5",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "scripts": [
+                {
+                    "type": "GameManager",
+                    "properties": {
+                        "NextScene": "assets/scenes/Niveau3.equinox"
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "ca5f2463-4390-5b3f-9cc9-ec0b771c8ba7",
+            "tag": "Camera",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0.0,
+                    6.45,
+                    12.5
+                ],
+                "rotation": [
+                    -30.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "scripts": [
+                {
+                    "type": "CameraRig",
+                    "properties": {}
+                }
+            ],
+            "camera": {
+                "projection": 0,
+                "verticalFOV": 50.0,
+                "nearClip": 0.1,
+                "farClip": 400.0,
+                "orthographicSize": 10.0,
+                "orthographicNear": -1.0,
+                "orthographicFar": 1.0
+            }
+        },
+        {
+            "uuid": "ba7bcb8d-8b26-5972-a22b-e1934054b2a5",
+            "tag": "Soleil",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0.0,
+                    10.0,
+                    0.0
+                ],
+                "rotation": [
+                    -50.0,
+                    35.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ]
+            },
+            "directionalLight": {
+                "color": [
+                    1.0,
+                    0.95,
+                    0.86
+                ],
+                "intensity": 2.8,
+                "castShadows": true,
+                "shadowDistance": 60.0
+            }
+        },
+        {
+            "uuid": "760cbe8a-de8f-5988-9f87-97d1223505e6",
+            "tag": "Joueur",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.45,
+                    3.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.8,
+                    0.9,
+                    0.8
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "ba0eda3b-2216-577d-85ca-107eda016f7f",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "PlayerController",
+                    "properties": {}
+                },
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "5c6b8e41-1cba-5837-b9c5-84354d125fb8",
+            "tag": "Oeil",
+            "active": true,
+            "parent": "760cbe8a-de8f-5988-9f87-97d1223505e6",
+            "transform": {
+                "position": [
+                    -0.2,
+                    0.14,
+                    0.5
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.24,
+                    0.27,
+                    0.06
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "73a7f225-aed0-51c9-8d58-1067c5857611",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "d74b9575-88a4-5870-8519-e08e6f1598de",
+            "tag": "Pupille",
+            "active": true,
+            "parent": "760cbe8a-de8f-5988-9f87-97d1223505e6",
+            "transform": {
+                "position": [
+                    -0.19,
+                    0.11,
+                    0.535
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.11,
+                    0.14,
+                    0.04
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "eb905c8b-b806-5c30-93db-37893061505e",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "3b146107-1f37-5007-9c96-33da5e61ad35",
+            "tag": "Oeil",
+            "active": true,
+            "parent": "760cbe8a-de8f-5988-9f87-97d1223505e6",
+            "transform": {
+                "position": [
+                    0.2,
+                    0.14,
+                    0.5
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.24,
+                    0.27,
+                    0.06
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "73a7f225-aed0-51c9-8d58-1067c5857611",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "041a39fd-57ac-5083-a4be-ff06810e188f",
+            "tag": "Pupille",
+            "active": true,
+            "parent": "760cbe8a-de8f-5988-9f87-97d1223505e6",
+            "transform": {
+                "position": [
+                    0.19,
+                    0.11,
+                    0.535
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.11,
+                    0.14,
+                    0.04
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "eb905c8b-b806-5c30-93db-37893061505e",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "461a468c-af34-5325-9dd9-be566fe26559",
+            "tag": "Antenne",
+            "active": true,
+            "parent": "760cbe8a-de8f-5988-9f87-97d1223505e6",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.62,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.07,
+                    0.26,
+                    0.07
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "04166cbb-3d6b-5241-be34-7dd7b6fdb0a1",
+                "meshIndex": 0,
+                "materialUUID": "185605b0-42f8-598d-b21d-7f5609c7dcac",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "7ebd205c-d244-5c4c-8050-f9b5d996a6f3",
+            "tag": "Antenne - boule",
+            "active": true,
+            "parent": "760cbe8a-de8f-5988-9f87-97d1223505e6",
+            "transform": {
+                "position": [
+                    0.0,
+                    0.79,
+                    0.0
+                ],
+                "rotation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    0.2,
+                    0.18,
+                    0.2
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "58616de5-38bc-5a68-b891-e037071d24b6",
+            "tag": "--- NIVEAU 2 : LES MAREES SUSPENDUES ---",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    0,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "uuid": "64a7b599-69d8-5a16-847a-03b869b8be99",
+            "tag": "Quai des brumes",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    -0.18,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    12,
+                    0.36,
+                    12
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "12b30178-f198-5d93-b6cc-2d05686be1f9",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "2cddac28-61c6-5fe8-9711-3a5cac42c0c4",
+            "tag": "Fond s\u00fbr sous les mar\u00e9es",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    -1.8,
+                    -10.5
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    16,
+                    0.7,
+                    10
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "185605b0-42f8-598d-b21d-7f5609c7dcac",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "138d1e45-e8d6-5f8b-8cbc-bfb9e3c3ecd5",
+            "tag": "Eau translucide",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    -0.8,
+                    -10.5
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    15.6,
+                    0.1,
+                    9.6
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "d09fcc8c-c172-51aa-98c7-32f0c6fc866b",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "320231d8-dc57-569c-9cf9-1873af427b5f",
+            "tag": "Marche de secours 1",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    6.2,
+                    -1.05,
+                    -13.2
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.2,
+                    0.6,
+                    1.55
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "0551c0ac-fcc1-5399-bf17-f888c2302d10",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "2b08972a-cf3b-59fe-b427-b908915f07e1",
+            "tag": "Marche de secours 2",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    6.2,
+                    -0.45,
+                    -14.5
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.2,
+                    0.6,
+                    1.55
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "0551c0ac-fcc1-5399-bf17-f888c2302d10",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "4ee5132f-5473-5def-a116-90fbe9767fc6",
+            "tag": "Marche de secours 3",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    6.2,
+                    0.15,
+                    -15.8
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.2,
+                    0.6,
+                    1.55
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "0551c0ac-fcc1-5399-bf17-f888c2302d10",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "13f3ac00-db66-518d-b0f6-6f59a057a896",
+            "tag": "Dalle d'\u00e9cume stable 1",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -1.7,
+                    0.28,
+                    -7.7
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.8,
+                    0.2,
+                    2.35
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "ea50c173-d6b7-5bd6-a9f4-8bccdd7c01d8",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "2106a770-6af5-5fb8-8d46-df39da93dc20",
+            "tag": "Bordure laiton",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -3.04,
+                    0.44000000000000006,
+                    -7.7
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.12,
+                    0.12,
+                    2.4
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "9936dec9-c9f8-51f7-ad75-0c560189afd8",
+            "tag": "Bordure laiton",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -0.3599999999999999,
+                    0.44000000000000006,
+                    -7.7
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.12,
+                    0.12,
+                    2.4
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "ada9c5d2-69cf-583e-9de8-1ecb66bfe638",
+            "tag": "Dalle d'\u00e9cume stable 2",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    1.5,
+                    0.42,
+                    -10.4
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.8,
+                    0.2,
+                    2.35
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "ea50c173-d6b7-5bd6-a9f4-8bccdd7c01d8",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "68c1e768-b4c5-5e92-8b3b-059ef59f75c9",
+            "tag": "Bordure laiton",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0.15999999999999992,
+                    0.58,
+                    -10.4
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.12,
+                    0.12,
+                    2.4
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "2b511141-038b-5efc-b378-21925a152821",
+            "tag": "Bordure laiton",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    2.84,
+                    0.58,
+                    -10.4
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.12,
+                    0.12,
+                    2.4
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "bf0880cd-a8e8-5c10-9eaf-dc2318fbd50f",
+            "tag": "Dalle d'\u00e9cume stable 3",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -1.4,
+                    0.3,
+                    -13.1
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.8,
+                    0.2,
+                    2.35
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "ea50c173-d6b7-5bd6-a9f4-8bccdd7c01d8",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "d5a3fa45-ba02-5920-af57-835bc0fd2a24",
+            "tag": "Bordure laiton",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -2.74,
+                    0.45999999999999996,
+                    -13.1
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.12,
+                    0.12,
+                    2.4
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "25d43066-2b84-545c-86a1-8d212caa99b2",
+            "tag": "Bordure laiton",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -0.05999999999999983,
+                    0.45999999999999996,
+                    -13.1
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.12,
+                    0.12,
+                    2.4
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "12137e00-ac68-5c3b-b49e-4a530a902cd0",
+            "tag": "Croissant des courants",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    -0.18,
+                    -21
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    13,
+                    0.36,
+                    12
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "12b30178-f198-5d93-b6cc-2d05686be1f9",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "59ab0df5-7d96-5c61-865d-c1f297bb0fb8",
+            "tag": "Checkpoint des courants",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    0,
+                    -19
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "scripts": [
+                {
+                    "type": "Checkpoint",
+                    "properties": {}
+                },
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            3.0,
+                            2.2,
+                            2.0
+                        ],
+                        "Offset": [
+                            0,
+                            1.1,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "2c426abe-5e4f-51b5-818e-b15bf1928402",
+            "tag": "Drapeau",
+            "active": true,
+            "parent": "59ab0df5-7d96-5c61-865d-c1f297bb0fb8",
+            "transform": {
+                "position": [
+                    1.0,
+                    1.0,
+                    0.0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.7,
+                    0.48,
+                    0.08
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "80bb7236-967b-5e04-86d2-f4464332e8a6",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "01db25d9-91db-50a7-955b-b02313caed5f",
+            "tag": "Lueur",
+            "active": true,
+            "parent": "59ab0df5-7d96-5c61-865d-c1f297bb0fb8",
+            "transform": {
+                "position": [
+                    0.0,
+                    2.3,
+                    0.2
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.22,
+                    0.85,
+                    0.72
+                ],
+                "intensity": 0.55,
+                "range": 3.8
+            }
+        },
+        {
+            "uuid": "030fe37a-2b69-5506-9d19-1be14c800571",
+            "tag": "Phare des courants",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    3.45,
+                    -21
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.6,
+                    6.8,
+                    2.6
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "04166cbb-3d6b-5241-be34-7dd7b6fdb0a1",
+                "meshIndex": 0,
+                "materialUUID": "185605b0-42f8-598d-b21d-7f5609c7dcac",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "013f43c0-3b64-5969-b106-3ccd1119f1e1",
+            "tag": "Anneau du phare",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    5.2,
+                    -21
+                ],
+                "rotation": [
+                    90,
+                    0,
+                    0
+                ],
+                "scale": [
+                    3.6,
+                    3.6,
+                    3.6
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "5c1a79b9-bf45-5464-9b76-be15ae3bfcbe",
+                "meshIndex": 0,
+                "materialUUID": "c6041fbf-e1c8-552d-9ce2-2c95cd77c833",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "ac795fb1-029f-586c-aa10-47b0745bd33a",
+            "tag": "Passerelle vers le balcon",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    7.0,
+                    0.02,
+                    -21
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.0,
+                    0.24,
+                    3.0
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "ea50c173-d6b7-5bd6-a9f4-8bccdd7c01d8",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "d5cfe05e-3305-5446-ba79-adf9c836c5a2",
+            "tag": "Balcon du phare",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    8.7,
+                    -0.18,
+                    -21
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    3.0,
+                    0.36,
+                    4.2
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "d077b77f-a0f7-56c5-9d1c-6253ed2919c7",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "3e0ed349-64d3-523a-9c39-06c77cf5db1e",
+            "tag": "Orbe 1",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    1.35,
+                    1.2
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.52,
+                    0.52,
+                    0.52
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "Collectible",
+                    "properties": {}
+                },
+                {
+                    "type": "SphereCollider",
+                    "properties": {
+                        "Radius": 0.68
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "001589c7-0810-53e9-9941-74de2c23fc52",
+            "tag": "Lueur",
+            "active": true,
+            "parent": "3e0ed349-64d3-523a-9c39-06c77cf5db1e",
+            "transform": {
+                "position": [
+                    0,
+                    0.8,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.25,
+                    0.82,
+                    1.0
+                ],
+                "intensity": 1.8,
+                "range": 4.0
+            }
+        },
+        {
+            "uuid": "61a065a1-26e4-5642-bf8c-ea4ccd48974e",
+            "tag": "Orbe 2",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    1.5,
+                    1.55,
+                    -10.4
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.52,
+                    0.52,
+                    0.52
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "c6041fbf-e1c8-552d-9ce2-2c95cd77c833",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "Collectible",
+                    "properties": {}
+                },
+                {
+                    "type": "SphereCollider",
+                    "properties": {
+                        "Radius": 0.68
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "67c399c8-bfc3-5887-89d9-98a2dc259d1f",
+            "tag": "Lueur",
+            "active": true,
+            "parent": "61a065a1-26e4-5642-bf8c-ea4ccd48974e",
+            "transform": {
+                "position": [
+                    0,
+                    0.8,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.25,
+                    0.82,
+                    1.0
+                ],
+                "intensity": 1.8,
+                "range": 4.0
+            }
+        },
+        {
+            "uuid": "2fa9f082-3bfb-5fae-8994-2439c9f3239a",
+            "tag": "Orbe 3",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -4,
+                    1.4,
+                    -19
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.52,
+                    0.52,
+                    0.52
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "Collectible",
+                    "properties": {}
+                },
+                {
+                    "type": "SphereCollider",
+                    "properties": {
+                        "Radius": 0.68
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "8f643b70-b6f2-5a4c-b961-3adb2bbdd838",
+            "tag": "Lueur",
+            "active": true,
+            "parent": "2fa9f082-3bfb-5fae-8994-2439c9f3239a",
+            "transform": {
+                "position": [
+                    0,
+                    0.8,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.25,
+                    0.82,
+                    1.0
+                ],
+                "intensity": 1.8,
+                "range": 4.0
+            }
+        },
+        {
+            "uuid": "4a8418ed-e6b5-5501-bf9b-9871e5547440",
+            "tag": "Orbe 4",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    8.7,
+                    1.45,
+                    -21
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.52,
+                    0.52,
+                    0.52
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "Collectible",
+                    "properties": {}
+                },
+                {
+                    "type": "SphereCollider",
+                    "properties": {
+                        "Radius": 0.68
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "565a0d3a-65cb-5413-a68c-e99711e6d463",
+            "tag": "Lueur",
+            "active": true,
+            "parent": "4a8418ed-e6b5-5501-bf9b-9871e5547440",
+            "transform": {
+                "position": [
+                    0,
+                    0.8,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.25,
+                    0.82,
+                    1.0
+                ],
+                "intensity": 1.8,
+                "range": 4.0
+            }
+        },
+        {
+            "uuid": "610b44a8-1ff5-54c2-ade6-8a85e25df411",
+            "tag": "Sentinelle des mar\u00e9es 1",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -3.7,
+                    0.52,
+                    -19.5
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.95,
+                    0.95,
+                    0.95
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "da906aa4-023a-5bbc-8f35-51180d282710",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "Patrol",
+                    "properties": {
+                        "Travel": [
+                            2.8,
+                            0,
+                            0
+                        ],
+                        "Period": 3.6
+                    }
+                },
+                {
+                    "type": "SphereCollider",
+                    "properties": {
+                        "Radius": 0.52
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "aff9f16c-8c23-5242-a186-43febfd040b5",
+            "tag": "Sentinelle des mar\u00e9es 2",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    3.5,
+                    0.52,
+                    -23.0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.95,
+                    0.95,
+                    0.95
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "da906aa4-023a-5bbc-8f35-51180d282710",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "Patrol",
+                    "properties": {
+                        "Travel": [
+                            -2.4,
+                            0,
+                            0
+                        ],
+                        "Period": 4.1
+                    }
+                },
+                {
+                    "type": "SphereCollider",
+                    "properties": {
+                        "Radius": 0.52
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "b3b1fa80-55bf-5221-a21d-13ba35aaf2f3",
+            "tag": "Ferry de verre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    0.05,
+                    -29.2
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    3.2,
+                    0.36,
+                    3.0
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "d8d54e1e-7e34-5e78-b337-06bd55211b8c",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                },
+                {
+                    "type": "MovingPlatform",
+                    "properties": {
+                        "Travel": [
+                            0,
+                            0,
+                            -4.8
+                        ],
+                        "Period": 5.2
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "ca4926fb-f6b5-5388-92fc-06888486b988",
+            "tag": "Jardin flottant",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    -0.18,
+                    -39.5
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    9,
+                    0.36,
+                    9
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "12b30178-f198-5d93-b6cc-2d05686be1f9",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "8103544d-0d0f-5aff-a893-ad5360a40353",
+            "tag": "Tremplin de mar\u00e9e",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    0.14,
+                    -40.2
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1.8,
+                    0.28,
+                    1.8
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "04166cbb-3d6b-5241-be34-7dd7b6fdb0a1",
+                "meshIndex": 0,
+                "materialUUID": "bd48fd57-687b-575f-b54f-c0f934d97275",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                },
+                {
+                    "type": "JumpPad",
+                    "properties": {
+                        "Height": 5.0
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "bd600db2-cc59-5290-ab37-084b0f3517cc",
+            "tag": "Checkpoint du jardin",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    0,
+                    -38.0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "scripts": [
+                {
+                    "type": "Checkpoint",
+                    "properties": {}
+                },
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            3.0,
+                            2.2,
+                            2.0
+                        ],
+                        "Offset": [
+                            0,
+                            1.1,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "5eb145ba-994c-57a8-8710-a125ca4fa0bc",
+            "tag": "Drapeau",
+            "active": true,
+            "parent": "bd600db2-cc59-5290-ab37-084b0f3517cc",
+            "transform": {
+                "position": [
+                    1.0,
+                    1.0,
+                    0.0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.7,
+                    0.48,
+                    0.08
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "80bb7236-967b-5e04-86d2-f4464332e8a6",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "fe2c1507-448e-5c46-a238-5a6099413cc0",
+            "tag": "Lueur",
+            "active": true,
+            "parent": "bd600db2-cc59-5290-ab37-084b0f3517cc",
+            "transform": {
+                "position": [
+                    0.0,
+                    2.3,
+                    0.2
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.22,
+                    0.85,
+                    0.72
+                ],
+                "intensity": 0.55,
+                "range": 3.8
+            }
+        },
+        {
+            "uuid": "76d51a71-d0b8-5fa3-8ab0-3a03046b72a4",
+            "tag": "Orbe 5",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    1.35,
+                    -40
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.52,
+                    0.52,
+                    0.52
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "Collectible",
+                    "properties": {}
+                },
+                {
+                    "type": "SphereCollider",
+                    "properties": {
+                        "Radius": 0.68
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "1f4fbce4-ae65-5de3-aa55-91a7dfcd726b",
+            "tag": "Lueur",
+            "active": true,
+            "parent": "76d51a71-d0b8-5fa3-8ab0-3a03046b72a4",
+            "transform": {
+                "position": [
+                    0,
+                    0.8,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.25,
+                    0.82,
+                    1.0
+                ],
+                "intensity": 1.8,
+                "range": 4.0
+            }
+        },
+        {
+            "uuid": "cab7fbbd-f625-5b8c-8f4c-e1f3707aabdf",
+            "tag": "Terrasse des vents",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    3.82,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    13,
+                    0.36,
+                    12
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "d077b77f-a0f7-56c5-9d1c-6253ed2919c7",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "7804dc25-a832-5d54-a9e3-a18c613591a8",
+            "tag": "Ascenseur prismatique",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -4.6,
+                    4.2,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.0,
+                    0.36,
+                    2.0
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "c6041fbf-e1c8-552d-9ce2-2c95cd77c833",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                },
+                {
+                    "type": "MovingPlatform",
+                    "properties": {
+                        "Travel": [
+                            0,
+                            3.6,
+                            0
+                        ],
+                        "Period": 5.6
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "859ec24b-3b9a-5670-9074-959f6be3b194",
+            "tag": "Orbe 6",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -4.6,
+                    8.45,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.52,
+                    0.52,
+                    0.52
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "Collectible",
+                    "properties": {}
+                },
+                {
+                    "type": "SphereCollider",
+                    "properties": {
+                        "Radius": 0.68
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "0f21b924-b26f-5c26-bcb9-2872a9adbca1",
+            "tag": "Lueur",
+            "active": true,
+            "parent": "859ec24b-3b9a-5670-9074-959f6be3b194",
+            "transform": {
+                "position": [
+                    0,
+                    0.8,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.25,
+                    0.82,
+                    1.0
+                ],
+                "intensity": 1.8,
+                "range": 4.0
+            }
+        },
+        {
+            "uuid": "b1fd4481-5916-5e1c-aa80-e801110573d4",
+            "tag": "Checkpoint de la terrasse",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    4,
+                    -47.5
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "scripts": [
+                {
+                    "type": "Checkpoint",
+                    "properties": {}
+                },
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            3.0,
+                            2.2,
+                            2.0
+                        ],
+                        "Offset": [
+                            0,
+                            1.1,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "0b80f675-ed77-53f2-9555-10cae165bf8d",
+            "tag": "Drapeau",
+            "active": true,
+            "parent": "b1fd4481-5916-5e1c-aa80-e801110573d4",
+            "transform": {
+                "position": [
+                    1.0,
+                    1.0,
+                    0.0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.7,
+                    0.48,
+                    0.08
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "80bb7236-967b-5e04-86d2-f4464332e8a6",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "3332c686-f02b-51da-9623-e9788fbc5a9b",
+            "tag": "Lueur",
+            "active": true,
+            "parent": "b1fd4481-5916-5e1c-aa80-e801110573d4",
+            "transform": {
+                "position": [
+                    0.0,
+                    2.3,
+                    0.2
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.22,
+                    0.85,
+                    0.72
+                ],
+                "intensity": 0.55,
+                "range": 3.8
+            }
+        },
+        {
+            "uuid": "dfa9782b-74a5-5af9-9f2b-1f13c5028b63",
+            "tag": "Ligne de piques",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    4.08,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    8.0,
+                    0.16,
+                    0.48
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "895d356f-9a2d-5561-b04e-a6717056a967",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "Hazard",
+                    "properties": {}
+                },
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "1cb6474d-f77a-5899-bcb4-e12abde989ff",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -3.5,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "21e61976-7198-5e64-b13d-2d1aa6ba4fe6",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -3.0,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "ab3558cc-7d7a-5f21-ab00-b24a05b26b79",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -2.5,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "25d17a40-1961-5dec-91d3-58c3123b3195",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -2.0,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "ab17aeed-f738-5eb7-b76e-e935a3566abc",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -1.5,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "a88df885-f693-5540-b7ab-404403265bf4",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -1.0,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "1109f21e-80d4-5b8c-b71f-3808d410d24c",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -0.5,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "d82bc81d-bd48-5114-a16a-8ce9d723f272",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0.0,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "2b2af1b0-045d-5e93-a97e-b7b4c45b9839",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0.5,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "e4caa47c-d8f5-51ac-b7fc-ddf00114bf96",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    1.0,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "353eb65d-61db-56ec-a407-019e4ad47b18",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    1.5,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "7812b97c-ddac-546c-9bd1-393caba42268",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    2.0,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "ad62987e-7f58-57ce-85c1-a3f3635fad06",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    2.5,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "06590a48-7178-5762-aa78-2eeae50ec6b7",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    3.0,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "163bb6d8-cb06-5453-9088-8c80a448b25e",
+            "tag": "Pique de givre",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    3.5,
+                    4.28,
+                    -50
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.38,
+                    0.38,
+                    0.38
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c0678be6-72bf-5691-b259-f36cbb7a0d64",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "59eb1a66-12df-563e-b36a-065d616d6c9b",
+            "tag": "Aiguille de cristal",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    -5.3,
+                    5.3,
+                    -47
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.75,
+                    2.2,
+                    0.75
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c6041fbf-e1c8-552d-9ce2-2c95cd77c833",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "97de60e4-dd05-568a-9e37-521108136f95",
+            "tag": "Aiguille de cristal",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    5.3,
+                    5.3,
+                    -53
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.75,
+                    2.2,
+                    0.75
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c6041fbf-e1c8-552d-9ce2-2c95cd77c833",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "16c53521-4a0e-5b4f-b9dd-4dc4d7a0eb40",
+            "tag": "Aiguille de cristal",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    4.8,
+                    5.3,
+                    -45
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.75,
+                    2.2,
+                    0.75
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "e771ca2b-3418-530d-837c-97bd2f37341c",
+                "meshIndex": 0,
+                "materialUUID": "c6041fbf-e1c8-552d-9ce2-2c95cd77c833",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "2569de20-7bb3-5b12-913f-97d5191d0080",
+            "tag": "Balcon du phare",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    3.82,
+                    -61.5
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    9,
+                    0.36,
+                    9
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "fbf4ca01-8e64-5706-8547-5fe1643404d9",
+                "meshIndex": 0,
+                "materialUUID": "12b30178-f198-5d93-b6cc-2d05686be1f9",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            1,
+                            1,
+                            1
+                        ],
+                        "Offset": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "20dc1c84-36be-51a4-b7d6-6b8d931904be",
+            "tag": "Orbe 7",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    5.2,
+                    -62
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    0.52,
+                    0.52,
+                    0.52
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "af0615ee-b9af-5e44-8e57-b4e75dea7319",
+                "isSkinned": false
+            },
+            "scripts": [
+                {
+                    "type": "Collectible",
+                    "properties": {}
+                },
+                {
+                    "type": "SphereCollider",
+                    "properties": {
+                        "Radius": 0.68
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "cc3a85c8-acb5-5b2d-93fe-bcf6e19898cd",
+            "tag": "Lueur",
+            "active": true,
+            "parent": "20dc1c84-36be-51a4-b7d6-6b8d931904be",
+            "transform": {
+                "position": [
+                    0,
+                    0.8,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.25,
+                    0.82,
+                    1.0
+                ],
+                "intensity": 1.8,
+                "range": 4.0
+            }
+        },
+        {
+            "uuid": "07303c00-4bd5-5c4a-a9eb-3c945ceb949f",
+            "tag": "Portail",
+            "active": true,
+            "parent": "",
+            "transform": {
+                "position": [
+                    0,
+                    4.0,
+                    -62
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "scripts": [
+                {
+                    "type": "Goal",
+                    "properties": {}
+                },
+                {
+                    "type": "BoxCollider",
+                    "properties": {
+                        "Size": [
+                            2.2,
+                            3.0,
+                            1.0
+                        ],
+                        "Offset": [
+                            0,
+                            1.5,
+                            0
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "uuid": "6de7d74d-5b83-57d0-88cd-2338fef9a332",
+            "tag": "Base",
+            "active": true,
+            "parent": "07303c00-4bd5-5c4a-a9eb-3c945ceb949f",
+            "transform": {
+                "position": [
+                    0,
+                    0.08,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.7,
+                    0.16,
+                    1.5
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "04166cbb-3d6b-5241-be34-7dd7b6fdb0a1",
+                "meshIndex": 0,
+                "materialUUID": "185605b0-42f8-598d-b21d-7f5609c7dcac",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "38881bad-2811-54da-8b6c-813254b062f3",
+            "tag": "Anneau",
+            "active": true,
+            "parent": "07303c00-4bd5-5c4a-a9eb-3c945ceb949f",
+            "transform": {
+                "position": [
+                    0,
+                    1.35,
+                    0
+                ],
+                "rotation": [
+                    90,
+                    0,
+                    0
+                ],
+                "scale": [
+                    2.6,
+                    2.6,
+                    2.6
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "5c1a79b9-bf45-5464-9b76-be15ae3bfcbe",
+                "meshIndex": 0,
+                "materialUUID": "7e4b5bce-7339-591f-96ac-b03b6a828763",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "d66eb80c-3688-556e-adc2-59bbfcfea997",
+            "tag": "Coeur",
+            "active": true,
+            "parent": "07303c00-4bd5-5c4a-a9eb-3c945ceb949f",
+            "transform": {
+                "position": [
+                    0,
+                    1.35,
+                    0
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1.5,
+                    1.5,
+                    0.18
+                ]
+            },
+            "meshRenderer": {
+                "modelUUID": "345f7668-780c-5f6c-9f9b-1191e0e26181",
+                "meshIndex": 0,
+                "materialUUID": "1745d74e-a136-589c-88a7-5e5b77a1f3f5",
+                "isSkinned": false
+            }
+        },
+        {
+            "uuid": "57d81f5b-8bf5-5af5-96c5-8d50259f719e",
+            "tag": "Lumiere",
+            "active": true,
+            "parent": "07303c00-4bd5-5c4a-a9eb-3c945ceb949f",
+            "transform": {
+                "position": [
+                    0,
+                    1.5,
+                    0.8
+                ],
+                "rotation": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            },
+            "pointLight": {
+                "color": [
+                    0.35,
+                    0.62,
+                    1.0
+                ],
+                "intensity": 2.5,
+                "range": 6.0
+            }
+        }
+    ]
+}

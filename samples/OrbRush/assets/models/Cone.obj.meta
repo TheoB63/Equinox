@@ -1,0 +1,14 @@
+{
+    "dependencies": [],
+    "type_settings": {
+        "bake_axis_conversion": true,
+        "import_normals": true,
+        "import_tangents": false,
+        "optimize_mesh": true,
+        "scale_factor": 1.0,
+        "skin_mesh_transform": 0,
+        "up_axis": -1
+    },
+    "uuid": "e771ca2b-3418-530d-837c-97bd2f37341c",
+    "version": 1
+}
